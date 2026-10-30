@@ -1,12 +1,12 @@
 # Таблицы сотрудников, табеля и зарплаты — этап 5
 
-Версия 0.1 от 2026-10-30. Проект PostgreSQL, без миграций. [Бизнес-поведение](stages/05-employees-and-payroll.md), [примеры](examples/payroll-scenarios.md), [общий денежный модуль](11-payments-data.md). Подтвержденные требования — P-010/P-042–P-047; техническая модель — A-034–A-038.
+Версия 0.2 от 2026-10-30. Проект PostgreSQL, без миграций. [Бизнес-поведение](stages/05-employees-and-payroll.md), [примеры](examples/payroll-scenarios.md), [общий денежный модуль](11-payments-data.md). Подтвержденные требования — P-010/P-042–P-047; техническая модель — A-034–A-038.
 
 ## 1. Общие поля и связи
 
 Все новые таблицы имеют `id uuid PK`, `company_id uuid NOT NULL → companies.id`, `created_at/updated_at timestamptz NOT NULL`, `created_by/updated_by uuid NOT NULL → profiles.id`, `version integer NOT NULL DEFAULT 1`. Для бизнес-ссылок `UNIQUE(company_id, id)` и составные FK по компании. Автор/компания/статусы/снимки назначаются сервером.
 
-Создаваемые записи содержат `creation_request_id uuid NOT NULL`, `creation_payload_hash char(64) NOT NULL`, UNIQUE `(company_id, creation_request_id)` для повторов. Набор payroll/post сохраняет общий ключ операции/хеш и состав результата атомарно, чтобы повтор вернул те же дневные начисления. Для версии/ключей проведения и отмены действуют требования этапа 4; точное служебное хранилище ключей завершить до RPC.
+Создаваемые записи содержат `creation_request_id uuid NOT NULL`, `creation_payload_hash char(64) NOT NULL`, UNIQUE `(company_id, creation_request_id)` для повторов. Набор payroll/post сохраняет общий ключ операции/хеш и состав результата атомарно, чтобы повтор вернул те же дневные начисления. Для версии/ключей проведения и отмены действуют требования этапа 4; служебный operation_requests и порядок ключа/версии заданы в [общем контракте](14-cross-module-contracts.md); точные RPC еще не завершены.
 
 Деньги — `bigint` минимальных единиц валюты компании; API передает суммы строками. Даты дня — `date` в контексте компании, не время создания в UTC. У статусов posted/confirmed/voided есть соответствующие `*_at timestamptz`, `*_by uuid → profiles.id`, причина отмены обязательна. Существенные изменения и исходные снимки сохраняются в audit.
 
@@ -150,7 +150,7 @@ erDiagram
 | `payroll_accrual_id` | `uuid NULL → payroll_accruals.id` | Цель: posted начисление |
 | `opening_debt_id` | `uuid NULL → opening_settlements.id` | Альтернатива: posted employee_debt |
 | `employee_id` | `uuid NOT NULL → employees.id` | Один сотрудник всех ссылок |
-| `settled_on` | `date NOT NULL` | Не раньше дат источника/цели |
+| `settled_on` | `date NOT NULL` | Не раньше дат источника/цели и не в будущем |
 | `amount_minor` | `bigint NOT NULL CHECK > 0` | Зачтенная часть |
 | `is_active` | `boolean NOT NULL DEFAULT true` | Отмена сохраняет историю |
 
