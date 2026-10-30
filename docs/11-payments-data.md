@@ -1,6 +1,6 @@
 # Таблицы денег, зачетов и начальных расчетов — этап 4
 
-Версия 0.1 от 2026-10-30. Проект PostgreSQL, не примененные миграции. Один общий баланс компании, клиентские авансы/частичные оплаты и долги/частичные выплаты поставщикам подтверждены P-039–P-041. Начальная модель и детали ниже — рабочие предложения A-029–A-033. [Поведение/API](stages/04-payments-and-settlements.md), [примеры](examples/payment-scenarios.md).
+Версия 0.2 от 2026-10-30. Проект PostgreSQL, не примененные миграции. Один общий баланс компании, клиентские авансы/частичные оплаты и долги/частичные выплаты поставщикам подтверждены P-039–P-041. Начальная модель и детали ниже — рабочие предложения A-029–A-033. Зарплатные расширения этапа 5 описаны в [12-payroll-data.md](12-payroll-data.md); payments/opening_settlements ниже включают их поля. [Поведение/API](stages/04-payments-and-settlements.md), [примеры](examples/payment-scenarios.md).
 
 ## 1. Общие соглашения
 
@@ -19,6 +19,7 @@ erDiagram
   COMPANIES ||--o| COMPANY_FINANCE_SETTINGS : starts
   CUSTOMERS o|--o{ PAYMENTS : pays
   SUPPLIERS o|--o{ PAYMENTS : receives
+  EMPLOYEES o|--o{ PAYMENTS : receives_salary
   EXPENSES o|--o{ PAYMENTS : anonymous_direct_payment
   PAYMENTS o|--o{ CUSTOMER_SETTLEMENTS : funds
   CUSTOMER_CHARGES o|--o{ CUSTOMER_SETTLEMENTS : closes
@@ -53,10 +54,11 @@ erDiagram
 | Поле | Тип / обязательность | Смысл |
 | --- | --- | --- |
 | `payment_date` | `date NULL` в draft, обязательно для posted | Фактическая дата получения/передачи денег |
-| `purpose` | `text NOT NULL` | `customer_receipt`, `supplier_payment`, `direct_expense_payment`, `other_in`, `other_out` |
+| `purpose` | `text NOT NULL` | `customer_receipt`, `supplier_payment`, `direct_expense_payment`, `employee_payment`, `other_in`, `other_out` |
 | `direction` | `text NOT NULL` | Серверное `in`/`out` из purpose, отдельно пользователем не меняется |
 | `customer_id` | `uuid NULL → customers.id` | Обязательно только для `customer_receipt` |
 | `supplier_id` | `uuid NULL → suppliers.id` | Обязательно только для `supplier_payment` |
+| `employee_id` | `uuid NULL → employees.id` | Обязательно только для `employee_payment`, у остальных назначений NULL |
 | `direct_expense_id` | `uuid NULL → expenses.id` | Обязательно только для полностью оплаченного расхода без поставщика |
 | `order_id` | `uuid NULL → orders.id` | Необязательное назначение клиентского поступления; заказ этого клиента |
 | `amount_minor` | `bigint NULL` в draft, > 0 для posted | Реально полученная/выплаченная сумма |
@@ -71,13 +73,16 @@ erDiagram
 - `customer_receipt`: direction=in, только customer_id, необязательный order_id этого клиента; supplier/direct_expense NULL.
 - `supplier_payment`: direction=out, только supplier_id; customer/direct_expense/order NULL.
 - `direct_expense_payment`: direction=out, только direct_expense_id; customer/supplier/order NULL. У расхода supplier_id=NULL, сумма оплаты точно равна его сумме и целиком зачтена ему.
+- `employee_payment`: direction=out, только employee_id; customer/supplier/direct_expense/order NULL. Зачеты зарплаты — employee_settlements из этапа 5.
 - `other_in/other_out`: соответствующее направление, все ссылки на стороны/расход/заказ NULL, обязательная причина; зачетов нет.
+
+Во всех остальных вариантах employee_id=NULL. Выплата сотруднику не является выплатой поставщику и не создает повторный расход: стоимость берется из payroll_accruals.
 
 Дата проведенного платежа не раньше старта учета и не позже текущей локальной даты компании: будущий план не является фактической оплатой. Поля суммы/даты/стороны после проведения меняются только отменой и заменой. Замена ссылается на voided-запись без циклов; одна действующая замена на исходный платеж, частичный UNIQUE как у расходов.
 
-Для анонимного полного расхода — не более одного действующего платежа: частичный UNIQUE `(company_id, direct_expense_id) WHERE status IN ('draft','posted') AND direct_expense_id IS NOT NULL`. Составная операция гарантирует полный зачет при posted; обычная форма не создает бесхозный аванс. Поставщик требуется при любом неполном расчете/авансе.
+Для анонимного полного расхода — не более одного действующего платежа: частичный UNIQUE `(company_id, direct_expense_id) WHERE status IN ('draft','posted') AND direct_expense_id IS NOT NULL`. Составная операция гарантирует полный зачет при posted; обычная форма не создает бесхозный аванс. Для покупок поставщик требуется при любом неполном расчете/авансе; для зарплаты стороной остается сотрудник.
 
-Индексы `(company_id, payment_date, id)`, `(company_id, customer_id, payment_date)`, `(company_id, supplier_id, payment_date)`. Нет `payer_user_id`, счетов партнеров или финансовой привязки к машине: один платеж не является новой выручкой/затратой машины.
+Индексы `(company_id, payment_date, id)`, `(company_id, customer_id, payment_date)`, `(company_id, supplier_id, payment_date)`, `(company_id, employee_id, payment_date)`. Нет `payer_user_id`, счетов партнеров или финансовой привязки к машине: один платеж не является новой выручкой/затратой машины.
 
 ## 5. `opening_settlements`
 
@@ -85,17 +90,18 @@ erDiagram
 
 | Поле | Тип / обязательность | Смысл |
 | --- | --- | --- |
-| `balance_kind` | `text NOT NULL` | `customer_debt`, `customer_advance`, `supplier_debt`, `supplier_advance` |
-| `customer_id` | `uuid NULL → customers.id` | Обязателен у customer_*; supplier_id=NULL |
-| `supplier_id` | `uuid NULL → suppliers.id` | Обязателен у supplier_*; customer_id=NULL |
+| `balance_kind` | `text NOT NULL` | `customer_debt`, `customer_advance`, `supplier_debt`, `supplier_advance`, `employee_debt`, `employee_advance` |
+| `customer_id` | `uuid NULL → customers.id` | Обязателен у customer_*; остальные стороны NULL |
+| `supplier_id` | `uuid NULL → suppliers.id` | Обязателен у supplier_*; остальные стороны NULL |
+| `employee_id` | `uuid NULL → employees.id` | Обязателен у employee_*; остальные стороны NULL |
 | `effective_on` | `date NOT NULL` | Равно tracking_start_on, не произвольная дата новой покупки |
 | `amount_minor` | `bigint NOT NULL CHECK > 0` | Подтвержденный старый долг либо аванс; знак задается kind |
 | `currency_code` | `char(3) NOT NULL` | Валюта компании |
 | `notes` | `text NULL` | Основание/расшифровка сверки |
 
-На одну сторону и kind — не более одной действующей записи: частичные UNIQUE по `(company_id, customer_id, balance_kind)` и `(company_id, supplier_id, balance_kind)` для status IN draft/posted и соответствующей непустой стороны. Нулевой долг означает отсутствие записи, не фиктивную строку на 0.
+На одну сторону и kind — не более одной действующей записи: частичные UNIQUE по `(company_id, customer_id, balance_kind)`, `(company_id, supplier_id, balance_kind)` и `(company_id, employee_id, balance_kind)` для status IN draft/posted и соответствующей непустой стороны. Ровно одна сторона задана и соответствует префиксу balance_kind. Нулевой долг означает отсутствие записи, не фиктивную строку на 0.
 
-Открытие не добавляет платеж, начисление или расход. Старый долг — отдельная цель зачета; старый аванс — отдельный источник зачета без нового движения денег. В первой версии это агрегат по контрагенту без распределения по старым заказам; в отчетах строка «до начала учета». Старые долги/авансы не сворачиваются автоматически между собой.
+Открытие не добавляет платеж, начисление или расход. Старый долг — отдельная цель зачета; старый аванс — отдельный источник зачета без нового движения денег. В первой версии это агрегат по контрагенту без распределения по старым заказам; в отчетах строка «до начала учета». Старые долги/авансы не сворачиваются автоматически между собой. В этапе 5 employee_debt/employee_advance используют те же правила; ввод старой зарплаты не создает новое дневное начисление/выплату. Начальные зарплатные расчеты отдельно сверяются перед пилотом, ранее проверенные клиенты/поставщики их не подтверждают.
 
 Нельзя повторно перенести те же обязательства через начальную сумму и полную историческую цепочку документов. Такая сверка является частью перехода, не доказуема одним FK. Суммы открытия с зависимыми зачетами не редактируются/отменяются напрямую; требуется явное освобождение/исправление связей.
 
@@ -156,6 +162,7 @@ XOR источников/целей, лимиты и индексы аналог
 - Деньги = известный opening_balance_minor + поступления − выплаты с tracking_start_on по D. При NULL начальной сумме итог NULL, изменение денег вычисляется отдельно.
 - Долг клиента = незачтенные суммы его начислений и начального customer_debt. Аванс клиента = свободные суммы его поступлений и начального customer_advance.
 - Долг поставщику = незакрытые расходы этого поставщика и supplier_debt. Аванс поставщику = свободные supplier_payment и supplier_advance.
+- Долг сотруднику = незакрытые дневные начисления зарплаты и employee_debt; аванс = свободные employee_payment и employee_advance. Зачеты зарплаты описаны в [12](12-payroll-data.md).
 - Анонимный полный расход не оставляет долга/аванса. Прочие платежи меняют только денежную сводку.
 - Начальные расчеты не прибавляются к денежным движениям/выручке/затратам. Долги разных сторон, а также долг и аванс одной стороны показываются отдельно без автоматического взаимозачета.
 
