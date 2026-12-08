@@ -95,6 +95,33 @@
     "day_off": "Day off",
     "other": "Other amount"
   },
+  "pricingMethods": {
+    "hourly": "By the hour",
+    "daily": "By the day",
+    "weekly": "By the week",
+    "per_trip": "By the trip",
+    "fixed": "Fixed price"
+  },
+  "pricingRates": {
+    "hourly": "{amount} per hour",
+    "daily": "{amount} per day",
+    "weekly": "{amount} per week",
+    "per_trip": "{amount} per trip",
+    "fixed": "{amount} fixed"
+  },
+  "pricingQuantities": {
+    "hourly": "{count} h",
+    "daily": "{count} day | {count} days",
+    "weekly": "{count} week | {count} weeks",
+    "per_trip": "{count} trip | {count} trips",
+    "fixed": "fixed"
+  },
+  "orders": {
+    "completed": "Completed",
+    "uncharged": "Work not charged: {count}",
+    "charged": "Charged",
+    "noOrder": "No order"
+  },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
     "invalid_credentials": "Wrong email or password.",
@@ -148,6 +175,20 @@
     "daily_rate_required": "Set the daily rate of the employee first.",
     "timesheet_amount_required": "Enter the amount for this day.",
     "timesheet_note_required": "Add a note that explains the amount.",
-    "invalid_week": "The week must start on Monday."
+    "invalid_week": "The week must start on Monday.",
+    "order_not_found": "Order not found.",
+    "order_in_use": "This order has charges or payments. Mark it completed instead.",
+    "invalid_order_dates": "The end date cannot be earlier than the start date.",
+    "charge_not_found": "Charge not found.",
+    "invalid_charge": "The charge could not be saved. Check the fields.",
+    "charge_equipment_required": "Choose a machine for this charge.",
+    "invalid_charge_period": "The period must end on or after the day it starts.",
+    "charge_rate_required": "Enter the rate.",
+    "charge_quantity_required": "Enter a quantity greater than zero.",
+    "charge_amount_required": "Enter an amount greater than zero.",
+    "charge_reason_required": "The quantity or the amount differs from the calculation. Add the reason.",
+    "work_entry_not_chargeable": "Some work entries can no longer be charged here. Reload the page and check the list.",
+    "work_entry_charged": "This work is already in a charge. Take it out of the charge first.",
+    "payment_order_mismatch": "An order can only be named in money received from its own client."
   }
 }

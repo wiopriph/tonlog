@@ -95,6 +95,33 @@
     "day_off": "วันหยุด",
     "other": "จำนวนเงินอื่น"
   },
+  "pricingMethods": {
+    "hourly": "รายชั่วโมง",
+    "daily": "รายวัน",
+    "weekly": "รายสัปดาห์",
+    "per_trip": "รายเที่ยว",
+    "fixed": "ราคาเหมา"
+  },
+  "pricingRates": {
+    "hourly": "{amount} ต่อชั่วโมง",
+    "daily": "{amount} ต่อวัน",
+    "weekly": "{amount} ต่อสัปดาห์",
+    "per_trip": "{amount} ต่อเที่ยว",
+    "fixed": "เหมา {amount}"
+  },
+  "pricingQuantities": {
+    "hourly": "{count} ชม.",
+    "daily": "{count} วัน",
+    "weekly": "{count} สัปดาห์",
+    "per_trip": "{count} เที่ยว",
+    "fixed": "เหมา"
+  },
+  "orders": {
+    "completed": "เสร็จแล้ว",
+    "uncharged": "งานที่ยังไม่เรียกเก็บ: {count}",
+    "charged": "เรียกเก็บแล้ว",
+    "noOrder": "ไม่ระบุออเดอร์"
+  },
   "errors": {
     "unknown": "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง",
     "invalid_credentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
@@ -148,6 +175,20 @@
     "daily_rate_required": "กำหนดค่าแรงรายวันของพนักงานก่อน",
     "timesheet_amount_required": "กรอกจำนวนเงินของวันนี้",
     "timesheet_note_required": "เพิ่มหมายเหตุอธิบายจำนวนเงิน",
-    "invalid_week": "สัปดาห์ต้องเริ่มวันจันทร์"
+    "invalid_week": "สัปดาห์ต้องเริ่มวันจันทร์",
+    "order_not_found": "ไม่พบออเดอร์",
+    "order_in_use": "ออเดอร์นี้มีรายการเรียกเก็บหรือรายการเงินแล้ว ให้เปลี่ยนสถานะเป็นเสร็จแล้วแทน",
+    "invalid_order_dates": "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม",
+    "charge_not_found": "ไม่พบรายการเรียกเก็บ",
+    "invalid_charge": "บันทึกรายการเรียกเก็บไม่ได้ กรุณาตรวจสอบข้อมูล",
+    "charge_equipment_required": "เลือกเครื่องจักรสำหรับรายการเรียกเก็บนี้",
+    "invalid_charge_period": "วันสิ้นสุดของช่วงต้องไม่ก่อนวันเริ่ม",
+    "charge_rate_required": "กรอกราคาต่อหน่วย",
+    "charge_quantity_required": "กรอกจำนวนที่มากกว่าศูนย์",
+    "charge_amount_required": "กรอกจำนวนเงินที่มากกว่าศูนย์",
+    "charge_reason_required": "จำนวนหรือยอดเงินต่างจากที่คำนวณ กรุณาระบุเหตุผล",
+    "work_entry_not_chargeable": "บางรายการงานเรียกเก็บที่นี่ไม่ได้แล้ว โหลดหน้าใหม่แล้วตรวจสอบรายการ",
+    "work_entry_charged": "งานนี้อยู่ในรายการเรียกเก็บแล้ว ต้องนำออกจากรายการเรียกเก็บก่อน",
+    "payment_order_mismatch": "ระบุออเดอร์ได้เฉพาะเงินที่รับจากลูกค้าของออเดอร์นั้น"
   }
 }

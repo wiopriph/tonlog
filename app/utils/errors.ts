@@ -51,6 +51,20 @@ const KNOWN_ERROR_CODES = [
   'timesheet_amount_required',
   'timesheet_note_required',
   'invalid_week',
+  'order_not_found',
+  'order_in_use',
+  'invalid_order_dates',
+  'charge_not_found',
+  'invalid_charge',
+  'charge_equipment_required',
+  'invalid_charge_period',
+  'charge_rate_required',
+  'charge_quantity_required',
+  'charge_amount_required',
+  'charge_reason_required',
+  'work_entry_not_chargeable',
+  'work_entry_charged',
+  'payment_order_mismatch',
 ]
 
 interface ErrorLike {
