@@ -15,7 +15,10 @@ interface DebtRow {
 const { t } = useI18n({ useScope: 'local' })
 const supabase = useSupabaseClient()
 const toast = useToast()
+const route = useRoute()
+const { company } = useAccount()
 const { formatMoney } = useMoney()
+const { formatWorkDate } = useLocaleDate()
 
 useHead({ title: () => t('title') })
 
@@ -24,6 +27,12 @@ const balances = ref<ContactBalance[]>([])
 const employees = ref<Employee[]>([])
 const employeeBalances = ref<EmployeeBalance[]>([])
 const hasLoaded = ref(false)
+
+// ?on=2026-11-30 shows the debts as they stood at the end of that day; the home page links here for a past period.
+const onDate = computed(() => {
+  const today = todayInTimeZone(company.value?.time_zone ?? 'UTC')
+  return isIsoDate(route.query.on) && route.query.on < today ? route.query.on : null
+})
 
 // Debts first, largest on top; advances (negative amounts) after them.
 function sorted(rows: DebtRow[]): DebtRow[] {
@@ -72,12 +81,12 @@ const sections = computed(() => {
   ]
 })
 
-onMounted(async () => {
+async function load() {
   const [contactsResult, balancesResult, employeesResult, employeeBalancesResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
-    supabase.from('contact_balances').select('*'),
+    onDate.value ? supabase.rpc('contact_balances_on', { p_on: onDate.value }) : supabase.from('contact_balances').select('*'),
     supabase.from('employees').select('*').order('name'),
-    supabase.from('employee_balances').select('*'),
+    onDate.value ? supabase.rpc('employee_balances_on', { p_on: onDate.value }) : supabase.from('employee_balances').select('*'),
   ])
   if (contactsResult.error || balancesResult.error || employeesResult.error || employeeBalancesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
@@ -88,7 +97,11 @@ onMounted(async () => {
   employees.value = employeesResult.data
   employeeBalances.value = employeeBalancesResult.data as EmployeeBalance[]
   hasLoaded.value = true
-})
+}
+
+watch(onDate, load)
+
+onMounted(load)
 </script>
 
 <template>
@@ -96,6 +109,11 @@ onMounted(async () => {
     <UButton to="/app/money" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
     <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
     <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('help') }}</p>
+    <UAlert v-if="onDate" color="neutral" variant="subtle" icon="i-lucide-calendar" :title="t('onDate', { date: formatWorkDate(onDate, { day: 'numeric', month: 'short', year: 'numeric' }) })">
+      <template #description>
+        <NuxtLink :to="{ query: {} }" replace class="underline">{{ t('showToday') }}</NuxtLink>
+      </template>
+    </UAlert>
 
     <template v-if="hasLoaded">
       <section v-for="section in sections" :key="section.key" class="space-y-2">
@@ -128,6 +146,8 @@ onMounted(async () => {
 {
   "en": {
     "title": "Debts",
+    "onDate": "Debts at the end of {date}",
+    "showToday": "Show today",
     "help": "A debt is what was bought, charged or earned minus what was paid. The lists are never set off against each other.",
     "receivable": {
       "title": "They owe us",
@@ -150,6 +170,8 @@ onMounted(async () => {
   },
   "th": {
     "title": "ยอดค้าง",
+    "onDate": "ยอดค้าง ณ สิ้นวันที่ {date}",
+    "showToday": "ดูของวันนี้",
     "help": "ยอดค้างคือยอดที่ซื้อ เรียกเก็บ หรือค่าแรง ลบด้วยยอดที่จ่ายแล้ว แต่ละรายการไม่หักกลบกัน",
     "receivable": {
       "title": "เขาค้างเรา",
