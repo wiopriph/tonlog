@@ -1,8 +1,10 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-24',
-  modules: ['@nuxt/ui'],
+  modules: ['@nuxt/ui', '@nuxtjs/supabase', '@nuxtjs/i18n'],
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },
+  // Fixed port: local Supabase builds email links from site_url in supabase/config.toml.
+  devServer: { port: 3010 },
   ui: { fonts: false },
   colorMode: { preference: 'light' },
   app: {
@@ -12,9 +14,36 @@ export default defineNuxtConfig({
       meta: [
         { name: 'description', content: 'Track jobs, repairs, fuel, and finances in one place. Tonlog helps heavy equipment owners understand what each machine earns. Join the early access list.' },
         { name: 'theme-color', content: '#f6f5f0' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'Tonlog' },
       ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+      ],
     },
+  },
+  // The app and auth screens run in the browser only; data access is guarded by RLS.
+  routeRules: {
+    '/app/**': { ssr: false },
+    '/auth/**': { ssr: false },
+  },
+  supabase: {
+    // Redirects are handled by app/middleware/account.global.ts.
+    redirect: false,
+    // Session lives in localStorage: auth cookies are several KB and overflow the request header limit.
+    useSsrCookies: false,
+    clientOptions: { auth: { flowType: 'pkce' } },
+  },
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'en',
+    locales: [
+      { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
+      { code: 'th', language: 'th-TH', name: 'ไทย', file: 'th.json' },
+    ],
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'tonlog_locale', fallbackLocale: 'en' },
   },
   nitro: {
     preset: 'cloudflare_module',

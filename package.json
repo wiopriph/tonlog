@@ -4,18 +4,26 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
+    "dev:cloud": "nuxt dev --dotenv .env.cloud",
     "build": "nuxt build",
+    "build:prod": "nuxt build --dotenv .env.production",
     "preview": "wrangler dev --ip 127.0.0.1",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create tonlog-waitlist",
     "db:migrate:local": "wrangler d1 migrations apply tonlog-waitlist --local",
-    "db:migrate:remote": "wrangler d1 migrations apply tonlog-waitlist --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply tonlog-waitlist --remote",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:types": "supabase gen types typescript --local > app/types/database.types.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "1.2.147",
     "@nuxt/ui": "4.12.0",
+    "@nuxtjs/i18n": "10.8.0",
+    "@nuxtjs/supabase": "2.1.0",
+    "@supabase/supabase-js": "2.120.0",
     "nuxt": "4.6.2",
     "tailwindcss": "4.3.3"
   },
