@@ -28,7 +28,7 @@ export function useWorkFormat() {
       .join(', ')
   }
 
-  function formatAmount(entry: WorkEntry): string {
+  function formatAmount(entry: Pick<WorkEntry, 'kind' | 'trip_count' | 'net_minutes'>): string {
     if (entry.kind === 'trips') {
       return entry.trip_count ? formatTrips(entry.trip_count) : ''
     }
