@@ -7,7 +7,7 @@ const props = defineProps<{ parent: AttachmentParent }>()
 
 const { t } = useI18n({ useScope: 'global' })
 const toast = useToast()
-const { checkFile, list, upload, remove, signedLinks } = useAttachments()
+const { checkFile, list, upload, remove, signedLinks, downloadLink } = useAttachments()
 
 const attachments = ref<Attachment[]>([])
 const links = ref<Record<string, string>>({})
@@ -24,6 +24,11 @@ const isRemoveOpen = computed({
 })
 
 const canAdd = computed(() => attachments.value.length + uploadingCount.value < MAX_ATTACHMENTS)
+
+function downloadHref(attachment: Attachment): string | undefined {
+  const link = links.value[attachment.storage_path]
+  return link ? downloadLink(link, attachment.file_name) : undefined
+}
 
 function showError(error: unknown) {
   toast.add({ title: t(attachmentErrorKey(error)), color: 'error' })
@@ -87,7 +92,7 @@ onMounted(load)
 <template>
   <div class="space-y-3">
     <ul v-if="attachments.length > 0 || uploadingCount > 0" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      <li v-for="attachment in attachments" :key="attachment.id" class="relative">
+      <li v-for="attachment in attachments" :key="attachment.id" class="relative min-w-0">
         <a
           :href="links[attachment.storage_path]"
           target="_blank"
@@ -102,10 +107,16 @@ onMounted(load)
             loading="lazy"
             class="size-full object-cover"
           >
-          <span v-else class="flex flex-col items-center gap-1 px-1 text-center text-xs text-[var(--muted)]">
-            <UIcon name="i-lucide-file-text" class="size-6" />
-            <span class="line-clamp-2 break-all">{{ attachment.file_name }}</span>
-          </span>
+          <UIcon v-else name="i-lucide-file-text" class="size-8 text-[var(--muted)]" />
+        </a>
+        <a
+          v-if="downloadHref(attachment)"
+          :href="downloadHref(attachment)"
+          class="mt-1 flex items-start gap-1 text-xs text-[var(--muted)]"
+          :aria-label="t('attachments.download', { name: attachment.file_name })"
+        >
+          <UIcon name="i-lucide-download" class="mt-0.5 size-3.5 shrink-0" />
+          <span class="line-clamp-2 min-w-0 break-words">{{ attachment.file_name }}</span>
         </a>
         <UButton
           icon="i-lucide-x"

@@ -75,6 +75,7 @@
     "add": "Add photo or file",
     "help": "Up to 10 files: photos or PDF, 10 MB each.",
     "remove": "Remove file",
+    "download": "Download {name}",
     "removeTitle": "Delete this file?",
     "badType": "Only photos and PDF files can be attached.",
     "tooLarge": "The file is larger than 10 MB.",

@@ -141,5 +141,12 @@ export function useAttachments() {
     return links
   }
 
-  return { pendingReceipt, checkFile, list, upload, remove, removeStored, signedLinks }
+  // The stored name is random; this parameter makes the browser save the file under its own name.
+  function downloadLink(link: string, fileName: string): string {
+    const url = new URL(link)
+    url.searchParams.set('download', fileName)
+    return url.toString()
+  }
+
+  return { pendingReceipt, checkFile, list, upload, remove, removeStored, signedLinks, downloadLink }
 }
