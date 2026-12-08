@@ -4,10 +4,17 @@ const { locale, locales, setLocale } = useI18n({ useScope: 'global' })
 const { profile, company } = useAccount()
 const route = useRoute()
 
-const navItems = computed(() => [
-  { to: '/app', label: t('home'), icon: 'i-lucide-house', isActive: route.path === '/app' },
-  { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis', isActive: route.path !== '/app' },
-])
+const navItems = computed(() => {
+  const isWork = route.path.startsWith('/app/work')
+  const isEquipment = route.path.startsWith('/app/equipment')
+  const isHome = route.path === '/app'
+  return [
+    { to: '/app', label: t('home'), icon: 'i-lucide-house', isActive: isHome },
+    { to: '/app/work', label: t('work'), icon: 'i-lucide-calendar-days', isActive: isWork },
+    { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor', isActive: isEquipment },
+    { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis', isActive: !isHome && !isWork && !isEquipment },
+  ]
+})
 
 // The saved profile language wins over the browser language.
 watch(() => profile.value?.ui_locale, (code) => {
@@ -52,10 +59,14 @@ watch(() => profile.value?.ui_locale, (code) => {
 {
   "en": {
     "home": "Home",
+    "work": "Work",
+    "equipment": "Machines",
     "more": "More"
   },
   "th": {
     "home": "หน้าหลัก",
+    "work": "งาน",
+    "equipment": "เครื่องจักร",
     "more": "เพิ่มเติม"
   }
 }
