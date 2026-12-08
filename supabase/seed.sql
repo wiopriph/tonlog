@@ -10,6 +10,8 @@ declare
   v_shop_id uuid;
   v_mechanic_id uuid;
   v_repair_id uuid;
+  v_client_id uuid;
+  v_mechanic_expense_id uuid;
 begin
   if exists (select 1 from auth.users where email = v_email) then
     return;
@@ -72,5 +74,21 @@ begin
     (v_company_id, current_date - 3, 'Mechanic work', 100000, 'repair_service', v_machine_id, v_repair_id, v_mechanic_id, null, false, v_user_id, v_user_id),
     (v_company_id, current_date - 2, 'Diesel, shared stock', 300000, 'fuel', null, null, null, 100, true, v_user_id, v_user_id),
     (v_company_id, current_date - 1, 'Diesel PC 70', 160000, 'fuel', v_machine_id, null, null, 50, true, v_user_id, v_user_id);
+
+  -- Money: tracking started a month ago with 40 000 in hand; a client pays an old debt in parts.
+  update public.companies set tracking_start_on = current_date - 30, opening_cash_minor = 4000000 where id = v_company_id;
+
+  insert into public.contacts (company_id, name, opening_receivable_minor, opening_note, created_by, updated_by)
+  values (v_company_id, 'Villa Lamai', 5000000, 'Site clearing before the start', v_user_id, v_user_id)
+  returning id into v_client_id;
+
+  select id into v_mechanic_expense_id from public.expenses where company_id = v_company_id and description = 'Mechanic work';
+
+  insert into public.payments (
+    company_id, payment_date, direction, amount_minor, contact_id, expense_id, description, created_by, updated_by
+  )
+  values
+    (v_company_id, current_date - 6, 'in', 2000000, v_client_id, null, 'First part', v_user_id, v_user_id),
+    (v_company_id, current_date - 2, 'out', 40000, v_mechanic_id, v_mechanic_expense_id, null, v_user_id, v_user_id);
 end;
 $$;
