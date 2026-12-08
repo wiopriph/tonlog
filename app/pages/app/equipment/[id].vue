@@ -82,6 +82,8 @@ onMounted(async () => {
         <EquipmentForm :equipment="machine" @saved="saved => machine = saved" />
       </section>
 
+      <EquipmentCosts :machine="machine" />
+
       <section class="space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h2 class="font-semibold">{{ t('recentWork') }}</h2>
