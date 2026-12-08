@@ -145,6 +145,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"employees": {
+                  Row: {
+                    "archived_at": string | null,"company_id": string,"created_at": string,"created_by": string,"daily_rate_minor": number | null,"id": string,"name": string,"notes": string | null,"opening_balance_minor": number,"opening_balance_note": string | null,"phone": string | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"daily_rate_minor"?: number | null,"id"?: string,"name": string,"notes"?: string | null,"opening_balance_minor"?: number,"opening_balance_note"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"daily_rate_minor"?: number | null,"id"?: string,"name"?: string,"notes"?: string | null,"opening_balance_minor"?: number,"opening_balance_note"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "employees_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "employees_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipment": {
                   Row: {
                     "aliases": (string)[],"archived_at": string | null,"brand": string | null,"company_id": string,"created_at": string,"created_by": string,"id": string,"is_external": boolean,"model": string | null,"name": string,"notes": string | null,"plate_number": string | null,"type": string,"updated_at": string,"updated_by": string
@@ -270,6 +302,18 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "payments_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employee_balances"
+      referencedColumns: ["employee_id"]
+    },{
+      foreignKeyName: "payments_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "payments_expense_id_fkey"
       columns: ["expense_id"]
 isOneToOne: false
@@ -335,6 +379,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"timesheet_days": {
+                  Row: {
+                    "amount_minor": number | null,"bonus_minor": number,"company_id": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"created_by": string,"employee_id": string,"id": string,"is_confirmed": boolean,"note": string | null,"status": string,"updated_at": string,"updated_by": string,"work_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor"?: number | null,"bonus_minor"?: number,"company_id"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string,"employee_id": string,"id"?: string,"is_confirmed"?: boolean,"note"?: string | null,"status": string,"updated_at"?: string,"updated_by"?: string,"work_date": string
+                  }
+                  Update: {
+                    "amount_minor"?: number | null,"bonus_minor"?: number,"company_id"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string,"employee_id"?: string,"id"?: string,"is_confirmed"?: boolean,"note"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string,"work_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "timesheet_days_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheet_days_confirmed_by_fkey"
+      columns: ["confirmed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheet_days_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheet_days_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employee_balances"
+      referencedColumns: ["employee_id"]
+    },{
+      foreignKeyName: "timesheet_days_employee_id_fkey"
+      columns: ["employee_id"]
+isOneToOne: false
+      referencedRelation: "employees"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "timesheet_days_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"work_entries": {
                   Row: {
                     "charge_id": string | null,"company_id": string,"created_at": string,"created_by": string,"description": string | null,"equipment_id": string,"id": string,"intervals": NonNullable<Json>,"kind": string,"manual_minutes": number | null,"needs_review": boolean,"net_minutes": number | null,"order_id": string | null,"place": string | null,"source_text": string | null,"trip_count": number | null,"updated_at": string,"updated_by": string,"work_date": string
@@ -390,6 +484,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"employee_balances": {
+                  Row: {
+                    "accrued_minor": number | null,"balance_minor": number | null,"company_id": string,"employee_id": string,"opening_balance_minor": number,"paid_minor": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "employees_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -407,6 +515,9 @@ isOneToOne: false
                            },
 "company_today":
 { Args: { "p_company_id": string }; Returns: string
+                           },
+"confirm_timesheet_week":
+{ Args: { "p_week_start": string }; Returns: number
                            },
 "create_company":
 { Args: { "p_currency_code": string,"p_currency_minor_unit": number,"p_name": string,"p_time_zone": string }; Returns: string
