@@ -14,6 +14,9 @@ declare
   v_mechanic_expense_id uuid;
   v_operator_id uuid;
   v_driver_id uuid;
+  v_order_id uuid;
+  v_charge_id uuid := gen_random_uuid();
+  v_this_monday constant date := date_trunc('week', current_date)::date;
   v_last_monday constant date := date_trunc('week', current_date)::date - 7;
 begin
   if exists (select 1 from auth.users where email = v_email) then
@@ -116,5 +119,31 @@ begin
 
   insert into public.payments (company_id, payment_date, direction, amount_minor, employee_id, description, created_by, updated_by)
   values (v_company_id, current_date - 1, 'out', 400000, v_operator_id, 'Salary, part', v_user_id, v_user_id);
+
+  -- Orders: last week's work at the villa is charged (11 h at 1 000) and partly paid; this week's work waits for a charge.
+  insert into public.orders (company_id, contact_id, place, pricing_method, unit_price_minor, terms_text, created_by, updated_by)
+  values (v_company_id, v_client_id, 'Lamai', 'hourly', 100000, 'Delivery is included. Two hours minimum per call-out.', v_user_id, v_user_id)
+  returning id into v_order_id;
+
+  insert into public.charges (
+    id, company_id, contact_id, order_id, equipment_id, period_from, period_to, charge_date, pricing_method,
+    quantity, unit_price_minor, calculated_amount_minor, amount_minor, created_by, updated_by
+  )
+  values (
+    v_charge_id, v_company_id, v_client_id, v_order_id, v_machine_id, v_last_monday, v_last_monday + 6, v_last_monday + 6, 'hourly',
+    11, 100000, 1100000, 1100000, v_user_id, v_user_id
+  );
+
+  insert into public.work_entries (
+    company_id, equipment_id, work_date, kind, intervals, manual_minutes, place, order_id, charge_id, created_by, updated_by
+  )
+  values
+    (v_company_id, v_machine_id, v_last_monday, 'time', '[{"start": "08:00", "end": "12:00"}]', null, 'Lamai', v_order_id, v_charge_id, v_user_id, v_user_id),
+    (v_company_id, v_machine_id, v_last_monday + 1, 'time', '[{"start": "08:00", "end": "11:40"}]', null, 'Lamai', v_order_id, v_charge_id, v_user_id, v_user_id),
+    (v_company_id, v_machine_id, v_last_monday + 2, 'time', '[]', 180, 'Lamai', v_order_id, v_charge_id, v_user_id, v_user_id),
+    (v_company_id, v_machine_id, v_this_monday, 'time', '[{"start": "08:00", "end": "10:30"}]', null, 'Lamai', v_order_id, null, v_user_id, v_user_id);
+
+  insert into public.payments (company_id, payment_date, direction, amount_minor, contact_id, order_id, description, created_by, updated_by)
+  values (v_company_id, v_last_monday + 6, 'in', 500000, v_client_id, v_order_id, 'For last week, part', v_user_id, v_user_id);
 end;
 $$;
