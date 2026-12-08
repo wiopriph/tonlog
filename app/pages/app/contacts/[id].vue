@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Equipment } from '~/utils/equipment'
 import type { Contact, Expense } from '~/utils/expenses'
+import type { Charge, Order, OrderBalance } from '~/utils/orders'
 import type { ContactBalance, Payment } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
@@ -14,11 +15,15 @@ const route = useRoute()
 const { formatDate } = useLocaleDate()
 const { formatMoney } = useMoney()
 const { company } = useAccount()
+const { formatRate } = useOrderFormat()
 
 const contact = ref<Contact | null>(null)
 const machines = ref<Equipment[]>([])
 const purchases = ref<Expense[]>([])
 const payments = ref<Payment[]>([])
+const orders = ref<Order[]>([])
+const orderBalances = ref<Record<string, OrderBalance>>({})
+const charges = ref<Charge[]>([])
 const balance = ref<ContactBalance | null>(null)
 const hasLoaded = ref(false)
 const isArchiving = ref(false)
@@ -28,6 +33,7 @@ useHead({ title: () => contact.value?.name ?? t('title') })
 const recentPurchases = computed(() => purchases.value.slice(0, RECENT_LIMIT))
 const purchasesTotal = computed(() => sumExpenses(purchases.value))
 const recentPayments = computed(() => payments.value.slice(0, RECENT_LIMIT))
+const recentCharges = computed(() => charges.value.slice(0, RECENT_LIMIT))
 const expenseDescriptions = computed(() => Object.fromEntries(purchases.value.map(expense => [expense.id, expense.description])))
 
 // The two sides are shown apart; the net line is only a hint and settles nothing.
@@ -38,6 +44,16 @@ const netLabel = computed(() => {
   }
   return net.value > 0 ? t('netOurs') : t('netTheirs')
 })
+
+function orderDetails(order: Order): string {
+  const debt = orderBalances.value[order.id]?.balance_minor ?? 0
+  return [
+    formatRate(order.pricing_method, order.unit_price_minor),
+    order.status === 'completed' ? t('orders.completed') : null,
+    debt > 0 ? t('orderOwes', { amount: formatMoney(debt) }) : null,
+    debt < 0 ? t('orderAdvance', { amount: formatMoney(-debt) }) : null,
+  ].filter(Boolean).join(' · ')
+}
 
 function paymentLink(direction: 'in' | 'out') {
   return { path: '/app/money/new', query: { direction, contact: contact.value?.id } }
@@ -81,11 +97,18 @@ onMounted(async () => {
     .eq('contact_id', contactId)
     .order('payment_date', { ascending: false })
     .order('created_at', { ascending: false })
-  // Payments before the start of tracking are already inside the opening amounts.
+  let chargesQuery = supabase
+    .from('charges')
+    .select('*')
+    .eq('contact_id', contactId)
+    .order('charge_date', { ascending: false })
+    .order('created_at', { ascending: false })
+  // Payments and charges before the start of tracking are already inside the opening amounts.
   if (company.value?.tracking_start_on) {
     paymentsQuery = paymentsQuery.gte('payment_date', company.value.tracking_start_on)
+    chargesQuery = chargesQuery.gte('charge_date', company.value.tracking_start_on)
   }
-  const [contactResult, machinesResult, purchasesResult, paymentsResult] = await Promise.all([
+  const [contactResult, machinesResult, purchasesResult, paymentsResult, ordersResult, orderBalancesResult, chargesResult] = await Promise.all([
     supabase.from('contacts').select('*').eq('id', contactId).maybeSingle(),
     supabase.from('equipment').select('*'),
     supabase
@@ -95,9 +118,13 @@ onMounted(async () => {
       .order('expense_date', { ascending: false })
       .order('created_at', { ascending: false }),
     paymentsQuery,
+    supabase.from('orders').select('*').eq('contact_id', contactId).order('created_at', { ascending: false }),
+    supabase.from('order_balances').select('*').eq('contact_id', contactId),
+    chargesQuery,
     loadBalance(contactId),
   ])
-  if (contactResult.error || machinesResult.error || purchasesResult.error || paymentsResult.error) {
+  if (contactResult.error || machinesResult.error || purchasesResult.error || paymentsResult.error
+    || ordersResult.error || orderBalancesResult.error || chargesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
@@ -105,6 +132,9 @@ onMounted(async () => {
   machines.value = machinesResult.data
   purchases.value = purchasesResult.data
   payments.value = paymentsResult.data
+  orders.value = ordersResult.data
+  orderBalances.value = Object.fromEntries((orderBalancesResult.data as OrderBalance[]).map(item => [item.order_id, item]))
+  charges.value = chargesResult.data
   hasLoaded.value = true
 })
 </script>
@@ -135,7 +165,7 @@ onMounted(async () => {
               <dd class="tabular-nums">{{ formatMoney(Math.abs(balance.receivable_minor)) }}</dd>
             </div>
             <p class="text-sm text-[var(--muted)]">
-              {{ t('receivableParts', { opening: formatMoney(balance.opening_receivable_minor), received: formatMoney(balance.received_minor) }) }}
+              {{ t('receivableParts', { opening: formatMoney(balance.opening_receivable_minor), charged: formatMoney(balance.charged_minor), received: formatMoney(balance.received_minor) }) }}
             </p>
           </div>
           <div>
@@ -160,6 +190,40 @@ onMounted(async () => {
 
       <section class="rounded-lg border border-[var(--line)] bg-white p-4">
         <ContactForm :contact="contact" @saved="onSaved" />
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-semibold">{{ t('ordersTitle') }}</h2>
+          <UButton
+            v-if="!contact.archived_at"
+            :to="{ path: '/app/orders/new', query: { contact: contact.id } }"
+            size="sm"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+          >
+            {{ t('addOrder') }}
+          </UButton>
+        </div>
+        <ul v-if="orders.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+          <li v-for="order in orders" :key="order.id">
+            <NuxtLink :to="`/app/orders/${order.id}`" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{{ order.title }}</p>
+                <p class="text-sm text-[var(--muted)]">{{ orderDetails(order) }}</p>
+              </div>
+              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+            </NuxtLink>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-[var(--muted)]">{{ t('noOrders') }}</p>
+      </section>
+
+      <section v-if="charges.length > 0" class="space-y-3">
+        <h2 class="font-semibold">{{ t('chargesTitle') }}</h2>
+        <ChargeList :charges="recentCharges" :machines="machines" :orders="orders" />
+        <p v-if="charges.length > RECENT_LIMIT" class="text-sm text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
       </section>
 
       <section class="space-y-3">
@@ -224,7 +288,13 @@ onMounted(async () => {
     "advanceFromContact": "Advance from the contact",
     "weOwe": "We owe",
     "ourAdvance": "Our advance",
-    "receivableParts": "At the start {opening}, received {received}",
+    "receivableParts": "At the start {opening}, charged {charged}, received {received}",
+    "ordersTitle": "Orders",
+    "addOrder": "Add order",
+    "noOrders": "No orders for this contact yet.",
+    "orderOwes": "owes {amount}",
+    "orderAdvance": "advance {amount}",
+    "chargesTitle": "Charges",
     "payableParts": "At the start {opening}, bought {purchased}, paid {paid}",
     "netOurs": "Net, in our favour",
     "netTheirs": "Net, in their favour",
@@ -246,7 +316,13 @@ onMounted(async () => {
     "advanceFromContact": "เงินล่วงหน้าจากผู้ติดต่อ",
     "weOwe": "เราค้างเขา",
     "ourAdvance": "เงินล่วงหน้าของเรา",
-    "receivableParts": "ยอดเริ่มต้น {opening} รับแล้ว {received}",
+    "receivableParts": "ยอดเริ่มต้น {opening} เรียกเก็บ {charged} รับแล้ว {received}",
+    "ordersTitle": "ออเดอร์",
+    "addOrder": "เพิ่มออเดอร์",
+    "noOrders": "ยังไม่มีออเดอร์ของผู้ติดต่อนี้",
+    "orderOwes": "ค้าง {amount}",
+    "orderAdvance": "รับล่วงหน้า {amount}",
+    "chargesTitle": "รายการเรียกเก็บ",
     "payableParts": "ยอดเริ่มต้น {opening} ซื้อ {purchased} จ่ายแล้ว {paid}",
     "netOurs": "สุทธิ เขาค้างเรา",
     "netTheirs": "สุทธิ เราค้างเขา",

@@ -11,9 +11,10 @@ useHead({ title: () => t('title') })
 
 const contacts = ref<Contact[]>([])
 const supplierIds = ref(new Set<string>())
+const clientIds = ref(new Set<string>())
 const hasLoaded = ref(false)
 const search = ref('')
-const isSuppliersOnly = ref(false)
+const filter = ref<'all' | 'clients' | 'suppliers'>('all')
 const isArchiveShown = ref(false)
 
 const archivedCount = computed(() => contacts.value.filter(contact => contact.archived_at).length)
@@ -23,7 +24,10 @@ const visibleContacts = computed(() => {
     if (Boolean(contact.archived_at) !== isArchiveShown.value) {
       return false
     }
-    if (isSuppliersOnly.value && !supplierIds.value.has(contact.id)) {
+    if (filter.value === 'suppliers' && !supplierIds.value.has(contact.id)) {
+      return false
+    }
+    if (filter.value === 'clients' && !clientIds.value.has(contact.id)) {
       return false
     }
     const text = [contact.name, contact.contact_name, contact.phone].filter(Boolean).join(' ').toLocaleLowerCase()
@@ -36,16 +40,18 @@ function summary(contact: Contact): string {
 }
 
 onMounted(async () => {
-  const [contactsResult, expensesResult] = await Promise.all([
+  const [contactsResult, expensesResult, ordersResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
     supabase.from('expenses').select('contact_id').not('contact_id', 'is', null),
+    supabase.from('orders').select('contact_id'),
   ])
-  if (contactsResult.error || expensesResult.error) {
+  if (contactsResult.error || expensesResult.error || ordersResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   contacts.value = contactsResult.data
   supplierIds.value = new Set(expensesResult.data.flatMap(expense => expense.contact_id ? [expense.contact_id] : []))
+  clientIds.value = new Set(ordersResult.data.map(order => order.contact_id))
   hasLoaded.value = true
 })
 </script>
@@ -67,22 +73,15 @@ onMounted(async () => {
       <UInput v-model="search" icon="i-lucide-search" :placeholder="t('searchPlaceholder')" size="lg" class="w-full" />
       <div class="flex gap-2">
         <UButton
+          v-for="option in (['all', 'clients', 'suppliers'] as const)"
+          :key="option"
           size="sm"
-          :color="isSuppliersOnly ? 'neutral' : 'primary'"
-          :variant="isSuppliersOnly ? 'outline' : 'solid'"
-          :aria-pressed="!isSuppliersOnly"
-          @click="isSuppliersOnly = false"
+          :color="filter === option ? 'primary' : 'neutral'"
+          :variant="filter === option ? 'solid' : 'outline'"
+          :aria-pressed="filter === option"
+          @click="filter = option"
         >
-          {{ t('common.all') }}
-        </UButton>
-        <UButton
-          size="sm"
-          :color="isSuppliersOnly ? 'primary' : 'neutral'"
-          :variant="isSuppliersOnly ? 'solid' : 'outline'"
-          :aria-pressed="isSuppliersOnly"
-          @click="isSuppliersOnly = true"
-        >
-          {{ t('suppliers') }}
+          {{ option === 'all' ? t('common.all') : t(option) }}
         </UButton>
       </div>
 
@@ -110,6 +109,7 @@ onMounted(async () => {
 {
   "en": {
     "title": "Contacts",
+    "clients": "Clients",
     "suppliers": "We buy from",
     "emptyTitle": "No contacts yet",
     "emptyText": "Clients, shops, workshops and machine owners live in one list. You can also add a contact right in the expense form.",
@@ -120,6 +120,7 @@ onMounted(async () => {
   },
   "th": {
     "title": "ผู้ติดต่อ",
+    "clients": "ลูกค้า",
     "suppliers": "ที่เราซื้อของ",
     "emptyTitle": "ยังไม่มีผู้ติดต่อ",
     "emptyText": "ลูกค้า ร้านค้า อู่ซ่อม และเจ้าของเครื่องจักรอยู่ในรายการเดียวกัน เพิ่มผู้ติดต่อได้จากแบบฟอร์มค่าใช้จ่ายเช่นกัน",

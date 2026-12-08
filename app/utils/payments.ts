@@ -7,6 +7,7 @@ export type PaymentDirection = 'in' | 'out'
 export interface ContactBalance {
   contact_id: string
   opening_receivable_minor: number
+  charged_minor: number
   received_minor: number
   receivable_minor: number
   opening_payable_minor: number
