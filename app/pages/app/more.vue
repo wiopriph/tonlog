@@ -7,6 +7,8 @@ const { isOwner, email, signOut } = useAccount()
 useHead({ title: () => t('title') })
 
 const links = computed(() => [
+  { to: '/app/payroll', label: t('payroll'), icon: 'i-lucide-calendar-check' },
+  { to: '/app/employees', label: t('employees'), icon: 'i-lucide-hard-hat' },
   { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor' },
   { to: '/app/contacts', label: t('contacts'), icon: 'i-lucide-contact' },
   { to: '/app/debts', label: t('debts'), icon: 'i-lucide-scale' },
@@ -38,6 +40,8 @@ const links = computed(() => [
 {
   "en": {
     "title": "More",
+    "payroll": "Timesheet and salary",
+    "employees": "Employees",
     "equipment": "Machines",
     "contacts": "Contacts",
     "debts": "Debts",
@@ -46,6 +50,8 @@ const links = computed(() => [
   },
   "th": {
     "title": "เพิ่มเติม",
+    "payroll": "ตารางลงเวลาและค่าแรง",
+    "employees": "พนักงาน",
     "equipment": "เครื่องจักร",
     "contacts": "ผู้ติดต่อ",
     "debts": "ยอดค้าง",
