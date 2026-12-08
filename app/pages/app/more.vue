@@ -9,6 +9,7 @@ useHead({ title: () => t('title') })
 const links = computed(() => [
   { to: '/app/orders', label: t('orders'), icon: 'i-lucide-clipboard-list' },
   { to: '/app/charges/week', label: t('chargeWeek'), icon: 'i-lucide-receipt-text' },
+  { to: '/app/charges', label: t('charges'), icon: 'i-lucide-list' },
   { to: '/app/payroll', label: t('payroll'), icon: 'i-lucide-calendar-check' },
   { to: '/app/employees', label: t('employees'), icon: 'i-lucide-hard-hat' },
   { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor' },
@@ -44,6 +45,7 @@ const links = computed(() => [
     "title": "More",
     "orders": "Orders",
     "chargeWeek": "Charge the week",
+    "charges": "Charges",
     "payroll": "Timesheet and salary",
     "employees": "Employees",
     "equipment": "Machines",
@@ -56,6 +58,7 @@ const links = computed(() => [
     "title": "เพิ่มเติม",
     "orders": "ออเดอร์",
     "chargeWeek": "เรียกเก็บประจำสัปดาห์",
+    "charges": "รายการเรียกเก็บ",
     "payroll": "ตารางลงเวลาและค่าแรง",
     "employees": "พนักงาน",
     "equipment": "เครื่องจักร",
