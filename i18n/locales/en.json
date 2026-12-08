@@ -1,0 +1,39 @@
+{
+  "common": {
+    "email": "Email",
+    "password": "Password",
+    "name": "Your name",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "or": "or",
+    "signOut": "Sign out"
+  },
+  "validation": {
+    "required": "Required",
+    "email": "Enter a valid email",
+    "passwordMin": "At least 8 characters",
+    "tooLong": "Too long"
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again.",
+    "invalid_credentials": "Wrong email or password.",
+    "email_not_confirmed": "Confirm your email first.",
+    "weak_password": "This password is too weak.",
+    "same_password": "The new password must differ from the old one.",
+    "over_email_send_rate_limit": "Too many emails. Please try again later.",
+    "over_request_rate_limit": "Too many attempts. Please try again later.",
+    "otp_expired": "This link has expired.",
+    "provider_disabled": "Google sign-in is not available yet.",
+    "not_authenticated": "Please sign in again.",
+    "already_has_company": "You already have a company.",
+    "invalid_time_zone": "Choose a time zone from the list.",
+    "not_owner": "Only the owner can do this.",
+    "invalid_email": "Enter a valid email.",
+    "cannot_invite_self": "This is your own email.",
+    "user_has_company": "This user already has a company.",
+    "already_member": "This user is already a member.",
+    "member_not_found": "Member not found.",
+    "invite_failed": "The invitation could not be sent. Please try again."
+  }
+}
