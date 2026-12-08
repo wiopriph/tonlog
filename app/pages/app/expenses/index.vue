@@ -13,6 +13,7 @@ const route = useRoute()
 const { from, to } = usePeriod()
 const { formatMoney, formatLiters } = useMoney()
 const { pendingReceipt } = useAttachments()
+const { loadPaidAmounts } = useExpensePayments()
 
 useHead({ title: () => t('title') })
 
@@ -100,7 +101,13 @@ async function loadExpenses() {
     toast.add({ title: t(errorKey(error)), color: 'error' })
     return
   }
-  expenses.value = data
+  let listed = data
+  if (isUnpaidOnly.value) {
+    // Purchases fully covered by later payments are no longer unpaid.
+    const paidAmounts = await loadPaidAmounts(data)
+    listed = data.filter(expense => (paidAmounts[expense.id] ?? 0) < (expense.amount_minor ?? 1))
+  }
+  expenses.value = listed
   hasLoaded.value = true
   await loadAttachmentCounts()
 }

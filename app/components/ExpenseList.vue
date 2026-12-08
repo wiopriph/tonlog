@@ -8,6 +8,29 @@ const props = defineProps<{ expenses: Expense[], machines?: Equipment[], attachm
 const { t } = useI18n({ useScope: 'local' })
 const { formatWorkDate } = useLocaleDate()
 const { formatMoney, formatLiters } = useMoney()
+const { loadPaidAmounts } = useExpensePayments()
+
+const paidAmounts = ref<Record<string, number>>({})
+
+type PaymentState = 'paid' | 'partlyPaid' | 'unpaid'
+
+// Null for a purchase paid at once: it needs no mark.
+function paymentState(expense: Expense): PaymentState | null {
+  if (expense.is_paid_now) {
+    return null
+  }
+  const paid = paidAmounts.value[expense.id] ?? 0
+  if (paid <= 0) {
+    return 'unpaid'
+  }
+  return paid >= (expense.amount_minor ?? 0) ? 'paid' : 'partlyPaid'
+}
+
+const PAYMENT_COLORS = { paid: 'success', partlyPaid: 'warning', unpaid: 'error' } as const
+
+watch(() => props.expenses, async (expenses) => {
+  paidAmounts.value = await loadPaidAmounts(expenses)
+}, { immediate: true })
 
 function details(expense: Expense): string {
   const machineName = props.machines?.find(machine => machine.id === expense.equipment_id)?.name
@@ -34,7 +57,9 @@ function details(expense: Expense): string {
             {{ expense.amount_minor ? formatMoney(expense.amount_minor) : '?' }}
           </span>
           <UBadge v-if="expense.needs_review" color="warning" variant="subtle" icon="i-lucide-pencil">{{ t('common.needsReview') }}</UBadge>
-          <UBadge v-else-if="!expense.is_paid_now" color="error" variant="subtle">{{ t('unpaid') }}</UBadge>
+          <UBadge v-else-if="paymentState(expense)" :color="PAYMENT_COLORS[paymentState(expense)!]" variant="subtle">
+            {{ t(paymentState(expense)!) }}
+          </UBadge>
         </div>
         <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
       </NuxtLink>
@@ -46,10 +71,14 @@ function details(expense: Expense): string {
 {
   "en": {
     "unpaid": "Not paid",
+    "partlyPaid": "Partly paid",
+    "paid": "Paid later",
     "hasFiles": "Has photos or files"
   },
   "th": {
     "unpaid": "ยังไม่จ่าย",
+    "partlyPaid": "จ่ายบางส่วน",
+    "paid": "จ่ายภายหลังแล้ว",
     "hasFiles": "มีรูปหรือไฟล์"
   }
 }
