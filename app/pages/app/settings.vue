@@ -21,9 +21,18 @@ const profileState = reactive({
   displayName: profile.value?.display_name ?? '',
   locale: locale.value,
 })
+const { minorUnit } = useMoney()
+const startState = reactive({
+  startDate: company.value?.tracking_start_on ?? '',
+  openingCash: signedAmountInputText(company.value?.opening_cash_minor, minorUnit.value),
+  note: company.value?.opening_cash_note ?? '',
+})
 const isSavingCompany = ref(false)
 const isSavingProfile = ref(false)
+const isSavingStart = ref(false)
 const isCurrencyLocked = ref(false)
+
+const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 
 const localeItems = computed(() => locales.value.map(option => ({ label: option.name ?? option.code, value: option.code })))
 
@@ -33,6 +42,25 @@ function validateProfile(values: Partial<typeof profileState>): FormError[] {
     return [{ name: 'displayName', message: t('validation.required') }]
   }
   return name.length > 80 ? [{ name: 'displayName', message: t('validation.tooLong') }] : []
+}
+
+function validateStart(values: Partial<typeof startState>): FormError[] {
+  const errors: FormError[] = []
+  const startDate = values.startDate ?? ''
+  const openingCash = (values.openingCash ?? '').trim()
+  if (startDate && !isIsoDate(startDate)) {
+    errors.push({ name: 'startDate', message: t('validation.date') })
+  }
+  else if (startDate > today.value) {
+    errors.push({ name: 'startDate', message: t('validation.dateInFuture') })
+  }
+  else if (!startDate && openingCash) {
+    errors.push({ name: 'startDate', message: t('errors.start_date_required') })
+  }
+  if (openingCash && parseSignedAmountInput(openingCash, minorUnit.value) === null) {
+    errors.push({ name: 'openingCash', message: t('validation.signedAmount') })
+  }
+  return errors
 }
 
 function notifyError(error: unknown) {
@@ -63,6 +91,31 @@ async function saveCompany() {
   toast.add({ title: t('common.saved'), color: 'success' })
 }
 
+async function saveStart() {
+  if (!company.value) {
+    return
+  }
+  isSavingStart.value = true
+  const openingCash = startState.openingCash.trim()
+  const { error } = await supabase
+    .from('companies')
+    .update({
+      tracking_start_on: startState.startDate || null,
+      // Empty means the amount is unknown, which is not the same as zero.
+      opening_cash_minor: openingCash ? parseSignedAmountInput(openingCash, minorUnit.value) : null,
+      opening_cash_note: startState.note,
+    })
+    .eq('id', company.value.id)
+  if (error) {
+    isSavingStart.value = false
+    notifyError(error)
+    return
+  }
+  await load({ shouldForce: true })
+  isSavingStart.value = false
+  toast.add({ title: t('common.saved'), color: 'success' })
+}
+
 async function saveProfile() {
   if (!profile.value) {
     return
@@ -85,8 +138,11 @@ async function saveProfile() {
 
 // The database refuses a currency change once amounts exist; the field is locked up front to say why.
 onMounted(async () => {
-  const { count } = await supabase.from('expenses').select('id', { count: 'exact', head: true })
-  isCurrencyLocked.value = (count ?? 0) > 0
+  if (!company.value) {
+    return
+  }
+  const { data } = await supabase.rpc('company_has_amounts', { p_company_id: company.value.id })
+  isCurrencyLocked.value = data === true
 })
 </script>
 
@@ -100,6 +156,25 @@ onMounted(async () => {
       <UForm :state="companyState" :validate="values => validateCompanyForm(values, t)" class="space-y-4" @submit="saveCompany">
         <CompanyFields v-model="companyState" :is-disabled="!isOwner" :is-currency-locked="isCurrencyLocked" />
         <UButton v-if="isOwner" type="submit" :loading="isSavingCompany">{{ t('common.save') }}</UButton>
+      </UForm>
+    </section>
+
+    <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
+      <div>
+        <h2 class="font-semibold">{{ t('start') }}</h2>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('startHelp') }}</p>
+      </div>
+      <UForm :state="startState" :validate="validateStart" class="space-y-4" @submit="saveStart">
+        <UFormField :label="t('startDate')" :help="t('startDateHelp')" name="startDate">
+          <UInput v-model="startState.startDate" type="date" :max="today" :disabled="!isOwner" size="lg" class="w-full" />
+        </UFormField>
+        <UFormField :label="t('openingCash', { currency: company?.currency_code })" :help="t('openingCashHelp')" name="openingCash">
+          <UInput v-model="startState.openingCash" inputmode="text" :disabled="!isOwner" size="lg" class="w-full" />
+        </UFormField>
+        <UFormField :label="t('startNote')" name="note">
+          <UInput v-model="startState.note" maxlength="500" :disabled="!isOwner" size="lg" class="w-full" />
+        </UFormField>
+        <UButton v-if="isOwner" type="submit" :loading="isSavingStart">{{ t('common.save') }}</UButton>
       </UForm>
     </section>
 
@@ -123,6 +198,13 @@ onMounted(async () => {
   "en": {
     "title": "Settings",
     "company": "Company",
+    "start": "Start of tracking",
+    "startHelp": "Money and debts are counted from this day. Earlier expenses stay in the history of the machines, but not in money and debts: the opening amounts already contain them.",
+    "startDate": "Start date",
+    "startDateHelp": "Payments earlier than this date cannot be entered.",
+    "openingCash": "Company money that morning, {currency}",
+    "openingCashHelp": "Cash plus bank accounts, one number. Leave empty if you cannot name it yet.",
+    "startNote": "Note",
     "profile": "Profile",
     "language": "Language",
     "readOnly": "Only the owner can change company settings."
@@ -130,6 +212,13 @@ onMounted(async () => {
   "th": {
     "title": "การตั้งค่า",
     "company": "บริษัท",
+    "start": "วันเริ่มบันทึกบัญชี",
+    "startHelp": "เงินและยอดค้างนับตั้งแต่วันนี้ ค่าใช้จ่ายก่อนหน้านั้นยังอยู่ในประวัติของเครื่องจักร แต่ไม่นับในเงินและยอดค้าง เพราะรวมอยู่ในยอดเริ่มต้นแล้ว",
+    "startDate": "วันเริ่มต้น",
+    "startDateHelp": "ไม่สามารถบันทึกรายการเงินก่อนวันที่นี้",
+    "openingCash": "เงินของบริษัทในเช้าวันนั้น {currency}",
+    "openingCashHelp": "เงินสดรวมกับเงินในบัญชีธนาคาร เป็นตัวเลขเดียว เว้นว่างถ้ายังบอกไม่ได้",
+    "startNote": "หมายเหตุ",
     "profile": "โปรไฟล์",
     "language": "ภาษา",
     "readOnly": "เฉพาะเจ้าของเท่านั้นที่เปลี่ยนการตั้งค่าบริษัทได้"
