@@ -2,6 +2,7 @@
 import type { FormError } from '@nuxt/ui'
 import type { Equipment } from '~/utils/equipment'
 import type { Contact, Expense, ExpenseCategory, Repair } from '~/utils/expenses'
+import type { Order } from '~/utils/orders'
 
 const props = defineProps<{
   expense?: Expense
@@ -31,6 +32,7 @@ const state = reactive({
   equipmentId: (props.expense?.equipment_id ?? props.initialEquipmentId) as string | undefined | null,
   repairId: (props.expense?.repair_id ?? props.initialRepairId) as string | undefined | null,
   contactId: (props.expense?.contact_id ?? props.initialContactId) as string | undefined | null,
+  orderId: props.expense?.order_id as string | undefined | null,
   isPaidNow: props.expense?.is_paid_now ?? true,
   needsReview: props.expense?.needs_review ?? false,
   sourceText: props.expense?.source_text ?? '',
@@ -41,6 +43,7 @@ const form = useTemplateRef('form')
 const machines = ref<Equipment[]>([])
 const repairs = ref<Repair[]>([])
 const contacts = ref<Contact[]>([])
+const orders = ref<Order[]>([])
 // The id is chosen here, so a save that is sent twice creates one expense.
 const draftId = ref(crypto.randomUUID())
 const pendingFiles = ref<File[]>([])
@@ -76,6 +79,10 @@ const repairItems = computed(() => [...repairs.value]
 const contactItems = computed(() => contacts.value
   .filter(contact => !contact.archived_at || contact.id === state.contactId)
   .map(contact => ({ label: contact.name, value: contact.id, description: contact.contact_name ?? undefined })))
+
+const orderItems = computed(() => orders.value
+  .filter(order => order.status === 'active' || order.id === state.orderId)
+  .map(order => ({ label: order.title, value: order.id })))
 
 const pricePerLiter = computed(() => {
   if (!isFuel.value || !amountMinor.value || !liters.value) {
@@ -165,6 +172,7 @@ function resetForNext() {
   state.equipmentId = undefined
   state.repairId = undefined
   state.contactId = undefined
+  state.orderId = undefined
   state.isPaidNow = true
   state.needsReview = false
   state.sourceText = ''
@@ -173,7 +181,7 @@ function resetForNext() {
   window.scrollTo({ top: 0 })
 }
 
-async function insertExpense(values: Omit<Expense, 'id' | 'company_id' | 'order_id' | 'created_by' | 'updated_by' | 'created_at' | 'updated_at'>) {
+async function insertExpense(values: Omit<Expense, 'id' | 'company_id' | 'created_by' | 'updated_by' | 'created_at' | 'updated_at'>) {
   const result = await supabase.from('expenses').insert({ id: draftId.value, ...values }).select().single()
   // Duplicate key: the first request already saved this expense.
   if (result.error?.code === '23505') {
@@ -210,6 +218,7 @@ async function save() {
     equipment_id: state.equipmentId || null,
     repair_id: state.repairId || null,
     contact_id: state.contactId || null,
+    order_id: state.orderId || null,
     fuel_liters: isFuel.value ? liters.value : null,
     is_paid_now: state.isPaidNow,
     needs_review: state.needsReview,
@@ -267,18 +276,20 @@ onMounted(async () => {
     addFiles([pendingReceipt.value])
     pendingReceipt.value = null
   }
-  const [machinesResult, repairsResult, contactsResult] = await Promise.all([
+  const [machinesResult, repairsResult, contactsResult, ordersResult] = await Promise.all([
     supabase.from('equipment').select('*').order('name'),
     supabase.from('repairs').select('*').order('started_on', { ascending: false }),
     supabase.from('contacts').select('*').order('name'),
+    supabase.from('orders').select('*').order('created_at', { ascending: false }),
   ])
-  if (machinesResult.error || repairsResult.error || contactsResult.error) {
+  if (machinesResult.error || repairsResult.error || contactsResult.error || ordersResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   machines.value = machinesResult.data
   repairs.value = repairsResult.data
   contacts.value = contactsResult.data
+  orders.value = ordersResult.data
 })
 </script>
 
@@ -346,6 +357,19 @@ onMounted(async () => {
         size="lg"
         class="w-full"
         @create="createContact"
+      />
+    </UFormField>
+
+    <UFormField v-if="orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
+      <USelectMenu
+        v-model="state.orderId"
+        :items="orderItems"
+        value-key="value"
+        :search-input="{ placeholder: t('common.search') }"
+        :placeholder="t('orders.noOrder')"
+        clear
+        size="lg"
+        class="w-full"
       />
     </UFormField>
 
@@ -443,6 +467,8 @@ onMounted(async () => {
     "contactHelp": "Type a new name to add it.",
     "contactSearch": "Find or type a new name",
     "noContact": "Not set",
+    "order": "Order",
+    "orderHelp": "For a cost of one order, for example dumping fees.",
     "paidNow": "Paid at once",
     "paidNowOn": "The money has already left the company.",
     "paidNowOff": "Not paid yet: the company owes this amount to the contact.",
@@ -474,6 +500,8 @@ onMounted(async () => {
     "contactHelp": "พิมพ์ชื่อใหม่เพื่อเพิ่ม",
     "contactSearch": "ค้นหาหรือพิมพ์ชื่อใหม่",
     "noContact": "ไม่ระบุ",
+    "order": "ออเดอร์",
+    "orderHelp": "สำหรับค่าใช้จ่ายของออเดอร์เดียว เช่น ค่าทิ้งดิน",
     "paidNow": "จ่ายแล้วทันที",
     "paidNowOn": "เงินออกจากบริษัทแล้ว",
     "paidNowOff": "ยังไม่จ่าย: บริษัทค้างจ่ายยอดนี้กับผู้ติดต่อ",

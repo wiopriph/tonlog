@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { Contact, Expense } from '~/utils/expenses'
+import type { Order, OrderBalance } from '~/utils/orders'
 import type { Employee } from '~/utils/payroll'
 import type { Payment, PaymentDirection } from '~/utils/payments'
 
@@ -12,6 +13,7 @@ const props = defineProps<{
   initialContactId?: string
   initialExpenseId?: string
   initialEmployeeId?: string
+  initialOrderId?: string
   initialAmountMinor?: number
 }>()
 const emit = defineEmits<{ saved: [payment: Payment], deleted: [payment: Payment] }>()
@@ -34,6 +36,7 @@ const state = reactive({
   employeeId: (props.payment?.employee_id ?? props.initialEmployeeId) as string | undefined | null,
   amount: amountInputText(props.payment?.amount_minor ?? props.initialAmountMinor, minorUnit.value),
   expenseId: (props.payment?.expense_id ?? props.initialExpenseId) as string | undefined | null,
+  orderId: (props.payment?.order_id ?? props.initialOrderId) as string | undefined | null,
   description: props.payment?.description ?? '',
   reference: props.payment?.reference ?? '',
   needsReview: props.payment?.needs_review ?? false,
@@ -44,6 +47,8 @@ const contacts = ref<Contact[]>([])
 const employees = ref<Employee[]>([])
 const unpaidExpenses = ref<Expense[]>([])
 const paidAmounts = ref<Record<string, number>>({})
+const orders = ref<Order[]>([])
+const orderDebts = ref<Record<string, number>>({})
 // The id is chosen here, so a save that is sent twice creates one payment.
 const draftId = ref(crypto.randomUUID())
 const isSaving = ref(false)
@@ -82,6 +87,23 @@ const expenseItems = computed(() => (isEmployee.value ? [] : unpaidExpenses.valu
       t('leftToPay', { amount: formatMoney(Math.max(remaining(expense), 0)) }),
     ].join(' · '),
   })))
+
+// Money received from a client can name one of that client's orders.
+const orderItems = computed(() => (isOut.value || isEmployee.value ? [] : orders.value)
+  .filter(order => order.contact_id === state.contactId)
+  .filter(order => order.status === 'active' || (orderDebts.value[order.id] ?? 0) > 0 || order.id === state.orderId)
+  .map(order => ({
+    label: order.title,
+    value: order.id,
+    description: (orderDebts.value[order.id] ?? 0) > 0 ? t('orderOwes', { amount: formatMoney(orderDebts.value[order.id] ?? 0) }) : undefined,
+  })))
+
+watch(() => [state.direction, state.partyKind, state.contactId, orders.value] as const, () => {
+  const order = orders.value.find(item => item.id === state.orderId)
+  if (order && (isOut.value || isEmployee.value || order.contact_id !== state.contactId)) {
+    state.orderId = undefined
+  }
+})
 
 // A purchase is paid to its own contact, so the link does not survive another contact or a receipt.
 watch(() => [state.direction, state.partyKind, state.contactId, unpaidExpenses.value] as const, () => {
@@ -150,6 +172,7 @@ function resetForNext() {
   state.employeeId = undefined
   state.amount = ''
   state.expenseId = undefined
+  state.orderId = undefined
   state.description = ''
   state.reference = ''
   state.needsReview = false
@@ -170,6 +193,7 @@ async function save() {
     contact_id: isEmployee.value ? null : partyId,
     employee_id: isEmployee.value ? partyId : null,
     expense_id: isOut.value && !isEmployee.value ? state.expenseId || null : null,
+    order_id: !isOut.value && !isEmployee.value ? state.orderId || null : null,
     description: state.description,
     reference: state.reference,
     needs_review: state.needsReview,
@@ -214,13 +238,15 @@ async function remove() {
 }
 
 onMounted(async () => {
-  const [contactsResult, employeesResult, expensesResult, paymentsResult] = await Promise.all([
+  const [contactsResult, employeesResult, expensesResult, paymentsResult, ordersResult, balancesResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
     supabase.from('employees').select('*').order('name'),
     supabase.from('expenses').select('*').eq('is_paid_now', false).order('expense_date', { ascending: false }),
     supabase.from('payments').select('expense_id, amount_minor, needs_review').eq('is_auto', false).not('expense_id', 'is', null),
+    supabase.from('orders').select('*').order('created_at', { ascending: false }),
+    supabase.from('order_balances').select('order_id, balance_minor'),
   ])
-  if (contactsResult.error || employeesResult.error || expensesResult.error || paymentsResult.error) {
+  if (contactsResult.error || employeesResult.error || expensesResult.error || paymentsResult.error || ordersResult.error || balancesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
@@ -228,6 +254,9 @@ onMounted(async () => {
   employees.value = employeesResult.data
   paidAmounts.value = paidByExpense(paymentsResult.data)
   unpaidExpenses.value = expensesResult.data
+  orderDebts.value = Object.fromEntries((balancesResult.data as Pick<OrderBalance, 'order_id' | 'balance_minor'>[])
+    .map(balance => [balance.order_id, balance.balance_minor]))
+  orders.value = ordersResult.data
 })
 </script>
 
@@ -310,6 +339,19 @@ onMounted(async () => {
       />
     </UFormField>
 
+    <UFormField v-if="!isOut && orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
+      <USelectMenu
+        v-model="state.orderId"
+        :items="orderItems"
+        value-key="value"
+        :search-input="{ placeholder: t('common.search') }"
+        :placeholder="t('noOrder')"
+        clear
+        size="lg"
+        class="w-full"
+      />
+    </UFormField>
+
     <UFormField :label="t('description')" name="description">
       <UInput v-model="state.description" maxlength="500" size="lg" class="w-full" />
     </UFormField>
@@ -376,6 +418,10 @@ onMounted(async () => {
     "expenseHelp": "Optional. Without it the payment still reduces the debt to this contact.",
     "noExpense": "Not for a specific purchase",
     "leftToPay": "left to pay {amount}",
+    "order": "For which order",
+    "orderHelp": "Optional. Without it the money still reduces what this client owes.",
+    "noOrder": "Not for a specific order",
+    "orderOwes": "owes {amount}",
     "description": "Note",
     "reference": "Transfer number",
     "needsReviewOn": "Saved, but not counted in money and debts until you clarify it.",
@@ -402,6 +448,10 @@ onMounted(async () => {
     "expenseHelp": "ไม่บังคับ ถ้าไม่เลือก รายการนี้ยังลดยอดค้างจ่ายกับผู้ติดต่อนี้",
     "noExpense": "ไม่ระบุรายการซื้อ",
     "leftToPay": "เหลือต้องจ่าย {amount}",
+    "order": "สำหรับออเดอร์ใด",
+    "orderHelp": "ไม่บังคับ ถ้าไม่เลือก เงินนี้ยังลดยอดที่ลูกค้าค้าง",
+    "noOrder": "ไม่ระบุออเดอร์",
+    "orderOwes": "ค้าง {amount}",
     "description": "หมายเหตุ",
     "reference": "เลขที่โอน",
     "needsReviewOn": "บันทึกแล้ว แต่ยังไม่นับรวมในเงินและยอดค้างจนกว่าจะตรวจสอบ",

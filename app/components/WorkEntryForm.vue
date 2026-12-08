@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { Equipment, WorkEntry } from '~/utils/equipment'
+import type { Order } from '~/utils/orders'
 import type { WorkInterval } from '~/utils/workTime'
 
 type EntryMode = 'intervals' | 'total' | 'trips'
 
-const props = defineProps<{ entry?: WorkEntry, initialDate?: string, initialEquipmentId?: string }>()
+const props = defineProps<{ entry?: WorkEntry, initialDate?: string, initialEquipmentId?: string, initialOrderId?: string }>()
 const emit = defineEmits<{ saved: [entry: WorkEntry], deleted: [entry: WorkEntry] }>()
 
 const { t } = useI18n({ useScope: 'local' })
@@ -33,6 +34,7 @@ const manualMinutes = props.entry?.manual_minutes ?? 0
 const state = reactive({
   workDate: props.entry?.work_date ?? props.initialDate ?? today.value,
   equipmentId: props.entry?.equipment_id ?? props.initialEquipmentId,
+  orderId: (props.entry?.order_id ?? props.initialOrderId) as string | undefined | null,
   mode: initialMode(),
   intervals: initialIntervals(),
   hours: manualMinutes ? String(Math.floor(manualMinutes / 60)) : '',
@@ -47,6 +49,7 @@ const state = reactive({
 const form = useTemplateRef('form')
 const machines = ref<Equipment[]>([])
 const hasLoadedMachines = ref(false)
+const orders = ref<Order[]>([])
 const otherIntervals = ref<WorkInterval[]>([])
 const isSaving = ref(false)
 const shouldAddAnother = ref(false)
@@ -68,6 +71,19 @@ const machineItems = computed(() => machines.value
     description: machine.aliases.join(', '),
     searchText: equipmentSearchText(machine),
   })))
+
+// Completed orders are not offered, except the one this entry already belongs to.
+const orderItems = computed(() => orders.value
+  .filter(order => order.status === 'active' || order.id === state.orderId)
+  .map(order => ({ label: order.title, value: order.id, description: order.place ?? undefined })))
+
+// The order knows where the machine works.
+watch(() => [state.orderId, orders.value] as const, () => {
+  const order = orders.value.find(item => item.id === state.orderId)
+  if (order?.place && !state.place.trim()) {
+    state.place = order.place
+  }
+})
 
 function collectIntervals(): { intervals: WorkInterval[], errorKey: string | null } {
   const intervals: WorkInterval[] = []
@@ -190,6 +206,7 @@ async function save() {
   isSaving.value = true
   const values = {
     equipment_id: state.equipmentId,
+    order_id: state.orderId || null,
     work_date: state.workDate,
     kind: state.mode === 'trips' ? 'trips' : 'time',
     intervals: state.mode === 'intervals' ? collectIntervals().intervals : [],
@@ -243,6 +260,11 @@ async function loadMachines() {
   hasLoadedMachines.value = true
 }
 
+async function loadOrders() {
+  const { data } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
+  orders.value = data ?? []
+}
+
 // Other entries of the same machine and day, to warn about overlapping time.
 async function loadOtherIntervals() {
   otherIntervals.value = []
@@ -265,6 +287,7 @@ watch(() => [state.equipmentId, state.workDate], loadOtherIntervals)
 
 onMounted(() => {
   loadMachines()
+  loadOrders()
   loadOtherIntervals()
 })
 </script>
@@ -280,6 +303,16 @@ onMounted(() => {
   />
 
   <UForm v-else ref="form" :state="state" :validate="validate" class="space-y-4" @submit="save">
+    <UAlert
+      v-if="entry?.charge_id"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-receipt-text"
+      :title="t('chargedTitle')"
+      :description="t('chargedText')"
+      :actions="[{ label: t('openCharge'), to: `/app/charges/${entry.charge_id}` }]"
+    />
+
     <UFormField :label="t('date')" :help="isIsoDate(state.workDate) ? formatWorkDate(state.workDate) : undefined" name="workDate">
       <UInput v-model="state.workDate" type="date" :max="today" size="lg" class="w-full" />
     </UFormField>
@@ -292,6 +325,20 @@ onMounted(() => {
         :filter-fields="['label', 'searchText']"
         :search-input="{ placeholder: t('common.search') }"
         :placeholder="t('chooseMachine')"
+        size="lg"
+        class="w-full"
+      />
+    </UFormField>
+
+    <UFormField v-if="orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
+      <USelectMenu
+        v-model="state.orderId"
+        :items="orderItems"
+        value-key="value"
+        :search-input="{ placeholder: t('common.search') }"
+        :placeholder="t('orders.noOrder')"
+        :disabled="Boolean(entry?.charge_id)"
+        clear
         size="lg"
         class="w-full"
       />
@@ -394,6 +441,11 @@ onMounted(() => {
     "date": "Date",
     "machine": "Machine",
     "chooseMachine": "Choose a machine",
+    "order": "Order",
+    "orderHelp": "Optional. You can also set it later, when you charge the client.",
+    "chargedTitle": "This work is charged to the client",
+    "chargedText": "The machine, the date, the amount of work and the order stay as they are. To change them, take the entry out of the charge first.",
+    "openCharge": "Open the charge",
     "noMachinesTitle": "Add a machine first, then enter its work.",
     "addMachine": "Add machine",
     "modeIntervals": "From - to",
@@ -429,6 +481,11 @@ onMounted(() => {
     "date": "วันที่",
     "machine": "เครื่องจักร",
     "chooseMachine": "เลือกเครื่องจักร",
+    "order": "ออเดอร์",
+    "orderHelp": "ไม่บังคับ กำหนดทีหลังตอนเรียกเก็บจากลูกค้าก็ได้",
+    "chargedTitle": "งานนี้เรียกเก็บจากลูกค้าแล้ว",
+    "chargedText": "เครื่องจักร วันที่ ปริมาณงาน และออเดอร์จะแก้ไขไม่ได้ ถ้าต้องการแก้ ให้นำรายการออกจากรายการเรียกเก็บก่อน",
+    "openCharge": "เปิดรายการเรียกเก็บ",
     "noMachinesTitle": "เพิ่มเครื่องจักรก่อน แล้วจึงบันทึกงาน",
     "addMachine": "เพิ่มเครื่องจักร",
     "modeIntervals": "เริ่ม - เลิก",

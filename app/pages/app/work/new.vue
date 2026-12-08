@@ -8,7 +8,10 @@ useHead({ title: () => t('title') })
 
 const initialDate = isIsoDate(route.query.date) ? route.query.date : undefined
 const initialEquipmentId = typeof route.query.equipment === 'string' ? route.query.equipment : undefined
-const backTo = initialDate ? `/app/work/day/${initialDate}` : '/app/work'
+const initialOrderId = typeof route.query.order === 'string' && route.query.order ? route.query.order : undefined
+const dayLink = initialDate ? `/app/work/day/${initialDate}` : '/app/work'
+// Work started from an order card returns to it.
+const backTo = initialOrderId ? `/app/orders/${initialOrderId}` : dayLink
 </script>
 
 <template>
@@ -19,7 +22,8 @@ const backTo = initialDate ? `/app/work/day/${initialDate}` : '/app/work'
       <WorkEntryForm
         :initial-date="initialDate"
         :initial-equipment-id="initialEquipmentId"
-        @saved="entry => navigateTo(`/app/work/day/${entry.work_date}`)"
+        :initial-order-id="initialOrderId"
+        @saved="entry => navigateTo(initialOrderId ? backTo : `/app/work/day/${entry.work_date}`)"
       />
     </section>
   </div>
