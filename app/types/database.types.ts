@@ -83,12 +83,6 @@ isOneToOne: false
       foreignKeyName: "charges_contact_id_fkey"
       columns: ["contact_id"]
 isOneToOne: false
-      referencedRelation: "contact_balances"
-      referencedColumns: ["contact_id"]
-    },{
-      foreignKeyName: "charges_contact_id_fkey"
-      columns: ["contact_id"]
-isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
@@ -293,12 +287,6 @@ isOneToOne: false
       foreignKeyName: "expenses_contact_id_fkey"
       columns: ["contact_id"]
 isOneToOne: false
-      referencedRelation: "contact_balances"
-      referencedColumns: ["contact_id"]
-    },{
-      foreignKeyName: "expenses_contact_id_fkey"
-      columns: ["contact_id"]
-isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
@@ -361,12 +349,6 @@ isOneToOne: false
       foreignKeyName: "orders_contact_id_fkey"
       columns: ["contact_id"]
 isOneToOne: false
-      referencedRelation: "contact_balances"
-      referencedColumns: ["contact_id"]
-    },{
-      foreignKeyName: "orders_contact_id_fkey"
-      columns: ["contact_id"]
-isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
@@ -405,12 +387,6 @@ isOneToOne: false
       foreignKeyName: "payments_contact_id_fkey"
       columns: ["contact_id"]
 isOneToOne: false
-      referencedRelation: "contact_balances"
-      referencedColumns: ["contact_id"]
-    },{
-      foreignKeyName: "payments_contact_id_fkey"
-      columns: ["contact_id"]
-isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
@@ -419,12 +395,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_employee_id_fkey"
-      columns: ["employee_id"]
-isOneToOne: false
-      referencedRelation: "employee_balances"
-      referencedColumns: ["employee_id"]
     },{
       foreignKeyName: "payments_employee_id_fkey"
       columns: ["employee_id"]
@@ -543,12 +513,6 @@ isOneToOne: false
       foreignKeyName: "timesheet_days_employee_id_fkey"
       columns: ["employee_id"]
 isOneToOne: false
-      referencedRelation: "employee_balances"
-      referencedColumns: ["employee_id"]
-    },{
-      foreignKeyName: "timesheet_days_employee_id_fkey"
-      columns: ["employee_id"]
-isOneToOne: false
       referencedRelation: "employees"
       referencedColumns: ["id"]
     },{
@@ -620,31 +584,19 @@ isOneToOne: false
           Views: {
             "contact_balances": {
                   Row: {
-                    "charged_minor": number | null,"company_id": string,"contact_id": string,"opening_payable_minor": number,"opening_receivable_minor": number,"paid_minor": number | null,"payable_minor": number | null,"purchased_minor": number | null,"receivable_minor": number | null,"received_minor": number | null
+                    "charged_minor": number | null,"company_id": string | null,"contact_id": string | null,"opening_payable_minor": number | null,"opening_receivable_minor": number | null,"paid_minor": number | null,"payable_minor": number | null,"purchased_minor": number | null,"receivable_minor": number | null,"received_minor": number | null
                   }
                   ComputedFields: never
                   Relationships: [
-                    {
-      foreignKeyName: "contacts_company_id_fkey"
-      columns: ["company_id"]
-isOneToOne: false
-      referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"employee_balances": {
                   Row: {
-                    "accrued_minor": number | null,"balance_minor": number | null,"company_id": string,"employee_id": string,"opening_balance_minor": number,"paid_minor": number | null
+                    "accrued_minor": number | null,"balance_minor": number | null,"company_id": string | null,"employee_id": string | null,"opening_balance_minor": number | null,"paid_minor": number | null
                   }
                   ComputedFields: never
                   Relationships: [
-                    {
-      foreignKeyName: "employees_company_id_fkey"
-      columns: ["company_id"]
-isOneToOne: false
-      referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"order_balances": {
                   Row: {
@@ -658,12 +610,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "orders_contact_id_fkey"
-      columns: ["contact_id"]
-isOneToOne: false
-      referencedRelation: "contact_balances"
-      referencedColumns: ["contact_id"]
     },{
       foreignKeyName: "orders_contact_id_fkey"
       columns: ["contact_id"]
@@ -696,11 +642,24 @@ isOneToOne: false
 "confirm_timesheet_week":
 { Args: { "p_week_start": string }; Returns: number
                            },
+"contact_balances_on":
+{ Args: { "p_on": string }; Returns: {
+              "charged_minor": number,"company_id": string,"contact_id": string,"opening_payable_minor": number,"opening_receivable_minor": number,"paid_minor": number,"payable_minor": number,"purchased_minor": number,"receivable_minor": number,"received_minor": number
+            }[]
+                           },
 "create_company":
 { Args: { "p_currency_code": string,"p_currency_minor_unit": number,"p_name": string,"p_time_zone": string }; Returns: string
                            },
 "current_company_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"dashboard_summary":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"employee_balances_on":
+{ Args: { "p_on": string }; Returns: {
+              "accrued_minor": number,"balance_minor": number,"company_id": string,"employee_id": string,"opening_balance_minor": number,"paid_minor": number
+            }[]
                            },
 "invite_member":
 { Args: { "p_email": string }; Returns: string
