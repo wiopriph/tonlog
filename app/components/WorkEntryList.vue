@@ -29,6 +29,7 @@ function details(entry: WorkEntry): string {
         <div class="flex shrink-0 flex-col items-end gap-1">
           <span v-if="formatAmount(entry)" class="font-medium tabular-nums">{{ formatAmount(entry) }}</span>
           <UBadge v-if="entry.needs_review" color="warning" variant="subtle" icon="i-lucide-pencil">{{ t('needsReview') }}</UBadge>
+          <UBadge v-else-if="entry.charge_id" color="success" variant="subtle" icon="i-lucide-check">{{ t('orders.charged') }}</UBadge>
         </div>
         <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
       </NuxtLink>
