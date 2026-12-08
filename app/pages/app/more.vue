@@ -7,6 +7,8 @@ const { isOwner, email, signOut } = useAccount()
 useHead({ title: () => t('title') })
 
 const links = computed(() => [
+  { to: '/app/orders', label: t('orders'), icon: 'i-lucide-clipboard-list' },
+  { to: '/app/charges/week', label: t('chargeWeek'), icon: 'i-lucide-receipt-text' },
   { to: '/app/payroll', label: t('payroll'), icon: 'i-lucide-calendar-check' },
   { to: '/app/employees', label: t('employees'), icon: 'i-lucide-hard-hat' },
   { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor' },
@@ -40,6 +42,8 @@ const links = computed(() => [
 {
   "en": {
     "title": "More",
+    "orders": "Orders",
+    "chargeWeek": "Charge the week",
     "payroll": "Timesheet and salary",
     "employees": "Employees",
     "equipment": "Machines",
@@ -50,6 +54,8 @@ const links = computed(() => [
   },
   "th": {
     "title": "เพิ่มเติม",
+    "orders": "ออเดอร์",
+    "chargeWeek": "เรียกเก็บประจำสัปดาห์",
     "payroll": "ตารางลงเวลาและค่าแรง",
     "employees": "พนักงาน",
     "equipment": "เครื่องจักร",
