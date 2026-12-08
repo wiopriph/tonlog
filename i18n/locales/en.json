@@ -122,6 +122,18 @@
     "charged": "Charged",
     "noOrder": "No order"
   },
+  "menu": {
+    "orders": "Orders",
+    "chargeWeek": "Charge the week",
+    "charges": "Charges",
+    "payroll": "Timesheet and salary",
+    "employees": "Employees",
+    "equipment": "Machines",
+    "contacts": "Contacts",
+    "debts": "Debts",
+    "members": "Members",
+    "settings": "Settings"
+  },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
     "invalid_credentials": "Wrong email or password.",

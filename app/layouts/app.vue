@@ -1,22 +1,38 @@
 <script setup lang="ts">
 const { t } = useI18n({ useScope: 'local' })
 const { locale, locales, setLocale } = useI18n({ useScope: 'global' })
-const { profile, company } = useAccount()
+const { profile, company, email, signOut } = useAccount()
+const { moreLinks } = useAppMenu()
 const route = useRoute()
 
-const navItems = computed(() => {
-  const isWork = route.path.startsWith('/app/work')
-  const isExpenses = route.path.startsWith('/app/expenses') || route.path.startsWith('/app/repairs')
-  const isMoney = route.path.startsWith('/app/money') || route.path.startsWith('/app/debts')
-  const isHome = route.path === '/app'
-  return [
-    { to: '/app', label: t('home'), icon: 'i-lucide-house', isActive: isHome },
-    { to: '/app/work', label: t('work'), icon: 'i-lucide-calendar-days', isActive: isWork },
-    { to: '/app/expenses', label: t('expenses'), icon: 'i-lucide-receipt', isActive: isExpenses },
-    { to: '/app/money', label: t('money'), icon: 'i-lucide-wallet', isActive: isMoney },
-    { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis', isActive: !isHome && !isWork && !isExpenses && !isMoney },
-  ]
+const mainItems = computed(() => [
+  { to: '/app', label: t('home'), icon: 'i-lucide-house' },
+  { to: '/app/work', label: t('work'), icon: 'i-lucide-calendar-days' },
+  { to: '/app/expenses', label: t('expenses'), icon: 'i-lucide-receipt' },
+  { to: '/app/money', label: t('money'), icon: 'i-lucide-wallet' },
+])
+
+// The longest matching address wins, so "Charge the week" does not light up "Charges".
+const sideActive = computed(() => {
+  const path = route.path.startsWith('/app/repairs') ? '/app/expenses' : route.path
+  return [...mainItems.value, ...moreLinks.value]
+    .map(item => item.to)
+    .filter(to => path === to || (to !== '/app' && path.startsWith(`${to}/`)))
+    .sort((first, second) => second.length - first.length)[0]
 })
+
+// The bottom bar has no item for debts, so they light up Money there.
+const barActive = computed(() => {
+  if (sideActive.value === '/app/debts') {
+    return '/app/money'
+  }
+  return mainItems.value.some(item => item.to === sideActive.value) ? sideActive.value : '/app/more'
+})
+
+const barItems = computed(() => [
+  ...mainItems.value,
+  { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis' },
+])
 
 // The saved profile language wins over the browser language.
 watch(() => profile.value?.ui_locale, (code) => {
@@ -40,23 +56,44 @@ watch(() => profile.value?.ui_locale, (code) => {
       <slot />
     </main>
 
-    <nav
-      class="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--line)] bg-white pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r lg:pb-0"
-    >
-      <div class="mx-auto flex w-full max-w-2xl lg:flex-col lg:gap-1 lg:p-3">
+    <nav class="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--line)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div class="mx-auto flex w-full max-w-2xl">
         <NuxtLink
-          v-for="item in navItems"
+          v-for="item in barItems"
           :key="item.to"
           :to="item.to"
-          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs lg:flex-none lg:flex-row lg:gap-3 lg:rounded-md lg:px-3 lg:text-sm"
-          :class="item.isActive ? 'font-semibold text-[var(--ink)] lg:bg-[var(--paper)]' : 'text-[var(--muted)]'"
-          :aria-current="item.isActive ? 'page' : undefined"
+          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs"
+          :class="item.to === barActive ? 'font-semibold text-[var(--ink)]' : 'text-[var(--muted)]'"
+          :aria-current="item.to === barActive ? 'page' : undefined"
         >
           <UIcon :name="item.icon" class="size-5" />
           {{ item.label }}
         </NuxtLink>
       </div>
     </nav>
+
+    <aside class="fixed inset-y-0 left-0 z-10 hidden w-56 flex-col border-r border-[var(--line)] bg-white lg:flex">
+      <nav class="flex-1 overflow-y-auto p-3">
+        <div v-for="(group, groupIndex) in [mainItems, moreLinks]" :key="groupIndex" class="space-y-1" :class="groupIndex > 0 ? 'mt-3 border-t border-[var(--line)] pt-3' : ''">
+          <NuxtLink
+            v-for="item in group"
+            :key="item.to"
+            :to="item.to"
+            class="flex items-center gap-3 rounded-md px-3 py-2 text-sm"
+            :class="item.to === sideActive ? 'bg-[var(--paper)] font-semibold text-[var(--ink)]' : 'text-[var(--muted)]'"
+            :aria-current="item.to === sideActive ? 'page' : undefined"
+          >
+            <UIcon :name="item.icon" class="size-5 shrink-0" />
+            {{ item.label }}
+          </NuxtLink>
+        </div>
+      </nav>
+
+      <div class="space-y-2 border-t border-[var(--line)] p-3">
+        <p class="truncate px-1 text-xs text-[var(--muted)]">{{ email }}</p>
+        <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-log-out" @click="signOut">{{ t('common.signOut') }}</UButton>
+      </div>
+    </aside>
   </div>
 </template>
 
