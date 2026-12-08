@@ -178,6 +178,12 @@ onMounted(async () => {
       </UForm>
     </section>
 
+    <section v-if="isOwner" class="rounded-lg border border-[var(--line)] bg-white p-4">
+      <h2 class="font-semibold">{{ t('inviteTitle') }}</h2>
+      <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('inviteText') }}</p>
+      <UButton to="/app/members" class="mt-3" color="neutral" variant="outline" icon="i-lucide-user-plus">{{ t('inviteAction') }}</UButton>
+    </section>
+
     <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
       <h2 class="font-semibold">{{ t('profile') }}</h2>
       <UForm :state="profileState" :validate="validateProfile" class="space-y-4" @submit="saveProfile">
@@ -197,6 +203,9 @@ onMounted(async () => {
 {
   "en": {
     "title": "Settings",
+    "inviteTitle": "Work together",
+    "inviteText": "Invite your partner so you both see the same numbers.",
+    "inviteAction": "Invite partner",
     "company": "Company",
     "start": "Start of tracking",
     "startHelp": "Money and debts are counted from this day. Earlier expenses stay in the history of the machines, but not in money and debts: the opening amounts already contain them.",
@@ -211,6 +220,9 @@ onMounted(async () => {
   },
   "th": {
     "title": "การตั้งค่า",
+    "inviteTitle": "ทำงานร่วมกัน",
+    "inviteText": "เชิญหุ้นส่วนของคุณ เพื่อให้ทั้งสองคนเห็นตัวเลขเดียวกัน",
+    "inviteAction": "เชิญหุ้นส่วน",
     "company": "บริษัท",
     "start": "วันเริ่มบันทึกบัญชี",
     "startHelp": "เงินและยอดค้างนับตั้งแต่วันนี้ ค่าใช้จ่ายก่อนหน้านั้นยังอยู่ในประวัติของเครื่องจักร แต่ไม่นับในเงินและยอดค้าง เพราะรวมอยู่ในยอดเริ่มต้นแล้ว",

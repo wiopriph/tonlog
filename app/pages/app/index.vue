@@ -8,7 +8,6 @@ const { t } = useI18n({ useScope: 'local' })
 const supabase = useSupabaseClient()
 const toast = useToast()
 const route = useRoute()
-const { isOwner } = useAccount()
 const { from, to, today, isCurrent } = usePeriod()
 const { formatMoney, formatLiters } = useMoney()
 const { formatWorkDate } = useLocaleDate()
@@ -207,12 +206,6 @@ onMounted(async () => {
         <UButton to="/app/payroll" color="neutral" variant="outline" icon="i-lucide-calendar-check">{{ t('timesheet') }}</UButton>
       </section>
     </template>
-
-    <section v-if="isOwner" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <h2 class="font-semibold">{{ t('inviteTitle') }}</h2>
-      <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('inviteText') }}</p>
-      <UButton to="/app/members" class="mt-3" color="neutral" variant="outline" icon="i-lucide-user-plus">{{ t('inviteAction') }}</UButton>
-    </section>
   </div>
 </template>
 
@@ -257,10 +250,7 @@ onMounted(async () => {
     "addExpense": "Expense",
     "addPayment": "Payment",
     "timesheet": "Timesheet",
-    "photographReceipt": "Photograph receipt",
-    "inviteTitle": "Work together",
-    "inviteText": "Invite your partner so you both see the same numbers.",
-    "inviteAction": "Invite partner"
+    "photographReceipt": "Photograph receipt"
   },
   "th": {
     "title": "หน้าหลัก",
@@ -301,10 +291,7 @@ onMounted(async () => {
     "addExpense": "ค่าใช้จ่าย",
     "addPayment": "รายการเงิน",
     "timesheet": "ตารางลงเวลา",
-    "photographReceipt": "ถ่ายรูปใบเสร็จ",
-    "inviteTitle": "ทำงานร่วมกัน",
-    "inviteText": "เชิญหุ้นส่วนของคุณ เพื่อให้ทั้งสองคนเห็นตัวเลขเดียวกัน",
-    "inviteAction": "เชิญหุ้นส่วน"
+    "photographReceipt": "ถ่ายรูปใบเสร็จ"
   }
 }
 </i18n>
