@@ -61,6 +61,68 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"charges": {
+                  Row: {
+                    "amount_minor": number,"calculated_amount_minor": number,"charge_date": string,"company_id": string,"contact_id": string,"created_at": string,"created_by": string,"description": string | null,"equipment_id": string | null,"id": string,"needs_review": boolean,"order_id": string,"period_from": string,"period_to": string,"pricing_method": string,"quantity": number,"reason": string | null,"unit_price_minor": number | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"calculated_amount_minor"?: number,"charge_date": string,"company_id": string,"contact_id": string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id"?: string | null,"id"?: string,"needs_review"?: boolean,"order_id": string,"period_from": string,"period_to": string,"pricing_method": string,"quantity": number,"reason"?: string | null,"unit_price_minor"?: number | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"calculated_amount_minor"?: number,"charge_date"?: string,"company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id"?: string | null,"id"?: string,"needs_review"?: boolean,"order_id"?: string,"period_from"?: string,"period_to"?: string,"pricing_method"?: string,"quantity"?: number,"reason"?: string | null,"unit_price_minor"?: number | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "charges_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contact_balances"
+      referencedColumns: ["contact_id"]
+    },{
+      foreignKeyName: "charges_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "charges_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"companies": {
                   Row: {
                     "created_at": string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id": string,"name": string,"opening_cash_minor": number | null,"opening_cash_note": string | null,"time_zone": string,"tracking_start_on": string | null,"updated_at": string
@@ -252,6 +314,18 @@ isOneToOne: false
       referencedRelation: "equipment"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "expenses_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "expenses_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "expenses_repair_id_fkey"
       columns: ["repair_id"]
 isOneToOne: false
@@ -259,6 +333,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "expenses_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "company_id": string,"contact_id": string,"created_at": string,"created_by": string,"ends_on": string | null,"id": string,"place": string | null,"pricing_method": string,"rounding_step_minutes": number,"starts_on": string | null,"status": string,"terms_text": string | null,"title": string,"unit_price_minor": number | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"contact_id": string,"created_at"?: string,"created_by"?: string,"ends_on"?: string | null,"id"?: string,"place"?: string | null,"pricing_method"?: string,"rounding_step_minutes"?: number,"starts_on"?: string | null,"status"?: string,"terms_text"?: string | null,"title": string,"unit_price_minor"?: number | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"contact_id"?: string,"created_at"?: string,"created_by"?: string,"ends_on"?: string | null,"id"?: string,"place"?: string | null,"pricing_method"?: string,"rounding_step_minutes"?: number,"starts_on"?: string | null,"status"?: string,"terms_text"?: string | null,"title"?: string,"unit_price_minor"?: number | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contact_balances"
+      referencedColumns: ["contact_id"]
+    },{
+      foreignKeyName: "orders_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_updated_by_fkey"
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -318,6 +436,18 @@ isOneToOne: false
       columns: ["expense_id"]
 isOneToOne: false
       referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_updated_by_fkey"
@@ -442,6 +572,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "work_entries_charge_id_fkey"
+      columns: ["charge_id"]
+isOneToOne: false
+      referencedRelation: "charges"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "work_entries_company_id_fkey"
       columns: ["company_id"]
 isOneToOne: false
@@ -460,6 +596,18 @@ isOneToOne: false
       referencedRelation: "equipment"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "work_entries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "work_entries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "work_entries_updated_by_fkey"
       columns: ["updated_by"]
 isOneToOne: false
@@ -472,7 +620,7 @@ isOneToOne: false
           Views: {
             "contact_balances": {
                   Row: {
-                    "company_id": string,"contact_id": string,"opening_payable_minor": number,"opening_receivable_minor": number,"paid_minor": number | null,"payable_minor": number | null,"purchased_minor": number | null,"receivable_minor": number | null,"received_minor": number | null
+                    "charged_minor": number | null,"company_id": string,"contact_id": string,"opening_payable_minor": number,"opening_receivable_minor": number,"paid_minor": number | null,"payable_minor": number | null,"purchased_minor": number | null,"receivable_minor": number | null,"received_minor": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -498,6 +646,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_balances": {
+                  Row: {
+                    "balance_minor": number | null,"charged_minor": number | null,"company_id": string,"contact_id": string,"order_id": string,"received_minor": number | null,"uncharged_count": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contact_balances"
+      referencedColumns: ["contact_id"]
+    },{
+      foreignKeyName: "orders_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -506,6 +680,9 @@ isOneToOne: false
                            },
 "attach_invited_member":
 { Args: { "p_email": string,"p_owner_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"charge_calculation":
+{ Args: { "p_charge_id": string,"p_method": string,"p_rounding_step": number,"p_unit_price_minor": number }; Returns: Record<string, unknown>
                            },
 "clean_text":
 { Args: { "p_value": string }; Returns: string
@@ -542,6 +719,35 @@ isOneToOne: false
 "revoke_member":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"save_charges":
+{ Args: { "p_items": Json }; Returns: {
+              "amount_minor": number,
+"calculated_amount_minor": number,
+"charge_date": string,
+"company_id": string,
+"contact_id": string,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"equipment_id": string | null,
+"id": string,
+"needs_review": boolean,
+"order_id": string,
+"period_from": string,
+"period_to": string,
+"pricing_method": string,
+"quantity": number,
+"reason": string | null,
+"unit_price_minor": number | null,
+"updated_at": string,
+"updated_by": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "charges"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "work_time_minutes":
 { Args: { "p_is_end": boolean,"p_value": string }; Returns: number
                            }
