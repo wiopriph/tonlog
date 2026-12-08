@@ -4,6 +4,12 @@
   "main": ".output/server/index.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat", "no_nodejs_compat_v2"],
+  // Public values: the project address and the publishable key are safe to commit.
+  // The secret key is set with `wrangler secret put NUXT_SUPABASE_SECRET_KEY`.
+  "vars": {
+    "NUXT_PUBLIC_SUPABASE_URL": "https://avzezxchdbqbhbqpgsmh.supabase.co",
+    "NUXT_PUBLIC_SUPABASE_KEY": "sb_publishable_oFOUIrlFGDq68lvD0cvNlA_OovbI0-e"
+  },
   "assets": {
     "directory": ".output/public",
     "binding": "ASSETS",
