@@ -176,6 +176,14 @@ onMounted(async () => {
         </div>
       </section>
 
+      <section class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
+        <div>
+          <h2 class="font-semibold">{{ t('filesTitle') }}</h2>
+          <p class="text-sm text-[var(--muted)]">{{ t('filesText') }}</p>
+        </div>
+        <AttachmentList :parent="{ orderId: order.id }" />
+      </section>
+
       <section class="space-y-3">
         <h2 class="font-semibold">{{ t('chargesTitle') }}</h2>
         <ChargeList v-if="charges.length > 0" :charges="charges" :machines="machines" />
@@ -246,6 +254,8 @@ onMounted(async () => {
     "contractLeft": "Agreed {total}, still to charge {left}",
     "contractOver": "Agreed {total}, charged {over} more",
     "charge": "Charge",
+    "filesTitle": "Offer and files",
+    "filesText": "The offer given to the client, the final receipt, photos of the site.",
     "chargesTitle": "Charges",
     "noCharges": "Nothing charged yet. A charge is what the client has to pay for the work.",
     "workTitle": "Work",
@@ -268,6 +278,8 @@ onMounted(async () => {
     "contractLeft": "ตกลงไว้ {total} เหลือเรียกเก็บ {left}",
     "contractOver": "ตกลงไว้ {total} เรียกเก็บเกิน {over}",
     "charge": "เรียกเก็บ",
+    "filesTitle": "ใบเสนอราคาและไฟล์",
+    "filesText": "ใบเสนอราคาที่ให้ลูกค้า ใบเสร็จตอนจบงาน รูปหน้างาน",
     "chargesTitle": "รายการเรียกเก็บ",
     "noCharges": "ยังไม่ได้เรียกเก็บ รายการเรียกเก็บคือยอดที่ลูกค้าต้องจ่ายสำหรับงาน",
     "workTitle": "งาน",

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "attachments": {
                   Row: {
-                    "company_id": string,"content_type": string,"created_at": string,"created_by": string,"expense_id": string | null,"file_name": string,"id": string,"repair_id": string | null,"size_bytes": number,"storage_path": string
+                    "company_id": string,"content_type": string,"created_at": string,"created_by": string,"expense_id": string | null,"file_name": string,"id": string,"order_id": string | null,"repair_id": string | null,"size_bytes": number,"storage_path": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id"?: string,"content_type": string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name": string,"id"?: string,"repair_id"?: string | null,"size_bytes": number,"storage_path": string
+                    "company_id"?: string,"content_type": string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name": string,"id"?: string,"order_id"?: string | null,"repair_id"?: string | null,"size_bytes": number,"storage_path": string
                   }
                   Update: {
-                    "company_id"?: string,"content_type"?: string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name"?: string,"id"?: string,"repair_id"?: string | null,"size_bytes"?: number,"storage_path"?: string
+                    "company_id"?: string,"content_type"?: string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name"?: string,"id"?: string,"order_id"?: string | null,"repair_id"?: string | null,"size_bytes"?: number,"storage_path"?: string
                   }
                   Relationships: [
                     {
@@ -52,6 +52,18 @@ isOneToOne: false
       columns: ["expense_id"]
 isOneToOne: false
       referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "attachments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "attachments_repair_id_fkey"

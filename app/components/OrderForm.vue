@@ -12,6 +12,7 @@ const supabase = useSupabaseClient()
 const toast = useToast()
 const { company } = useAccount()
 const { minorUnit } = useMoney()
+const { list, removeStored } = useAttachments()
 
 const state = reactive({
   contactId: (props.order?.contact_id ?? props.initialContactId) as string | undefined,
@@ -118,13 +119,21 @@ async function remove() {
     return
   }
   isDeleting.value = true
-  const { error } = await supabase.from('orders').delete().eq('id', props.order.id)
-  isDeleting.value = false
-  if (error) {
-    toast.add({ title: t(errorKey(error)), color: 'error' })
+  try {
+    const files = await list({ orderId: props.order.id })
+    const { error } = await supabase.from('orders').delete().eq('id', props.order.id)
+    if (error) {
+      throw error
+    }
+    await removeStored(files)
+  }
+  catch (error) {
+    isDeleting.value = false
     isDeleteOpen.value = false
+    toast.add({ title: t(errorKey(error)), color: 'error' })
     return
   }
+  isDeleting.value = false
   isDeleteOpen.value = false
   emit('deleted', props.order)
 }
@@ -235,7 +244,7 @@ onMounted(async () => {
     "startsOn": "Start",
     "endsOn": "End",
     "deleteTitle": "Delete this order?",
-    "deleteText": "Its work entries stay and lose the order. An order with charges or payments cannot be deleted: mark it completed."
+    "deleteText": "Its work entries stay and lose the order, its files are deleted. An order with charges or payments cannot be deleted: mark it completed."
   },
   "th": {
     "client": "ลูกค้า",
@@ -262,7 +271,7 @@ onMounted(async () => {
     "startsOn": "เริ่ม",
     "endsOn": "สิ้นสุด",
     "deleteTitle": "ลบออเดอร์นี้?",
-    "deleteText": "รายการงานยังอยู่แต่จะไม่ผูกกับออเดอร์ ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ให้เปลี่ยนเป็นเสร็จแล้ว"
+    "deleteText": "รายการงานยังอยู่แต่จะไม่ผูกกับออเดอร์ ไฟล์ของออเดอร์จะถูกลบ ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ให้เปลี่ยนเป็นเสร็จแล้ว"
   }
 }
 </i18n>

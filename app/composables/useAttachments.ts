@@ -1,6 +1,6 @@
 import type { Attachment } from '~/utils/expenses'
 
-export type AttachmentParent = { expenseId: string } | { repairId: string }
+export type AttachmentParent = { expenseId: string } | { repairId: string } | { orderId: string }
 
 const STORED_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -18,16 +18,24 @@ export function useAttachments() {
   const { company } = useAccount()
   const bucket = () => supabase.storage.from(ATTACHMENTS_BUCKET)
 
-  function parentId(parent: AttachmentParent): string {
-    return 'expenseId' in parent ? parent.expenseId : parent.repairId
-  }
-
-  function parentColumn(parent: AttachmentParent): 'expense_id' | 'repair_id' {
-    return 'expenseId' in parent ? 'expense_id' : 'repair_id'
-  }
-
   function parentValues(parent: AttachmentParent) {
-    return 'expenseId' in parent ? { expense_id: parent.expenseId } : { repair_id: parent.repairId }
+    if ('expenseId' in parent) {
+      return { expense_id: parent.expenseId }
+    }
+    if ('repairId' in parent) {
+      return { repair_id: parent.repairId }
+    }
+    return { order_id: parent.orderId }
+  }
+
+  function parentId(parent: AttachmentParent): string {
+    if ('expenseId' in parent) {
+      return parent.expenseId
+    }
+    if ('repairId' in parent) {
+      return parent.repairId
+    }
+    return parent.orderId
   }
 
   // Returns a translation key when the file cannot be attached, otherwise null.
@@ -44,7 +52,7 @@ export function useAttachments() {
     const { data, error } = await supabase
       .from('attachments')
       .select('*')
-      .eq(parentColumn(parent), parentId(parent))
+      .match(parentValues(parent))
       .order('created_at')
     if (error) {
       throw error
@@ -109,7 +117,7 @@ export function useAttachments() {
     }
   }
 
-  // Rows go away with their expense or repair; the stored files have to be removed separately, after the parent is deleted.
+  // Rows go away with their expense, repair or order; the stored files have to be removed separately, after the parent is deleted.
   async function removeStored(attachments: Attachment[]): Promise<void> {
     if (attachments.length > 0) {
       await bucket().remove(attachments.map(attachment => attachment.storage_path))

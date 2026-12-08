@@ -2,7 +2,7 @@
 import type { AttachmentParent } from '~/composables/useAttachments'
 import type { Attachment } from '~/utils/expenses'
 
-// Files of a saved expense or repair: each picked file is uploaded at once.
+// Files of a saved expense, repair or order: each picked file is uploaded at once.
 const props = defineProps<{ parent: AttachmentParent }>()
 
 const { t } = useI18n({ useScope: 'global' })
