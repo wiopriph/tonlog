@@ -1,6 +1,6 @@
 # Этап 5 MVP. Сотрудники и зарплата
 
-Обновлено: 2026-11-01. Статус: согласовано владельцем 2026-11-01 (P-084 - P-088). Продуктовые правила P-010, P-042 - P-047, P-058, P-081 действуют. Полная версия: [stages/05-employees-and-payroll.md](../stages/05-employees-and-payroll.md), словарь [12](../12-payroll-data.md), сценарии [PY-01 - PY-12](../examples/payroll-scenarios.md).
+Обновлено: 2026-11-01. Статус: согласовано владельцем 2026-11-01 (P-084 - P-088), упрощено 2026-12-08 (P-104). Продуктовые правила P-010, P-042 - P-047, P-058, P-081 действуют. Полная версия: [stages/05-employees-and-payroll.md](../stages/05-employees-and-payroll.md), словарь [12](../12-payroll-data.md), сценарии [PY-01 - PY-12](../examples/payroll-scenarios.md).
 
 ## 1. Результат этапа
 
@@ -13,7 +13,7 @@
 | Имя | Обязательно |
 | Дневная ставка | Обязательна для начисления; одно текущее значение в карточке (P-058). Смена ставки влияет только на еще не подтвержденные дни |
 | Телефон, примечание | Необязательны (P-087). Должность, дата выхода и прочие кадровые поля не нужны |
-| Долг на дату старта | По P-081: положительное - компания должна сотруднику, отрицательное - аванс |
+| Долг на дату старта | По P-081: "мы должны" сотруднику; отрицательное значение - аванс |
 | Архив | Архивный сотрудник не предлагается в табеле, история и долг сохраняются |
 
 Сотрудники не являются пользователями Tonlog и в приложение не входят. Основная машина, история ставок по датам и внутренний код не нужны.
@@ -57,8 +57,8 @@
 
 | Таблица | Поля |
 | --- | --- |
-| `employees` | id, company_id, name, daily_rate_minor, phone, notes, opening_balance_minor, opening_balance_note, archived_at, created_by, updated_by, created_at, updated_at, version |
-| `timesheet_days` | id, company_id, employee_id, work_date, status (worked, available, sick, leave, day_off, other), amount_minor (сумма дня, при подтверждении замораживается), bonus_minor, note, is_confirmed, confirmed_at, confirmed_by, created_by, updated_by, created_at, updated_at, version; UNIQUE (employee_id, work_date) |
+| `employees` | id, company_id, name, daily_rate_minor, phone, notes, opening_balance_minor, opening_balance_note, archived_at, created_by, updated_by, created_at, updated_at |
+| `timesheet_days` | id, company_id, employee_id, work_date, status (worked, available, sick, leave, day_off, other), amount_minor (сумма дня, при подтверждении замораживается), bonus_minor, note, is_confirmed, confirmed_at, confirmed_by, created_by, updated_by, created_at, updated_at; UNIQUE (employee_id, work_date) |
 
 Две таблицы вместо шести (без company_payroll_settings, employee_rates, payroll_accruals, employee_settlements, opening_settlements). Рабочие дни недели для предзаполнения - пн-сб в коде; настройка появится при втором клиенте.
 
