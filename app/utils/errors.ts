@@ -25,6 +25,19 @@ const KNOWN_ERROR_CODES = [
   'incomplete_work_entry',
   'invalid_work_entry',
   'day_minutes_exceeded',
+  'contact_exists',
+  'contact_not_found',
+  'repair_not_found',
+  'expense_not_found',
+  'date_in_future',
+  'invalid_repair_dates',
+  'expense_amount_required',
+  'fuel_liters_required',
+  'contact_required_for_unpaid',
+  'expense_has_payments',
+  'invalid_attachment',
+  'too_many_attachments',
+  'currency_locked',
 ]
 
 interface ErrorLike {
@@ -41,4 +54,10 @@ export function errorKey(error: unknown): string {
   const candidates = [source.code, source.message, source.statusMessage, nested.statusMessage, nested.message]
   const match = candidates.find(candidate => typeof candidate === 'string' && KNOWN_ERROR_CODES.includes(candidate))
   return `errors.${match ?? 'unknown'}`
+}
+
+// File problems found in the browser carry their own translation key as the message.
+export function attachmentErrorKey(error: unknown): string {
+  const message = (error as ErrorLike | null)?.message
+  return typeof message === 'string' && message.startsWith('attachments.') ? message : errorKey(error)
 }

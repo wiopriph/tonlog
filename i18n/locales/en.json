@@ -11,7 +11,11 @@
     "add": "Add",
     "delete": "Delete",
     "back": "Back",
-    "search": "Search"
+    "search": "Search",
+    "needsReview": "To clarify",
+    "all": "All",
+    "archive": "Archive",
+    "restore": "Restore"
   },
   "validation": {
     "required": "Required",
@@ -20,12 +24,23 @@
     "tooLong": "Too long",
     "date": "Choose a date",
     "dateInFuture": "The date cannot be later than today",
-    "number": "Enter a number"
+    "number": "Enter a number",
+    "amount": "Enter an amount greater than zero"
   },
   "units": {
     "hours": "{count} h",
     "minutes": "{count} min",
-    "trips": "{count} trip | {count} trips"
+    "trips": "{count} trip | {count} trips",
+    "liters": "{count} L",
+    "days": "{count} day | {count} days"
+  },
+  "period": {
+    "week": "Week",
+    "month": "Month",
+    "previous": "Previous period",
+    "next": "Next period",
+    "thisWeek": "This week",
+    "thisMonth": "This month"
   },
   "equipmentTypes": {
     "excavator": "Excavator",
@@ -34,10 +49,35 @@
     "crane": "Crane",
     "other": "Other"
   },
+  "expenseCategories": {
+    "fuel": "Fuel",
+    "parts": "Parts",
+    "repair_service": "Repair services",
+    "maintenance": "Maintenance",
+    "transport": "Delivery and transport",
+    "disposal": "Dump and disposal",
+    "hired_equipment": "Hired machines",
+    "other": "Other"
+  },
   "work": {
     "repeatPrevious": "Repeat previous day",
     "repeated": "Copied from {date}: {count}",
     "nothingToRepeat": "Nothing to copy: no earlier work, or this day already has entries."
+  },
+  "repairs": {
+    "open": "In progress",
+    "since": "Since {date}"
+  },
+  "attachments": {
+    "title": "Photos and files",
+    "add": "Add photo or file",
+    "help": "Up to 10 files: photos or PDF, 10 MB each.",
+    "remove": "Remove file",
+    "removeTitle": "Delete this file?",
+    "badType": "Only photos and PDF files can be attached.",
+    "tooLarge": "The file is larger than 10 MB.",
+    "cannotRead": "This photo could not be read. Save it as JPEG and try again.",
+    "notUploaded": "Saved, but some files were not uploaded. Add them again here."
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -66,6 +106,19 @@
     "intervals_overlap": "The time intervals overlap.",
     "incomplete_work_entry": "Fill in the time or trips, or mark the entry to clarify.",
     "invalid_work_entry": "This entry cannot be saved. Check the fields.",
-    "day_minutes_exceeded": "This machine would have more than 24 hours on this day."
+    "day_minutes_exceeded": "This machine would have more than 24 hours on this day.",
+    "contact_exists": "A contact with this name already exists.",
+    "contact_not_found": "Contact not found.",
+    "repair_not_found": "Repair not found.",
+    "expense_not_found": "Expense not found.",
+    "date_in_future": "The date cannot be later than today.",
+    "invalid_repair_dates": "The end date cannot be earlier than the start date.",
+    "expense_amount_required": "Enter the amount, or mark the expense to clarify.",
+    "fuel_liters_required": "Enter the liters, or mark the expense to clarify.",
+    "contact_required_for_unpaid": "Choose who you owe: an unpaid expense needs a contact.",
+    "expense_has_payments": "This expense has payments. Remove or unlink them first.",
+    "invalid_attachment": "The file could not be attached.",
+    "too_many_attachments": "No more than 10 files.",
+    "currency_locked": "The currency cannot be changed once amounts are recorded."
   }
 }
