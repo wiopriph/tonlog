@@ -21,6 +21,32 @@ export function amountInputText(amountMinor: number | null | undefined, minorUni
   return fraction ? `${whole}.${fraction}` : whole
 }
 
+// Opening amounts may be zero or negative: '0', '-1,500', '1500.50'. Null when the text is not an amount.
+export function parseSignedAmountInput(text: string, minorUnit: number): number | null {
+  const trimmed = text.trim()
+  const isNegative = trimmed.startsWith('-')
+  const [whole, fraction] = splitDecimal(isNegative ? trimmed.slice(1) : trimmed)
+  if (whole === null || fraction.length > minorUnit) {
+    return null
+  }
+  const amountMinor = Number(whole + fraction.padEnd(minorUnit, '0'))
+  if (amountMinor > MAX_AMOUNT_MINOR) {
+    return null
+  }
+  return isNegative && amountMinor > 0 ? -amountMinor : amountMinor
+}
+
+// Null stays empty, zero is shown: an empty opening amount means "unknown", not zero.
+export function signedAmountInputText(amountMinor: number | null | undefined, minorUnit: number): string {
+  if (amountMinor === null || amountMinor === undefined) {
+    return ''
+  }
+  if (amountMinor === 0) {
+    return '0'
+  }
+  return (amountMinor < 0 ? '-' : '') + amountInputText(Math.abs(amountMinor), minorUnit)
+}
+
 // Liters with up to three decimals. Null when the text is not a positive number.
 export function parseLitersInput(text: string): number | null {
   const [whole, fraction] = splitDecimal(text)
