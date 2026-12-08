@@ -63,14 +63,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "created_at": string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id": string,"name": string,"time_zone": string,"updated_at": string
+                    "created_at": string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id": string,"name": string,"opening_cash_minor": number | null,"opening_cash_note": string | null,"time_zone": string,"tracking_start_on": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id"?: string,"name": string,"time_zone": string,"updated_at"?: string
+                    "created_at"?: string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id"?: string,"name": string,"opening_cash_minor"?: number | null,"opening_cash_note"?: string | null,"time_zone": string,"tracking_start_on"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"currency_code"?: string,"currency_minor_unit"?: number,"id"?: string,"name"?: string,"time_zone"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"currency_code"?: string,"currency_minor_unit"?: number,"id"?: string,"name"?: string,"opening_cash_minor"?: number | null,"opening_cash_note"?: string | null,"time_zone"?: string,"tracking_start_on"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"contacts": {
                   Row: {
-                    "archived_at": string | null,"company_id": string,"contact_name": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string
+                    "archived_at": string | null,"company_id": string,"contact_name": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"notes": string | null,"opening_note": string | null,"opening_payable_minor": number,"opening_receivable_minor": number,"phone": string | null,"updated_at": string,"updated_by": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name": string,"notes"?: string | null,"opening_note"?: string | null,"opening_payable_minor"?: number,"opening_receivable_minor"?: number,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"opening_note"?: string | null,"opening_payable_minor"?: number,"opening_receivable_minor"?: number,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
                   }
                   Relationships: [
                     {
@@ -199,6 +199,12 @@ isOneToOne: false
       foreignKeyName: "expenses_contact_id_fkey"
       columns: ["contact_id"]
 isOneToOne: false
+      referencedRelation: "contact_balances"
+      referencedColumns: ["contact_id"]
+    },{
+      foreignKeyName: "expenses_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
       referencedRelation: "contacts"
       referencedColumns: ["id"]
     },{
@@ -245,6 +251,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contact_balances"
+      referencedColumns: ["contact_id"]
     },{
       foreignKeyName: "payments_contact_id_fkey"
       columns: ["contact_id"]
@@ -364,7 +376,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "contact_balances": {
+                  Row: {
+                    "company_id": string,"contact_id": string,"opening_payable_minor": number,"opening_receivable_minor": number,"paid_minor": number | null,"payable_minor": number | null,"purchased_minor": number | null,"receivable_minor": number | null,"received_minor": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_invitation":
@@ -375,6 +401,9 @@ isOneToOne: false
                            },
 "clean_text":
 { Args: { "p_value": string }; Returns: string
+                           },
+"company_has_amounts":
+{ Args: { "p_company_id": string }; Returns: boolean
                            },
 "company_today":
 { Args: { "p_company_id": string }; Returns: string
@@ -390,6 +419,11 @@ isOneToOne: false
                            },
 "is_company_owner":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"money_summary":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "before_minor": number,"in_minor": number,"opening_cash_minor": number,"out_minor": number,"total_minor": number,"tracking_start_on": string
+            }[]
                            },
 "repeat_previous_day":
 { Args: { "p_equipment_id"?: string,"p_work_date": string }; Returns: Json
