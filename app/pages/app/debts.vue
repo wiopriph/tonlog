@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { Contact } from '~/utils/expenses'
+import type { Employee, EmployeeBalance } from '~/utils/payroll'
 import type { ContactBalance } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
 
 interface DebtRow {
-  contact: Contact
+  id: string
+  name: string
+  link: string
   amountMinor: number
 }
 
@@ -18,18 +21,35 @@ useHead({ title: () => t('title') })
 
 const contacts = ref<Contact[]>([])
 const balances = ref<ContactBalance[]>([])
+const employees = ref<Employee[]>([])
+const employeeBalances = ref<EmployeeBalance[]>([])
 const hasLoaded = ref(false)
 
 // Debts first, largest on top; advances (negative amounts) after them.
+function sorted(rows: DebtRow[]): DebtRow[] {
+  return rows.sort((left, right) => right.amountMinor - left.amountMinor)
+}
+
 function rowsFor(side: 'receivable_minor' | 'payable_minor'): DebtRow[] {
   const rows: DebtRow[] = []
   for (const balance of balances.value) {
     const contact = contacts.value.find(item => item.id === balance.contact_id)
     if (contact && balance[side] !== 0) {
-      rows.push({ contact, amountMinor: balance[side] })
+      rows.push({ id: contact.id, name: contact.name, link: `/app/contacts/${contact.id}`, amountMinor: balance[side] })
     }
   }
-  return rows.sort((left, right) => right.amountMinor - left.amountMinor)
+  return sorted(rows)
+}
+
+function employeeRows(): DebtRow[] {
+  const rows: DebtRow[] = []
+  for (const balance of employeeBalances.value) {
+    const employee = employees.value.find(item => item.id === balance.employee_id)
+    if (employee && balance.balance_minor !== 0) {
+      rows.push({ id: employee.id, name: employee.name, link: `/app/employees/${employee.id}`, amountMinor: balance.balance_minor })
+    }
+  }
+  return sorted(rows)
 }
 
 function debtTotal(rows: DebtRow[]): number {
@@ -43,23 +63,30 @@ function advanceTotal(rows: DebtRow[]): number {
 const sections = computed(() => {
   const receivable = rowsFor('receivable_minor')
   const payable = rowsFor('payable_minor')
+  const staff = employeeRows()
   return [
     { key: 'receivable', rows: receivable, total: debtTotal(receivable), advances: advanceTotal(receivable) },
     { key: 'payable', rows: payable, total: debtTotal(payable), advances: advanceTotal(payable) },
+    // Shown once the company has employees, so a company without staff keeps two lists.
+    ...(employees.value.length > 0 ? [{ key: 'staff', rows: staff, total: debtTotal(staff), advances: advanceTotal(staff) }] : []),
   ]
 })
 
 onMounted(async () => {
-  const [contactsResult, balancesResult] = await Promise.all([
+  const [contactsResult, balancesResult, employeesResult, employeeBalancesResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
     supabase.from('contact_balances').select('*'),
+    supabase.from('employees').select('*').order('name'),
+    supabase.from('employee_balances').select('*'),
   ])
-  if (contactsResult.error || balancesResult.error) {
+  if (contactsResult.error || balancesResult.error || employeesResult.error || employeeBalancesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   contacts.value = contactsResult.data
   balances.value = balancesResult.data as ContactBalance[]
+  employees.value = employeesResult.data
+  employeeBalances.value = employeeBalancesResult.data as EmployeeBalance[]
   hasLoaded.value = true
 })
 </script>
@@ -77,9 +104,9 @@ onMounted(async () => {
           <p class="text-lg font-semibold tabular-nums">{{ formatMoney(section.total) }}</p>
         </div>
         <ul v-if="section.rows.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <li v-for="row in section.rows" :key="row.contact.id">
-            <NuxtLink :to="`/app/contacts/${row.contact.id}`" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-              <p class="min-w-0 flex-1 truncate font-medium">{{ row.contact.name }}</p>
+          <li v-for="row in section.rows" :key="row.id">
+            <NuxtLink :to="row.link" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+              <p class="min-w-0 flex-1 truncate font-medium">{{ row.name }}</p>
               <div class="flex shrink-0 flex-col items-end gap-1">
                 <span class="font-medium tabular-nums">{{ formatMoney(Math.abs(row.amountMinor)) }}</span>
                 <UBadge v-if="row.amountMinor < 0" color="neutral" variant="subtle">{{ t(`${section.key}.advance`) }}</UBadge>
@@ -101,7 +128,7 @@ onMounted(async () => {
 {
   "en": {
     "title": "Debts",
-    "help": "A debt is what was bought or charged minus what was paid. The two lists are never set off against each other.",
+    "help": "A debt is what was bought, charged or earned minus what was paid. The lists are never set off against each other.",
     "receivable": {
       "title": "They owe us",
       "advance": "Advance from the contact",
@@ -113,11 +140,17 @@ onMounted(async () => {
       "advance": "Our advance",
       "advances": "Our advances not used yet: {amount}",
       "empty": "The company owes nobody."
+    },
+    "staff": {
+      "title": "We owe employees",
+      "advance": "Advance to the employee",
+      "advances": "Advances to employees not worked off yet: {amount}",
+      "empty": "No salary debt to employees."
     }
   },
   "th": {
     "title": "ยอดค้าง",
-    "help": "ยอดค้างคือยอดที่ซื้อหรือเรียกเก็บ ลบด้วยยอดที่จ่ายแล้ว สองรายการนี้ไม่หักกลบกัน",
+    "help": "ยอดค้างคือยอดที่ซื้อ เรียกเก็บ หรือค่าแรง ลบด้วยยอดที่จ่ายแล้ว แต่ละรายการไม่หักกลบกัน",
     "receivable": {
       "title": "เขาค้างเรา",
       "advance": "เงินล่วงหน้าจากผู้ติดต่อ",
@@ -129,6 +162,12 @@ onMounted(async () => {
       "advance": "เงินล่วงหน้าของเรา",
       "advances": "เงินล่วงหน้าของเราที่ยังไม่ได้ใช้: {amount}",
       "empty": "บริษัทไม่ค้างใคร"
+    },
+    "staff": {
+      "title": "เราค้างพนักงาน",
+      "advance": "เงินเบิกล่วงหน้าของพนักงาน",
+      "advances": "เงินเบิกล่วงหน้าของพนักงานที่ยังไม่ได้ทำงาน: {amount}",
+      "empty": "ไม่มีค่าแรงค้างจ่ายพนักงาน"
     }
   }
 }
