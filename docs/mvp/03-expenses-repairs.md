@@ -78,7 +78,7 @@
 | `contacts` | id, company_id, name, contact_name, phone, notes, archived_at, created_by, updated_by, created_at, updated_at; на этапе 4 добавляются суммы на дату старта |
 | `expenses` | id, company_id, expense_date, description, amount_minor, category (код из списка), equipment_id, repair_id, contact_id, order_id, fuel_liters numeric(12,3), is_paid_now, needs_review, source_text, notes, created_by, updated_by, created_at, updated_at |
 | `repairs` | id, company_id, equipment_id, title, started_on, completed_on, description, created_by, updated_by, created_at, updated_at |
-| `attachments` | id, company_id, expense_id, repair_id (ровно одно из двух), storage_path, file_name, content_type, size_bytes, created_by, created_at |
+| `attachments` | id, company_id, expense_id, repair_id, order_id (ровно одно из трех; order_id добавлен на этапе 6 по P-114), storage_path, file_name, content_type, size_bytes, created_by, created_at |
 
 Четыре таблицы вместо семи: без expense_items, expense_categories, downtime_entries и отдельной таблицы поставщиков; статусы draft/posted/voided заменены флагом needs_review и обычным удалением (P-072). Платеж "оплачено сразу" живет в таблице платежей этапа 4 со ссылкой expense_id. Поэтому таблица `payments` создается уже на этапе 3 с полями этапа 4: в ней пока только автоплатежи, их пишет база, а ручной ввод платежей открывается на этапе 4.
 
