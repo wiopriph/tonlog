@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import type { Equipment, WorkEntry } from '~/utils/equipment'
 import type { Expense } from '~/utils/expenses'
+import type { EmployeeBalance, TimesheetDay } from '~/utils/payroll'
 import type { ContactBalance, MoneySummary } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
 
 type PeriodWork = Pick<WorkEntry, 'equipment_id' | 'work_date' | 'net_minutes' | 'trip_count'>
 type PeriodExpense = Pick<Expense, 'equipment_id' | 'amount_minor' | 'category' | 'repair_id' | 'fuel_liters' | 'needs_review'>
+type PeriodSalary = Pick<TimesheetDay, 'amount_minor' | 'bonus_minor' | 'is_confirmed'>
 
 const { t } = useI18n({ useScope: 'local' })
 const supabase = useSupabaseClient()
 const toast = useToast()
 const route = useRoute()
-const { isOwner } = useAccount()
+const { isOwner, company } = useAccount()
 const { from, to } = usePeriod()
 const { formatMoney, formatLiters } = useMoney()
 const { formatDuration, formatTrips } = useWorkFormat()
@@ -29,12 +31,24 @@ const reviewExpenseCount = ref(0)
 const reviewPaymentCount = ref(0)
 const money = ref<MoneySummary | null>(null)
 const debts = ref<Pick<ContactBalance, 'receivable_minor' | 'payable_minor'>[]>([])
+const salaryDays = ref<PeriodSalary[]>([])
+const staffDebts = ref<Pick<EmployeeBalance, 'balance_minor'>[]>([])
 const hasLoaded = ref(false)
+
+// Two debts sit side by side; with employees there are three, and they go one under another.
+const debtLines = computed(() => [
+  { label: t('owedToUs'), amountMinor: owedToUs.value },
+  { label: t('weOwe'), amountMinor: weOwe.value },
+  ...(hasStaff.value ? [{ label: t('weOweStaff'), amountMinor: weOweStaff.value }] : []),
+])
 
 // Lists opened from a number keep the period shown here.
 const periodQuery = computed(() => ({ period: route.query.period, from: route.query.from }))
 
-const total = computed(() => sumExpenses(expenses.value))
+const purchasesTotal = computed(() => sumExpenses(expenses.value))
+// Salary is an expense on the day it is earned; paying it out later does not add to expenses.
+const salaryTotal = computed(() => sumConfirmedPay(salaryDays.value))
+const total = computed(() => purchasesTotal.value + salaryTotal.value)
 const sharedExpenses = computed(() => expenses.value.filter(expense => !expense.equipment_id))
 const sharedTotal = computed(() => sumExpenses(sharedExpenses.value))
 const liters = computed(() => sumLiters(expenses.value))
@@ -43,6 +57,13 @@ const balanceToday = computed(() => money.value ? moneyBalance(money.value, mone
 // Advances are negative debts and stay out of both totals.
 const owedToUs = computed(() => debts.value.reduce((sum, balance) => sum + Math.max(balance.receivable_minor, 0), 0))
 const weOwe = computed(() => debts.value.reduce((sum, balance) => sum + Math.max(balance.payable_minor, 0), 0))
+// The salary row opens the last week of the period that has already begun.
+const salaryWeek = computed(() => {
+  const today = todayInTimeZone(company.value?.time_zone ?? 'UTC')
+  return weekStart(to.value < today ? to.value : today)
+})
+const hasStaff = computed(() => staffDebts.value.length > 0)
+const weOweStaff = computed(() => staffDebts.value.reduce((sum, balance) => sum + Math.max(balance.balance_minor, 0), 0))
 
 // Active machines, plus archived ones that have work or expenses in the period.
 const rows = computed(() => machines.value
@@ -89,7 +110,7 @@ function costSummary(row: typeof rows.value[number]): string {
 
 async function loadPeriod() {
   // Work marked to clarify stays out of the totals, so it is not loaded at all.
-  const [workResult, expensesResult, moneyResult] = await Promise.all([
+  const [workResult, expensesResult, moneyResult, salaryResult] = await Promise.all([
     supabase
       .from('work_entries')
       .select('equipment_id, work_date, net_minutes, trip_count')
@@ -102,14 +123,21 @@ async function loadPeriod() {
       .gte('expense_date', from.value)
       .lte('expense_date', to.value),
     supabase.rpc('money_summary', { p_from: from.value, p_to: to.value }).single(),
+    supabase
+      .from('timesheet_days')
+      .select('amount_minor, bonus_minor, is_confirmed')
+      .eq('is_confirmed', true)
+      .gte('work_date', from.value)
+      .lte('work_date', to.value),
   ])
-  if (workResult.error || expensesResult.error || moneyResult.error) {
+  if (workResult.error || expensesResult.error || moneyResult.error || salaryResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   work.value = workResult.data
   expenses.value = expensesResult.data
   money.value = moneyResult.data as MoneySummary
+  salaryDays.value = salaryResult.data
   hasLoaded.value = true
 }
 
@@ -133,8 +161,12 @@ async function loadReview() {
 }
 
 async function loadDebts() {
-  const { data } = await supabase.from('contact_balances').select('receivable_minor, payable_minor')
-  debts.value = (data ?? []) as Pick<ContactBalance, 'receivable_minor' | 'payable_minor'>[]
+  const [contactsResult, staffResult] = await Promise.all([
+    supabase.from('contact_balances').select('receivable_minor, payable_minor'),
+    supabase.from('employee_balances').select('balance_minor'),
+  ])
+  debts.value = (contactsResult.data ?? []) as Pick<ContactBalance, 'receivable_minor' | 'payable_minor'>[]
+  staffDebts.value = (staffResult.data ?? []) as Pick<EmployeeBalance, 'balance_minor'>[]
 }
 
 function onReceipt(files: File[]) {
@@ -210,6 +242,9 @@ onMounted(async () => {
           <div class="min-w-0 flex-1">
             <p class="text-sm text-[var(--muted)]">{{ t('expenses') }}</p>
             <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(total) }}</p>
+            <p v-if="salaryTotal > 0" class="text-sm text-[var(--muted)]">
+              {{ t('expensesParts', { purchases: formatMoney(purchasesTotal), salary: formatMoney(salaryTotal) }) }}
+            </p>
             <p v-if="liters > 0" class="text-sm text-[var(--muted)]">{{ t('fuelBought', { liters: formatLiters(liters) }) }}</p>
           </div>
           <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
@@ -228,14 +263,10 @@ onMounted(async () => {
           <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
         </NuxtLink>
         <NuxtLink to="/app/debts" class="flex items-center gap-3 p-4 text-[var(--ink)]">
-          <div class="grid min-w-0 flex-1 grid-cols-2 gap-3">
-            <div>
-              <p class="text-sm text-[var(--muted)]">{{ t('owedToUs') }}</p>
-              <p class="text-lg font-semibold tabular-nums">{{ formatMoney(owedToUs) }}</p>
-            </div>
-            <div>
-              <p class="text-sm text-[var(--muted)]">{{ t('weOwe') }}</p>
-              <p class="text-lg font-semibold tabular-nums">{{ formatMoney(weOwe) }}</p>
+          <div class="min-w-0 flex-1" :class="hasStaff ? 'space-y-1.5' : 'grid grid-cols-2 gap-3'">
+            <div v-for="line in debtLines" :key="line.label" :class="hasStaff ? 'flex items-baseline justify-between gap-3' : ''">
+              <p class="text-sm text-[var(--muted)]">{{ line.label }}</p>
+              <p class="text-lg font-semibold tabular-nums">{{ formatMoney(line.amountMinor) }}</p>
             </div>
           </div>
           <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
@@ -274,6 +305,16 @@ onMounted(async () => {
               <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
             </NuxtLink>
           </li>
+          <li v-if="hasStaff || salaryTotal > 0">
+            <NuxtLink :to="{ path: '/app/payroll', query: { week: salaryWeek } }" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium">{{ t('salary') }}</p>
+                <p class="text-sm text-[var(--muted)]">{{ t('salaryHelp') }}</p>
+              </div>
+              <p class="shrink-0 font-medium tabular-nums">{{ formatMoney(salaryTotal) }}</p>
+              <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
+            </NuxtLink>
+          </li>
         </ul>
         <p class="text-sm text-[var(--muted)]">{{ t('machinesHelp') }}</p>
       </section>
@@ -282,6 +323,7 @@ onMounted(async () => {
         <UButton to="/app/work/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addWork') }}</UButton>
         <UButton to="/app/expenses/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addExpense') }}</UButton>
         <UButton to="/app/money/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addPayment') }}</UButton>
+        <UButton to="/app/payroll" color="neutral" variant="outline" icon="i-lucide-calendar-check">{{ t('timesheet') }}</UButton>
         <FilePickButton is-camera :label="t('photographReceipt')" @picked="onReceipt" />
       </section>
     </template>
@@ -311,8 +353,13 @@ onMounted(async () => {
     "moneyPeriod": "For the period: received {received}, paid {paid}",
     "owedToUs": "They owe us",
     "weOwe": "We owe",
+    "weOweStaff": "We owe employees",
     "addPayment": "Payment",
+    "timesheet": "Timesheet",
     "expenses": "Expenses for the period",
+    "expensesParts": "Purchases and bills {purchases}, salary {salary}",
+    "salary": "Salary",
+    "salaryHelp": "Confirmed days of the timesheet.",
     "fuelBought": "Fuel bought: {liters}",
     "machines": "Machines",
     "machinesHelp": "A day without work is a day of downtime. Expenses per day of work show which machine costs the most.",
@@ -345,8 +392,13 @@ onMounted(async () => {
     "moneyPeriod": "ในช่วงนี้: รับ {received} จ่าย {paid}",
     "owedToUs": "เขาค้างเรา",
     "weOwe": "เราค้างเขา",
+    "weOweStaff": "เราค้างพนักงาน",
     "addPayment": "รายการเงิน",
+    "timesheet": "ตารางลงเวลา",
     "expenses": "ค่าใช้จ่ายในช่วงนี้",
+    "expensesParts": "ซื้อและบิล {purchases} ค่าแรง {salary}",
+    "salary": "ค่าแรง",
+    "salaryHelp": "วันที่ยืนยันแล้วในตารางลงเวลา",
     "fuelBought": "น้ำมันที่ซื้อ: {liters}",
     "machines": "เครื่องจักร",
     "machinesHelp": "วันที่ไม่มีงานคือวันที่เครื่องจักรหยุด ค่าใช้จ่ายต่อวันทำงานบอกว่าเครื่องจักรคันไหนมีต้นทุนสูงที่สุด",
