@@ -37,5 +37,12 @@ begin
 
   insert into public.company_members (company_id, user_id, role, status, created_by)
   values (v_company_id, v_user_id, 'owner', 'active', v_user_id);
+
+  insert into public.equipment (company_id, name, type, is_external, aliases, model, created_by, updated_by)
+  values
+    (v_company_id, 'PC 70', 'excavator', false, array['พีซี 70', 'โกเบ'], 'PC 70', v_user_id, v_user_id),
+    (v_company_id, 'Kubota', 'tractor', false, array['คูโบต้า'], null, v_user_id, v_user_id),
+    (v_company_id, 'หกล้อฟินิกซ์', 'truck', false, array['หกล้อ', 'Phoenix'], null, v_user_id, v_user_id),
+    (v_company_id, 'หกล้อเช่า', 'truck', true, array['หกล้อ'], null, v_user_id, v_user_id);
 end;
 $$;
