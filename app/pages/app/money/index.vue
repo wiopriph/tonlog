@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Contact } from '~/utils/expenses'
+import type { Employee } from '~/utils/payroll'
 import type { MoneySummary, Payment } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
@@ -16,6 +17,7 @@ const { formatWorkDate } = useLocaleDate()
 useHead({ title: () => t('title') })
 
 const contacts = ref<Contact[]>([])
+const employees = ref<Employee[]>([])
 const payments = ref<Payment[]>([])
 const expenseDescriptions = ref<Record<string, string>>({})
 const summary = ref<MoneySummary | null>(null)
@@ -116,8 +118,12 @@ async function loadExpenseDescriptions() {
 watch(() => route.query, () => Promise.all([loadSummary(), loadPayments()]))
 
 onMounted(async () => {
-  const { data } = await supabase.from('contacts').select('*').order('name')
-  contacts.value = data ?? []
+  const [contactsResult, employeesResult] = await Promise.all([
+    supabase.from('contacts').select('*').order('name'),
+    supabase.from('employees').select('*').order('name'),
+  ])
+  contacts.value = contactsResult.data ?? []
+  employees.value = employeesResult.data ?? []
   await Promise.all([loadSummary(), loadPayments()])
 })
 </script>
@@ -194,7 +200,7 @@ onMounted(async () => {
       <p v-if="hasFilters && !isReviewOnly && payments.length > 0" class="text-sm text-[var(--muted)]">
         {{ t('listed', { received: formatMoney(listedIn), paid: formatMoney(listedOut) }) }}
       </p>
-      <PaymentList v-if="payments.length > 0" :payments="payments" :contacts="contacts" :expense-descriptions="expenseDescriptions" />
+      <PaymentList v-if="payments.length > 0" :payments="payments" :contacts="contacts" :employees="employees" :expense-descriptions="expenseDescriptions" />
       <p v-else class="text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
     </template>
   </div>

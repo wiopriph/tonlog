@@ -16,11 +16,23 @@ function queryText(name: string): string | undefined {
 const initialDirection: PaymentDirection = route.query.direction === 'out' ? 'out' : 'in'
 const initialContactId = queryText('contact')
 const initialExpenseId = queryText('expense')
+const initialEmployeeId = queryText('employee')
+const amountQuery = Number(queryText('amount'))
+const initialAmountMinor = Number.isSafeInteger(amountQuery) && amountQuery > 0 ? amountQuery : undefined
+const week = queryText('week')
 
-// Back to the purchase or the contact the payment was started from.
-const origin = initialExpenseId
-  ? `/app/expenses/${initialExpenseId}`
-  : initialContactId ? `/app/contacts/${initialContactId}` : undefined
+// Back to the purchase, the timesheet week, the employee or the contact the payment was started from.
+function originLink() {
+  if (initialExpenseId) {
+    return `/app/expenses/${initialExpenseId}`
+  }
+  if (initialEmployeeId) {
+    return week && isIsoDate(week) ? { path: '/app/payroll', query: { week } } : `/app/employees/${initialEmployeeId}`
+  }
+  return initialContactId ? `/app/contacts/${initialContactId}` : undefined
+}
+
+const origin = originLink()
 
 function onSaved(payment: Payment) {
   navigateTo(origin ?? { path: '/app/money', query: { from: payment.payment_date } })
@@ -36,6 +48,8 @@ function onSaved(payment: Payment) {
         :initial-direction="initialDirection"
         :initial-contact-id="initialContactId"
         :initial-expense-id="initialExpenseId"
+        :initial-employee-id="initialEmployeeId"
+        :initial-amount-minor="initialAmountMinor"
         @saved="onSaved"
       />
     </section>

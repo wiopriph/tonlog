@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { Contact, Expense } from '~/utils/expenses'
+import type { Employee } from '~/utils/payroll'
 import type { Payment, PaymentDirection } from '~/utils/payments'
+
+type PartyKind = 'contact' | 'employee'
 
 const props = defineProps<{
   payment?: Payment
   initialDirection?: PaymentDirection
   initialContactId?: string
   initialExpenseId?: string
+  initialEmployeeId?: string
+  initialAmountMinor?: number
 }>()
 const emit = defineEmits<{ saved: [payment: Payment], deleted: [payment: Payment] }>()
 
@@ -24,8 +29,10 @@ const startDate = computed(() => company.value?.tracking_start_on ?? undefined)
 const state = reactive({
   direction: (props.payment?.direction ?? props.initialDirection ?? 'in') as PaymentDirection,
   paymentDate: props.payment?.payment_date ?? today.value,
+  partyKind: ((props.payment?.employee_id ?? props.initialEmployeeId) ? 'employee' : 'contact') as PartyKind,
   contactId: (props.payment?.contact_id ?? props.initialContactId) as string | undefined | null,
-  amount: amountInputText(props.payment?.amount_minor, minorUnit.value),
+  employeeId: (props.payment?.employee_id ?? props.initialEmployeeId) as string | undefined | null,
+  amount: amountInputText(props.payment?.amount_minor ?? props.initialAmountMinor, minorUnit.value),
   expenseId: (props.payment?.expense_id ?? props.initialExpenseId) as string | undefined | null,
   description: props.payment?.description ?? '',
   reference: props.payment?.reference ?? '',
@@ -34,6 +41,7 @@ const state = reactive({
 
 const form = useTemplateRef('form')
 const contacts = ref<Contact[]>([])
+const employees = ref<Employee[]>([])
 const unpaidExpenses = ref<Expense[]>([])
 const paidAmounts = ref<Record<string, number>>({})
 // The id is chosen here, so a save that is sent twice creates one payment.
@@ -45,11 +53,16 @@ const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
 
 const isOut = computed(() => state.direction === 'out')
+const isEmployee = computed(() => state.partyKind === 'employee')
 const amountMinor = computed(() => parseAmountInput(state.amount, minorUnit.value))
 
 const contactItems = computed(() => contacts.value
   .filter(contact => !contact.archived_at || contact.id === state.contactId)
   .map(contact => ({ label: contact.name, value: contact.id, description: contact.contact_name ?? undefined })))
+
+const employeeItems = computed(() => employees.value
+  .filter(employee => !employee.archived_at || employee.id === state.employeeId)
+  .map(employee => ({ label: employee.name, value: employee.id })))
 
 // What is still owed for a purchase, without the payment being edited here.
 function remaining(expense: Expense): number {
@@ -58,7 +71,7 @@ function remaining(expense: Expense): number {
   return (expense.amount_minor ?? 0) - (paidAmounts.value[expense.id] ?? 0) + ownPart
 }
 
-const expenseItems = computed(() => unpaidExpenses.value
+const expenseItems = computed(() => (isEmployee.value ? [] : unpaidExpenses.value)
   .filter(expense => expense.contact_id === state.contactId)
   .filter(expense => remaining(expense) > 0 || expense.id === state.expenseId)
   .map(expense => ({
@@ -71,9 +84,9 @@ const expenseItems = computed(() => unpaidExpenses.value
   })))
 
 // A purchase is paid to its own contact, so the link does not survive another contact or a receipt.
-watch(() => [state.direction, state.contactId, unpaidExpenses.value] as const, () => {
+watch(() => [state.direction, state.partyKind, state.contactId, unpaidExpenses.value] as const, () => {
   const expense = unpaidExpenses.value.find(item => item.id === state.expenseId)
-  if (expense && (!isOut.value || expense.contact_id !== state.contactId)) {
+  if (expense && (!isOut.value || isEmployee.value || expense.contact_id !== state.contactId)) {
     state.expenseId = undefined
   }
 })
@@ -97,7 +110,10 @@ function validate(): FormError[] {
   else if (startDate.value && state.paymentDate < startDate.value) {
     errors.push({ name: 'paymentDate', message: t('validation.dateBeforeStart') })
   }
-  if (!state.contactId) {
+  if (isEmployee.value && !state.employeeId) {
+    errors.push({ name: 'employeeId', message: t('errors.payment_party_required') })
+  }
+  if (!isEmployee.value && !state.contactId) {
     errors.push({ name: 'contactId', message: t('errors.payment_party_required') })
   }
   if (amountMinor.value === null) {
@@ -131,6 +147,7 @@ async function createContact(name: string) {
 function resetForNext() {
   draftId.value = crypto.randomUUID()
   state.contactId = undefined
+  state.employeeId = undefined
   state.amount = ''
   state.expenseId = undefined
   state.description = ''
@@ -141,7 +158,8 @@ function resetForNext() {
 }
 
 async function save() {
-  if (amountMinor.value === null || !state.contactId) {
+  const partyId = isEmployee.value ? state.employeeId : state.contactId
+  if (amountMinor.value === null || !partyId) {
     return
   }
   isSaving.value = true
@@ -149,8 +167,9 @@ async function save() {
     payment_date: state.paymentDate,
     direction: state.direction,
     amount_minor: amountMinor.value,
-    contact_id: state.contactId,
-    expense_id: isOut.value ? state.expenseId || null : null,
+    contact_id: isEmployee.value ? null : partyId,
+    employee_id: isEmployee.value ? partyId : null,
+    expense_id: isOut.value && !isEmployee.value ? state.expenseId || null : null,
     description: state.description,
     reference: state.reference,
     needs_review: state.needsReview,
@@ -195,16 +214,18 @@ async function remove() {
 }
 
 onMounted(async () => {
-  const [contactsResult, expensesResult, paymentsResult] = await Promise.all([
+  const [contactsResult, employeesResult, expensesResult, paymentsResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
+    supabase.from('employees').select('*').order('name'),
     supabase.from('expenses').select('*').eq('is_paid_now', false).order('expense_date', { ascending: false }),
     supabase.from('payments').select('expense_id, amount_minor, needs_review').eq('is_auto', false).not('expense_id', 'is', null),
   ])
-  if (contactsResult.error || expensesResult.error || paymentsResult.error) {
+  if (contactsResult.error || employeesResult.error || expensesResult.error || paymentsResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   contacts.value = contactsResult.data
+  employees.value = employeesResult.data
   paidAmounts.value = paidByExpense(paymentsResult.data)
   unpaidExpenses.value = expensesResult.data
 })
@@ -230,7 +251,33 @@ onMounted(async () => {
       <UInput v-model="state.paymentDate" type="date" :min="startDate" :max="today" size="lg" class="w-full" />
     </UFormField>
 
-    <UFormField :label="isOut ? t('contactTo') : t('contactFrom')" :help="t('contactHelp')" name="contactId">
+    <div v-if="employees.length > 0" class="flex rounded-lg border border-[var(--line)] bg-white p-1 text-sm" role="group" :aria-label="t('partyKind')">
+      <button
+        v-for="option in (['contact', 'employee'] as const)"
+        :key="option"
+        type="button"
+        class="flex-1 rounded-md py-2 text-center"
+        :class="state.partyKind === option ? 'bg-[var(--ink)] font-medium text-white' : 'text-[var(--muted)]'"
+        :aria-pressed="state.partyKind === option"
+        @click="state.partyKind = option"
+      >
+        {{ t(`partyKinds.${option}`) }}
+      </button>
+    </div>
+
+    <UFormField v-if="isEmployee" :label="isOut ? t('contactTo') : t('contactFrom')" :help="isOut ? t('employeeOutHelp') : t('employeeInHelp')" name="employeeId">
+      <USelectMenu
+        v-model="state.employeeId"
+        :items="employeeItems"
+        value-key="value"
+        :search-input="{ placeholder: t('common.search') }"
+        :placeholder="t('chooseEmployee')"
+        clear
+        size="lg"
+        class="w-full"
+      />
+    </UFormField>
+    <UFormField v-else :label="isOut ? t('contactTo') : t('contactFrom')" :help="t('contactHelp')" name="contactId">
       <USelectMenu
         v-model="state.contactId"
         :items="contactItems"
@@ -319,6 +366,11 @@ onMounted(async () => {
     "contactHelp": "Type a new name to add it.",
     "contactSearch": "Find or type a new name",
     "chooseContact": "Choose a contact",
+    "partyKind": "Contact or employee",
+    "partyKinds": { "contact": "Contact", "employee": "Employee" },
+    "chooseEmployee": "Choose an employee",
+    "employeeOutHelp": "Salary or an advance. It reduces what we owe this employee.",
+    "employeeInHelp": "Money the employee gave back. It increases what we owe them.",
     "amount": "Amount, {currency}",
     "expense": "For which purchase",
     "expenseHelp": "Optional. Without it the payment still reduces the debt to this contact.",
@@ -327,7 +379,7 @@ onMounted(async () => {
     "description": "Note",
     "reference": "Transfer number",
     "needsReviewOn": "Saved, but not counted in money and debts until you clarify it.",
-    "needsReviewOff": "Use it when the amount, the date or the contact is unclear.",
+    "needsReviewOff": "Use it when the amount, the date or the recipient is unclear.",
     "saveAndAdd": "Save and add another",
     "deleteTitle": "Delete this payment?",
     "deleteText": "Money and debts will be recalculated. This cannot be undone."
@@ -340,6 +392,11 @@ onMounted(async () => {
     "contactHelp": "พิมพ์ชื่อใหม่เพื่อเพิ่ม",
     "contactSearch": "ค้นหาหรือพิมพ์ชื่อใหม่",
     "chooseContact": "เลือกผู้ติดต่อ",
+    "partyKind": "ผู้ติดต่อหรือพนักงาน",
+    "partyKinds": { "contact": "ผู้ติดต่อ", "employee": "พนักงาน" },
+    "chooseEmployee": "เลือกพนักงาน",
+    "employeeOutHelp": "ค่าแรงหรือเงินเบิกล่วงหน้า ลดยอดที่เราค้างพนักงานคนนี้",
+    "employeeInHelp": "เงินที่พนักงานคืนให้ เพิ่มยอดที่เราค้างเขา",
     "amount": "จำนวนเงิน {currency}",
     "expense": "จ่ายสำหรับการซื้อรายการใด",
     "expenseHelp": "ไม่บังคับ ถ้าไม่เลือก รายการนี้ยังลดยอดค้างจ่ายกับผู้ติดต่อนี้",

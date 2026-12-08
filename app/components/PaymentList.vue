@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Contact } from '~/utils/expenses'
+import type { Employee } from '~/utils/payroll'
 import type { Payment } from '~/utils/payments'
 
 // expenseDescriptions maps an expense id to its text: it names a payment that came with an expense.
-// isPartyHidden is for a contact card, where every row belongs to the same contact.
+// isPartyHidden is for a contact or employee card, where every row belongs to the same party.
 const props = defineProps<{
   payments: Payment[]
   contacts?: Contact[]
+  employees?: Employee[]
   expenseDescriptions?: Record<string, string>
   isPartyHidden?: boolean
 }>()
@@ -23,15 +25,17 @@ function title(payment: Payment): string {
   if (props.isPartyHidden) {
     return t(`payments.${payment.direction}`)
   }
-  const contactName = props.contacts?.find(contact => contact.id === payment.contact_id)?.name
-  return contactName ?? expenseText(payment) ?? t('payments.noParty')
+  const partyName = payment.employee_id
+    ? props.employees?.find(employee => employee.id === payment.employee_id)?.name
+    : props.contacts?.find(contact => contact.id === payment.contact_id)?.name
+  return partyName ?? expenseText(payment) ?? t('payments.noParty')
 }
 
 function details(payment: Payment): string {
-  const hasContactTitle = props.isPartyHidden || Boolean(payment.contact_id)
+  const hasPartyTitle = props.isPartyHidden || Boolean(payment.contact_id ?? payment.employee_id)
   return [
     formatWorkDate(payment.payment_date, { day: 'numeric', month: 'short' }),
-    hasContactTitle ? expenseText(payment) : null,
+    hasPartyTitle ? expenseText(payment) : null,
     payment.description,
     payment.reference,
   ].filter(Boolean).join(' · ')
