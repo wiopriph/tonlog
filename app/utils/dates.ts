@@ -26,3 +26,22 @@ export function weekStart(isoDate: string): string {
 export function weekDates(mondayIsoDate: string): string[] {
   return Array.from({ length: 7 }, (_item, offset) => addDays(mondayIsoDate, offset))
 }
+
+export function monthStart(isoDate: string): string {
+  return `${isoDate.slice(0, 7)}-01`
+}
+
+export function addMonths(monthStartIsoDate: string, months: number): string {
+  const date = new Date(`${monthStartIsoDate}T00:00:00Z`)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  return date.toISOString().slice(0, 10)
+}
+
+export function monthEnd(monthStartIsoDate: string): string {
+  return addDays(addMonths(monthStartIsoDate, 1), -1)
+}
+
+// Both ends inclusive.
+export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
+  return Math.round((Date.parse(`${toIsoDate}T00:00:00Z`) - Date.parse(`${fromIsoDate}T00:00:00Z`)) / DAY_MS) + 1
+}
