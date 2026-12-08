@@ -7,14 +7,14 @@ const route = useRoute()
 const navItems = computed(() => {
   const isWork = route.path.startsWith('/app/work')
   const isExpenses = route.path.startsWith('/app/expenses') || route.path.startsWith('/app/repairs')
-  const isEquipment = route.path.startsWith('/app/equipment')
+  const isMoney = route.path.startsWith('/app/money') || route.path.startsWith('/app/debts')
   const isHome = route.path === '/app'
   return [
     { to: '/app', label: t('home'), icon: 'i-lucide-house', isActive: isHome },
     { to: '/app/work', label: t('work'), icon: 'i-lucide-calendar-days', isActive: isWork },
     { to: '/app/expenses', label: t('expenses'), icon: 'i-lucide-receipt', isActive: isExpenses },
-    { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor', isActive: isEquipment },
-    { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis', isActive: !isHome && !isWork && !isExpenses && !isEquipment },
+    { to: '/app/money', label: t('money'), icon: 'i-lucide-wallet', isActive: isMoney },
+    { to: '/app/more', label: t('more'), icon: 'i-lucide-ellipsis', isActive: !isHome && !isWork && !isExpenses && !isMoney },
   ]
 })
 
@@ -63,14 +63,14 @@ watch(() => profile.value?.ui_locale, (code) => {
     "home": "Home",
     "work": "Work",
     "expenses": "Expenses",
-    "equipment": "Machines",
+    "money": "Money",
     "more": "More"
   },
   "th": {
     "home": "หน้าหลัก",
     "work": "งาน",
     "expenses": "ค่าใช้จ่าย",
-    "equipment": "เครื่องจักร",
+    "money": "เงิน",
     "more": "เพิ่มเติม"
   }
 }

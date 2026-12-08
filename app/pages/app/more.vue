@@ -7,7 +7,9 @@ const { isOwner, email, signOut } = useAccount()
 useHead({ title: () => t('title') })
 
 const links = computed(() => [
+  { to: '/app/equipment', label: t('equipment'), icon: 'i-lucide-tractor' },
   { to: '/app/contacts', label: t('contacts'), icon: 'i-lucide-contact' },
+  { to: '/app/debts', label: t('debts'), icon: 'i-lucide-scale' },
   ...(isOwner.value ? [{ to: '/app/members', label: t('members'), icon: 'i-lucide-users' }] : []),
   { to: '/app/settings', label: t('settings'), icon: 'i-lucide-settings' },
 ])
@@ -36,13 +38,17 @@ const links = computed(() => [
 {
   "en": {
     "title": "More",
+    "equipment": "Machines",
     "contacts": "Contacts",
+    "debts": "Debts",
     "members": "Members",
     "settings": "Settings"
   },
   "th": {
     "title": "เพิ่มเติม",
+    "equipment": "เครื่องจักร",
     "contacts": "ผู้ติดต่อ",
+    "debts": "ยอดค้าง",
     "members": "สมาชิก",
     "settings": "การตั้งค่า"
   }

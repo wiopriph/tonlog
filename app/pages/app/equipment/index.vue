@@ -36,6 +36,7 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-4">
+    <UButton to="/app/more" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
     <div class="flex items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
       <UButton to="/app/equipment/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
