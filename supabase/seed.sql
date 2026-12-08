@@ -6,6 +6,10 @@ declare
   v_password constant text := 'tonlog-demo-2026';
   v_user_id uuid := gen_random_uuid();
   v_company_id uuid;
+  v_machine_id uuid;
+  v_shop_id uuid;
+  v_mechanic_id uuid;
+  v_repair_id uuid;
 begin
   if exists (select 1 from auth.users where email = v_email) then
     return;
@@ -44,5 +48,29 @@ begin
     (v_company_id, 'Kubota', 'tractor', false, array['คูโบต้า'], null, v_user_id, v_user_id),
     (v_company_id, 'หกล้อฟินิกซ์', 'truck', false, array['หกล้อ', 'Phoenix'], null, v_user_id, v_user_id),
     (v_company_id, 'หกล้อเช่า', 'truck', true, array['หกล้อ'], null, v_user_id, v_user_id);
+
+  select id into v_machine_id from public.equipment where company_id = v_company_id and name = 'PC 70';
+
+  insert into public.contacts (company_id, name, phone, created_by, updated_by)
+  values (v_company_id, 'Samui Parts', '077 000 000', v_user_id, v_user_id)
+  returning id into v_shop_id;
+  insert into public.contacts (company_id, name, contact_name, created_by, updated_by)
+  values (v_company_id, 'ช่างเอก', 'Ek', v_user_id, v_user_id)
+  returning id into v_mechanic_id;
+
+  insert into public.repairs (company_id, equipment_id, title, started_on, completed_on, created_by, updated_by)
+  values (v_company_id, v_machine_id, 'Hydraulic hose replacement', current_date - 5, current_date - 3, v_user_id, v_user_id)
+  returning id into v_repair_id;
+
+  insert into public.expenses (
+    company_id, expense_date, description, amount_minor, category, equipment_id, repair_id, contact_id, fuel_liters,
+    is_paid_now, created_by, updated_by
+  )
+  values
+    (v_company_id, current_date - 5, 'Hydraulic hose PC 70', 250000, 'parts', v_machine_id, v_repair_id, v_shop_id, null, true, v_user_id, v_user_id),
+    (v_company_id, current_date - 4, 'Hose fittings', 20000, 'parts', v_machine_id, v_repair_id, v_shop_id, null, true, v_user_id, v_user_id),
+    (v_company_id, current_date - 3, 'Mechanic work', 100000, 'repair_service', v_machine_id, v_repair_id, v_mechanic_id, null, false, v_user_id, v_user_id),
+    (v_company_id, current_date - 2, 'Diesel, shared stock', 300000, 'fuel', null, null, null, 100, true, v_user_id, v_user_id),
+    (v_company_id, current_date - 1, 'Diesel PC 70', 160000, 'fuel', v_machine_id, null, null, 50, true, v_user_id, v_user_id);
 end;
 $$;
