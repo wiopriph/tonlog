@@ -17,6 +17,14 @@ const KNOWN_ERROR_CODES = [
   'already_member',
   'member_not_found',
   'invite_failed',
+  'invalid_aliases',
+  'equipment_not_found',
+  'work_date_in_future',
+  'invalid_intervals',
+  'intervals_overlap',
+  'incomplete_work_entry',
+  'invalid_work_entry',
+  'day_minutes_exceeded',
 ]
 
 interface ErrorLike {

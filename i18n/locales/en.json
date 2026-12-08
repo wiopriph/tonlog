@@ -7,13 +7,37 @@
     "saved": "Saved",
     "cancel": "Cancel",
     "or": "or",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "add": "Add",
+    "delete": "Delete",
+    "back": "Back",
+    "search": "Search"
   },
   "validation": {
     "required": "Required",
     "email": "Enter a valid email",
     "passwordMin": "At least 8 characters",
-    "tooLong": "Too long"
+    "tooLong": "Too long",
+    "date": "Choose a date",
+    "dateInFuture": "The date cannot be later than today",
+    "number": "Enter a number"
+  },
+  "units": {
+    "hours": "{count} h",
+    "minutes": "{count} min",
+    "trips": "{count} trip | {count} trips"
+  },
+  "equipmentTypes": {
+    "excavator": "Excavator",
+    "tractor": "Tractor",
+    "truck": "Truck",
+    "crane": "Crane",
+    "other": "Other"
+  },
+  "work": {
+    "repeatPrevious": "Repeat previous day",
+    "repeated": "Copied from {date}: {count}",
+    "nothingToRepeat": "Nothing to copy: no earlier work, or this day already has entries."
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -34,6 +58,14 @@
     "user_has_company": "This user already has a company.",
     "already_member": "This user is already a member.",
     "member_not_found": "Member not found.",
-    "invite_failed": "The invitation could not be sent. Please try again."
+    "invite_failed": "The invitation could not be sent. Please try again.",
+    "invalid_aliases": "Too many other names, or one of them is too long.",
+    "equipment_not_found": "Machine not found.",
+    "work_date_in_future": "The date cannot be later than today.",
+    "invalid_intervals": "Check the times: each start must be earlier than its end.",
+    "intervals_overlap": "The time intervals overlap.",
+    "incomplete_work_entry": "Fill in the time or trips, or mark the entry to clarify.",
+    "invalid_work_entry": "This entry cannot be saved. Check the fields.",
+    "day_minutes_exceeded": "This machine would have more than 24 hours on this day."
   }
 }
