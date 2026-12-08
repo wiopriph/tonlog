@@ -45,6 +45,12 @@ const KNOWN_ERROR_CODES = [
   'payment_expense_mismatch',
   'start_date_required',
   'start_after_payments',
+  'employee_exists',
+  'employee_not_found',
+  'daily_rate_required',
+  'timesheet_amount_required',
+  'timesheet_note_required',
+  'invalid_week',
 ]
 
 interface ErrorLike {

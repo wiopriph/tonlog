@@ -87,6 +87,14 @@
     "fromExpense": "Paid with the expense",
     "noParty": "No contact"
   },
+  "timesheetStatuses": {
+    "worked": "Worked",
+    "available": "Ready, no orders",
+    "sick": "Sick",
+    "leave": "Time off",
+    "day_off": "Day off",
+    "other": "Other amount"
+  },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
     "invalid_credentials": "Wrong email or password.",
@@ -134,6 +142,12 @@
     "expense_already_paid": "This expense is already marked as paid at once.",
     "payment_expense_mismatch": "A payment for a purchase must go to the contact of that purchase.",
     "start_date_required": "Choose the start date first.",
-    "start_after_payments": "There are payments earlier than this date. Delete them or choose an earlier date."
+    "start_after_payments": "There are payments earlier than this date. Delete them or choose an earlier date.",
+    "employee_exists": "An employee with this name already exists.",
+    "employee_not_found": "Employee not found.",
+    "daily_rate_required": "Set the daily rate of the employee first.",
+    "timesheet_amount_required": "Enter the amount for this day.",
+    "timesheet_note_required": "Add a note that explains the amount.",
+    "invalid_week": "The week must start on Monday."
   }
 }
