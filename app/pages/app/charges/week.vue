@@ -64,10 +64,15 @@ const manualOrders = computed(() => {
       counts.set(entry.order_id, (counts.get(entry.order_id) ?? 0) + 1)
     }
   }
+  // Work of a fixed price that is charged in full has nothing left to charge.
   return orders.value
-    .filter(order => counts.has(order.id) || (order.status === 'active' && (contractLeft(order) ?? 0) > 0))
+    .filter(order => (contractLeft(order) ?? 1) > 0)
+    .filter(order => counts.has(order.id) || (order.status === 'active' && contractLeft(order) !== null))
     .map(order => ({ order, count: counts.get(order.id) ?? 0 }))
 })
+
+const isEmpty = computed(() => proposals.value.length === 0 && looseEntries.value.length === 0
+  && manualOrders.value.length === 0 && reviewCount.value === 0)
 
 const orderItems = computed(() => orders.value
   .filter(order => order.status === 'active')
@@ -294,7 +299,7 @@ onMounted(async () => {
         :title="t('beforeStart', { date: formatWorkDate(startDate) })"
       />
 
-      <section v-if="entries.length === 0" class="rounded-lg border border-[var(--line)] bg-white p-4">
+      <section v-if="isEmpty" class="rounded-lg border border-[var(--line)] bg-white p-4">
         <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
         <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
       </section>

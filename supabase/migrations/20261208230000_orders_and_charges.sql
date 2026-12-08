@@ -483,6 +483,7 @@ cross join lateral (
 ) as purchases;
 
 -- Debt by order: charges minus receipts that name the order. A receipt without an order counts for the contact only.
+-- Work of a fixed price order stops counting as uncharged once the agreed total is charged in full.
 create view public.order_balances
 with (security_invoker = true)
 as
@@ -516,6 +517,11 @@ cross join lateral (
   where work_entries.order_id = orders.id
     and work_entries.charge_id is null
     and not work_entries.needs_review
+    and not (
+      orders.pricing_method = 'fixed'
+      and orders.unit_price_minor is not null
+      and billed.charged_minor >= orders.unit_price_minor
+    )
 ) as work;
 
 alter table public.orders enable row level security;
