@@ -23,7 +23,45 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "companies": {
+            "attachments": {
+                  Row: {
+                    "company_id": string,"content_type": string,"created_at": string,"created_by": string,"expense_id": string | null,"file_name": string,"id": string,"repair_id": string | null,"size_bytes": number,"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"content_type": string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name": string,"id"?: string,"repair_id"?: string | null,"size_bytes": number,"storage_path": string
+                  }
+                  Update: {
+                    "company_id"?: string,"content_type"?: string,"created_at"?: string,"created_by"?: string,"expense_id"?: string | null,"file_name"?: string,"id"?: string,"repair_id"?: string | null,"size_bytes"?: number,"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attachments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_expense_id_fkey"
+      columns: ["expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attachments_repair_id_fkey"
+      columns: ["repair_id"]
+isOneToOne: false
+      referencedRelation: "repairs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
                   Row: {
                     "created_at": string,"created_by": string,"currency_code": string,"currency_minor_unit": number,"id": string,"name": string,"time_zone": string,"updated_at": string
                   }
@@ -75,6 +113,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"contacts": {
+                  Row: {
+                    "archived_at": string | null,"company_id": string,"contact_name": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"company_id"?: string,"contact_name"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contacts_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contacts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contacts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipment": {
                   Row: {
                     "aliases": (string)[],"archived_at": string | null,"brand": string | null,"company_id": string,"created_at": string,"created_by": string,"id": string,"is_external": boolean,"model": string | null,"name": string,"notes": string | null,"plate_number": string | null,"type": string,"updated_at": string,"updated_by": string
@@ -107,6 +177,100 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expenses": {
+                  Row: {
+                    "amount_minor": number | null,"category": string,"company_id": string,"contact_id": string | null,"created_at": string,"created_by": string,"description": string,"equipment_id": string | null,"expense_date": string,"fuel_liters": number | null,"id": string,"is_paid_now": boolean,"needs_review": boolean,"notes": string | null,"order_id": string | null,"repair_id": string | null,"source_text": string | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor"?: number | null,"category": string,"company_id"?: string,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string,"description": string,"equipment_id"?: string | null,"expense_date": string,"fuel_liters"?: number | null,"id"?: string,"is_paid_now"?: boolean,"needs_review"?: boolean,"notes"?: string | null,"order_id"?: string | null,"repair_id"?: string | null,"source_text"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number | null,"category"?: string,"company_id"?: string,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string,"equipment_id"?: string | null,"expense_date"?: string,"fuel_liters"?: number | null,"id"?: string,"is_paid_now"?: boolean,"needs_review"?: boolean,"notes"?: string | null,"order_id"?: string | null,"repair_id"?: string | null,"source_text"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_repair_id_fkey"
+      columns: ["repair_id"]
+isOneToOne: false
+      referencedRelation: "repairs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_minor": number,"company_id": string,"contact_id": string | null,"created_at": string,"created_by": string,"description": string | null,"direction": string,"employee_id": string | null,"expense_id": string | null,"id": string,"is_auto": boolean,"needs_review": boolean,"order_id": string | null,"payment_date": string,"reference": string | null,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_minor": number,"company_id"?: string,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"direction": string,"employee_id"?: string | null,"expense_id"?: string | null,"id"?: string,"is_auto"?: boolean,"needs_review"?: boolean,"order_id"?: string | null,"payment_date": string,"reference"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "amount_minor"?: number,"company_id"?: string,"contact_id"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"direction"?: string,"employee_id"?: string | null,"expense_id"?: string | null,"id"?: string,"is_auto"?: boolean,"needs_review"?: boolean,"order_id"?: string | null,"payment_date"?: string,"reference"?: string | null,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_contact_id_fkey"
+      columns: ["contact_id"]
+isOneToOne: false
+      referencedRelation: "contacts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_expense_id_fkey"
+      columns: ["expense_id"]
+isOneToOne: false
+      referencedRelation: "expenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"ui_locale": string | null,"updated_at": string
@@ -120,6 +284,44 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"repairs": {
+                  Row: {
+                    "company_id": string,"completed_on": string | null,"created_at": string,"created_by": string,"description": string | null,"equipment_id": string,"id": string,"started_on": string,"title": string,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"completed_on"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id": string,"id"?: string,"started_on": string,"title": string,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"completed_on"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id"?: string,"id"?: string,"started_on"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "repairs_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "repairs_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "repairs_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "repairs_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"work_entries": {
                   Row: {
@@ -173,6 +375,9 @@ isOneToOne: false
                            },
 "clean_text":
 { Args: { "p_value": string }; Returns: string
+                           },
+"company_today":
+{ Args: { "p_company_id": string }; Returns: string
                            },
 "create_company":
 { Args: { "p_currency_code": string,"p_currency_minor_unit": number,"p_name": string,"p_time_zone": string }; Returns: string
