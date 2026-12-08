@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Equipment, WorkEntry } from '~/utils/equipment'
 import type { Expense } from '~/utils/expenses'
+import type { ContactBalance, MoneySummary } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
 
@@ -25,6 +26,9 @@ const expenses = ref<PeriodExpense[]>([])
 const reviewWorkCount = ref(0)
 const reviewWorkDate = ref<string | null>(null)
 const reviewExpenseCount = ref(0)
+const reviewPaymentCount = ref(0)
+const money = ref<MoneySummary | null>(null)
+const debts = ref<Pick<ContactBalance, 'receivable_minor' | 'payable_minor'>[]>([])
 const hasLoaded = ref(false)
 
 // Lists opened from a number keep the period shown here.
@@ -34,6 +38,11 @@ const total = computed(() => sumExpenses(expenses.value))
 const sharedExpenses = computed(() => expenses.value.filter(expense => !expense.equipment_id))
 const sharedTotal = computed(() => sumExpenses(sharedExpenses.value))
 const liters = computed(() => sumLiters(expenses.value))
+
+const balanceToday = computed(() => money.value ? moneyBalance(money.value, money.value.total_minor) : null)
+// Advances are negative debts and stay out of both totals.
+const owedToUs = computed(() => debts.value.reduce((sum, balance) => sum + Math.max(balance.receivable_minor, 0), 0))
+const weOwe = computed(() => debts.value.reduce((sum, balance) => sum + Math.max(balance.payable_minor, 0), 0))
 
 // Active machines, plus archived ones that have work or expenses in the period.
 const rows = computed(() => machines.value
@@ -80,7 +89,7 @@ function costSummary(row: typeof rows.value[number]): string {
 
 async function loadPeriod() {
   // Work marked to clarify stays out of the totals, so it is not loaded at all.
-  const [workResult, expensesResult] = await Promise.all([
+  const [workResult, expensesResult, moneyResult] = await Promise.all([
     supabase
       .from('work_entries')
       .select('equipment_id, work_date, net_minutes, trip_count')
@@ -92,19 +101,21 @@ async function loadPeriod() {
       .select('equipment_id, amount_minor, category, repair_id, fuel_liters, needs_review')
       .gte('expense_date', from.value)
       .lte('expense_date', to.value),
+    supabase.rpc('money_summary', { p_from: from.value, p_to: to.value }).single(),
   ])
-  if (workResult.error || expensesResult.error) {
+  if (workResult.error || expensesResult.error || moneyResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   work.value = workResult.data
   expenses.value = expensesResult.data
+  money.value = moneyResult.data as MoneySummary
   hasLoaded.value = true
 }
 
 // Records to clarify are counted for all dates: an old unclear entry must not get lost.
 async function loadReview() {
-  const [workResult, expensesResult] = await Promise.all([
+  const [workResult, expensesResult, paymentsResult] = await Promise.all([
     supabase
       .from('work_entries')
       .select('work_date', { count: 'exact' })
@@ -112,10 +123,18 @@ async function loadReview() {
       .order('work_date')
       .limit(1),
     supabase.from('expenses').select('id', { count: 'exact', head: true }).eq('needs_review', true),
+    // An expense to clarify is already counted above, so its automatic payment is left out here.
+    supabase.from('payments').select('id', { count: 'exact', head: true }).eq('needs_review', true).eq('is_auto', false),
   ])
   reviewWorkCount.value = workResult.count ?? 0
   reviewWorkDate.value = workResult.data?.[0]?.work_date ?? null
   reviewExpenseCount.value = expensesResult.count ?? 0
+  reviewPaymentCount.value = paymentsResult.count ?? 0
+}
+
+async function loadDebts() {
+  const { data } = await supabase.from('contact_balances').select('receivable_minor, payable_minor')
+  debts.value = (data ?? []) as Pick<ContactBalance, 'receivable_minor' | 'payable_minor'>[]
 }
 
 function onReceipt(files: File[]) {
@@ -132,7 +151,7 @@ onMounted(async () => {
     return
   }
   machines.value = data
-  await Promise.all([loadPeriod(), loadReview()])
+  await Promise.all([loadPeriod(), loadReview(), loadDebts()])
 })
 </script>
 
@@ -147,7 +166,7 @@ onMounted(async () => {
     </section>
 
     <template v-else-if="hasLoaded">
-      <section v-if="reviewWorkCount + reviewExpenseCount > 0" class="rounded-lg border border-amber-300 bg-amber-50 p-4">
+      <section v-if="reviewWorkCount + reviewExpenseCount + reviewPaymentCount > 0" class="rounded-lg border border-amber-300 bg-amber-50 p-4">
         <h2 class="flex items-center gap-2 font-semibold">
           <UIcon name="i-lucide-pencil" class="size-4" />
           {{ t('reviewTitle') }}
@@ -172,6 +191,15 @@ onMounted(async () => {
           >
             {{ t('reviewExpenses', { count: reviewExpenseCount }) }}
           </UButton>
+          <UButton
+            v-if="reviewPaymentCount > 0"
+            :to="{ path: '/app/money', query: { review: '1' } }"
+            size="sm"
+            color="neutral"
+            variant="outline"
+          >
+            {{ t('reviewPayments', { count: reviewPaymentCount }) }}
+          </UButton>
         </div>
       </section>
 
@@ -183,6 +211,32 @@ onMounted(async () => {
             <p class="text-sm text-[var(--muted)]">{{ t('expenses') }}</p>
             <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(total) }}</p>
             <p v-if="liters > 0" class="text-sm text-[var(--muted)]">{{ t('fuelBought', { liters: formatLiters(liters) }) }}</p>
+          </div>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+        </NuxtLink>
+      </section>
+
+      <section v-if="money" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+        <NuxtLink :to="{ path: '/app/money', query: periodQuery }" class="flex items-center gap-3 p-4 text-[var(--ink)]">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm text-[var(--muted)]">{{ t('moneyToday') }}</p>
+            <p class="text-2xl font-semibold tabular-nums">{{ balanceToday === null ? t('moneyNotSet') : formatMoney(balanceToday) }}</p>
+            <p class="text-sm text-[var(--muted)]">
+              {{ t('moneyPeriod', { received: formatMoney(money.in_minor), paid: formatMoney(money.out_minor) }) }}
+            </p>
+          </div>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+        </NuxtLink>
+        <NuxtLink to="/app/debts" class="flex items-center gap-3 p-4 text-[var(--ink)]">
+          <div class="grid min-w-0 flex-1 grid-cols-2 gap-3">
+            <div>
+              <p class="text-sm text-[var(--muted)]">{{ t('owedToUs') }}</p>
+              <p class="text-lg font-semibold tabular-nums">{{ formatMoney(owedToUs) }}</p>
+            </div>
+            <div>
+              <p class="text-sm text-[var(--muted)]">{{ t('weOwe') }}</p>
+              <p class="text-lg font-semibold tabular-nums">{{ formatMoney(weOwe) }}</p>
+            </div>
           </div>
           <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
         </NuxtLink>
@@ -227,6 +281,7 @@ onMounted(async () => {
       <section class="flex flex-wrap gap-2">
         <UButton to="/app/work/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addWork') }}</UButton>
         <UButton to="/app/expenses/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addExpense') }}</UButton>
+        <UButton to="/app/money/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addPayment') }}</UButton>
         <FilePickButton is-camera :label="t('photographReceipt')" @picked="onReceipt" />
       </section>
     </template>
@@ -250,6 +305,13 @@ onMounted(async () => {
     "reviewText": "These records are saved but not counted in the totals yet.",
     "reviewWork": "Work: {count}",
     "reviewExpenses": "Expenses: {count}",
+    "reviewPayments": "Payments: {count}",
+    "moneyToday": "Company money today",
+    "moneyNotSet": "Not set",
+    "moneyPeriod": "For the period: received {received}, paid {paid}",
+    "owedToUs": "They owe us",
+    "weOwe": "We owe",
+    "addPayment": "Payment",
     "expenses": "Expenses for the period",
     "fuelBought": "Fuel bought: {liters}",
     "machines": "Machines",
@@ -277,6 +339,13 @@ onMounted(async () => {
     "reviewText": "รายการเหล่านี้บันทึกแล้ว แต่ยังไม่นับรวมในยอด",
     "reviewWork": "งาน: {count}",
     "reviewExpenses": "ค่าใช้จ่าย: {count}",
+    "reviewPayments": "รายการเงิน: {count}",
+    "moneyToday": "เงินของบริษัทวันนี้",
+    "moneyNotSet": "ยังไม่ได้กำหนด",
+    "moneyPeriod": "ในช่วงนี้: รับ {received} จ่าย {paid}",
+    "owedToUs": "เขาค้างเรา",
+    "weOwe": "เราค้างเขา",
+    "addPayment": "รายการเงิน",
     "expenses": "ค่าใช้จ่ายในช่วงนี้",
     "fuelBought": "น้ำมันที่ซื้อ: {liters}",
     "machines": "เครื่องจักร",
