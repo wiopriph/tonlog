@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import type { Equipment } from '~/utils/equipment'
+import type { Contact, Expense, Repair } from '~/utils/expenses'
+
+definePageMeta({ layout: 'app' })
+
+const SHARED = 'shared'
+
+const { t } = useI18n({ useScope: 'local' })
+const supabase = useSupabaseClient()
+const toast = useToast()
+const route = useRoute()
+const { from, to } = usePeriod()
+const { formatMoney, formatLiters } = useMoney()
+const { pendingReceipt } = useAttachments()
+
+useHead({ title: () => t('title') })
+
+const machines = ref<Equipment[]>([])
+const repairs = ref<Repair[]>([])
+const contacts = ref<Contact[]>([])
+const expenses = ref<Expense[]>([])
+const attachmentCounts = ref<Record<string, number>>({})
+const hasLoaded = ref(false)
+
+function queryText(name: string): string | undefined {
+  const value = route.query[name]
+  return typeof value === 'string' && value ? value : undefined
+}
+
+// Filters live in the page address, so a number on another page can link to its list.
+function filterModel(name: string) {
+  return computed<string | undefined | null>({
+    get: () => queryText(name),
+    set: value => navigateTo({ query: { ...route.query, [name]: value || undefined } }, { replace: true }),
+  })
+}
+
+const equipmentFilter = filterModel('equipment')
+const categoryFilter = filterModel('category')
+const repairFilter = filterModel('repair')
+const contactFilter = filterModel('contact')
+const isUnpaidOnly = computed(() => route.query.unpaid === '1')
+const isReviewOnly = computed(() => route.query.review === '1')
+const hasFilters = computed(() => Boolean(
+  equipmentFilter.value || categoryFilter.value || repairFilter.value || contactFilter.value || isUnpaidOnly.value || isReviewOnly.value,
+))
+
+function toggleLink(name: 'unpaid' | 'review', isOn: boolean) {
+  return { query: { ...route.query, [name]: isOn ? undefined : '1' } }
+}
+
+const clearLink = computed(() => ({ query: { period: route.query.period, from: route.query.from } }))
+
+const machineItems = computed(() => [
+  { label: t('sharedOnly'), value: SHARED },
+  ...machines.value.map(machine => ({ label: machine.name, value: machine.id })),
+])
+const categoryItems = computed(() => EXPENSE_CATEGORIES.map(category => ({ label: t(`expenseCategories.${category}`), value: category as string })))
+const repairItems = computed(() => repairs.value.map(repair => ({ label: repair.title, value: repair.id })))
+const contactItems = computed(() => contacts.value.map(contact => ({ label: contact.name, value: contact.id })))
+
+const total = computed(() => sumExpenses(expenses.value))
+const liters = computed(() => sumLiters(expenses.value))
+const reviewCount = computed(() => expenses.value.filter(expense => expense.needs_review).length)
+
+async function loadExpenses() {
+  let query = supabase
+    .from('expenses')
+    .select('*')
+    .order('expense_date', { ascending: false })
+    .order('created_at', { ascending: false })
+  // Expenses to clarify are listed for all dates: an old unclear one must not get lost.
+  if (!isReviewOnly.value) {
+    query = query.gte('expense_date', from.value).lte('expense_date', to.value)
+  }
+  if (equipmentFilter.value === SHARED) {
+    query = query.is('equipment_id', null)
+  }
+  else if (equipmentFilter.value) {
+    query = query.eq('equipment_id', equipmentFilter.value)
+  }
+  if (categoryFilter.value) {
+    query = query.eq('category', categoryFilter.value)
+  }
+  if (repairFilter.value) {
+    query = query.eq('repair_id', repairFilter.value)
+  }
+  if (contactFilter.value) {
+    query = query.eq('contact_id', contactFilter.value)
+  }
+  if (isUnpaidOnly.value) {
+    query = query.eq('is_paid_now', false)
+  }
+  if (isReviewOnly.value) {
+    query = query.eq('needs_review', true)
+  }
+  const { data, error } = await query
+  if (error) {
+    toast.add({ title: t(errorKey(error)), color: 'error' })
+    return
+  }
+  expenses.value = data
+  hasLoaded.value = true
+  await loadAttachmentCounts()
+}
+
+async function loadAttachmentCounts() {
+  const counts: Record<string, number> = {}
+  if (expenses.value.length > 0) {
+    const { data } = await supabase.from('attachments').select('expense_id').in('expense_id', expenses.value.map(expense => expense.id))
+    for (const row of data ?? []) {
+      if (row.expense_id) {
+        counts[row.expense_id] = (counts[row.expense_id] ?? 0) + 1
+      }
+    }
+  }
+  attachmentCounts.value = counts
+}
+
+function onReceipt(files: File[]) {
+  pendingReceipt.value = files[0] ?? null
+  navigateTo('/app/expenses/new')
+}
+
+watch(() => route.query, loadExpenses)
+
+onMounted(async () => {
+  const [machinesResult, repairsResult, contactsResult] = await Promise.all([
+    supabase.from('equipment').select('*').order('name'),
+    supabase.from('repairs').select('*').order('started_on', { ascending: false }),
+    supabase.from('contacts').select('*').order('name'),
+  ])
+  machines.value = machinesResult.data ?? []
+  repairs.value = repairsResult.data ?? []
+  contacts.value = contactsResult.data ?? []
+  await loadExpenses()
+})
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+      <UButton to="/app/repairs" color="neutral" variant="outline" icon="i-lucide-wrench">{{ t('repairs') }}</UButton>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <UButton to="/app/expenses/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
+      <FilePickButton is-camera :label="t('photographReceipt')" @picked="onReceipt" />
+    </div>
+
+    <PeriodNav v-if="!isReviewOnly" />
+    <p v-else class="text-sm text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
+
+    <div class="grid grid-cols-2 gap-2">
+      <USelectMenu v-model="equipmentFilter" :items="machineItems" value-key="value" :placeholder="t('anyMachine')" clear class="w-full" />
+      <USelectMenu v-model="categoryFilter" :items="categoryItems" value-key="value" :search-input="false" :placeholder="t('anyCategory')" clear class="w-full" />
+      <USelectMenu v-if="repairItems.length > 0" v-model="repairFilter" :items="repairItems" value-key="value" :placeholder="t('anyRepair')" clear class="w-full" />
+      <USelectMenu v-if="contactItems.length > 0" v-model="contactFilter" :items="contactItems" value-key="value" :placeholder="t('anyContact')" clear class="w-full" />
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <UButton
+        :to="toggleLink('unpaid', isUnpaidOnly)"
+        replace
+        size="sm"
+        :color="isUnpaidOnly ? 'primary' : 'neutral'"
+        :variant="isUnpaidOnly ? 'solid' : 'outline'"
+        :aria-pressed="isUnpaidOnly"
+      >
+        {{ t('unpaidOnly') }}
+      </UButton>
+      <UButton
+        :to="toggleLink('review', isReviewOnly)"
+        replace
+        size="sm"
+        icon="i-lucide-pencil"
+        :color="isReviewOnly ? 'warning' : 'neutral'"
+        :variant="isReviewOnly ? 'soft' : 'outline'"
+        :aria-pressed="isReviewOnly"
+      >
+        {{ t('common.needsReview') }}
+      </UButton>
+      <UButton v-if="hasFilters" :to="clearLink" replace size="sm" color="neutral" variant="link">{{ t('clearFilters') }}</UButton>
+    </div>
+
+    <template v-if="hasLoaded">
+      <section v-if="!isReviewOnly" class="rounded-lg border border-[var(--line)] bg-white p-4">
+        <p class="text-sm text-[var(--muted)]">{{ t('total') }}</p>
+        <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(total) }}</p>
+        <p v-if="liters > 0" class="text-sm text-[var(--muted)]">{{ t('fuelBought', { liters: formatLiters(liters) }) }}</p>
+        <p v-if="reviewCount > 0" class="mt-1 text-sm text-[var(--muted)]">{{ t('reviewNote', { count: reviewCount }) }}</p>
+      </section>
+
+      <ExpenseList v-if="expenses.length > 0" :expenses="expenses" :machines="machines" :attachment-counts="attachmentCounts" />
+      <p v-else class="text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
+    </template>
+  </div>
+</template>
+
+<i18n lang="json">
+{
+  "en": {
+    "title": "Expenses",
+    "repairs": "Repairs",
+    "photographReceipt": "Photograph receipt",
+    "anyMachine": "Machine",
+    "sharedOnly": "No machine (shared)",
+    "anyCategory": "Category",
+    "anyRepair": "Repair",
+    "anyContact": "Contact",
+    "unpaidOnly": "Not paid",
+    "clearFilters": "Clear filters",
+    "reviewAllDates": "Expenses to clarify for all dates. They are not counted in totals.",
+    "total": "Total for the period",
+    "fuelBought": "Fuel bought: {liters}",
+    "reviewNote": "Not counted, to clarify: {count}",
+    "empty": "No expenses in this period.",
+    "nothingFound": "Nothing found with these filters."
+  },
+  "th": {
+    "title": "ค่าใช้จ่าย",
+    "repairs": "งานซ่อม",
+    "photographReceipt": "ถ่ายรูปใบเสร็จ",
+    "anyMachine": "เครื่องจักร",
+    "sharedOnly": "ไม่ระบุเครื่องจักร (รวม)",
+    "anyCategory": "หมวด",
+    "anyRepair": "งานซ่อม",
+    "anyContact": "ผู้ติดต่อ",
+    "unpaidOnly": "ยังไม่จ่าย",
+    "clearFilters": "ล้างตัวกรอง",
+    "reviewAllDates": "ค่าใช้จ่ายที่ต้องตรวจสอบของทุกวันที่ ยังไม่นับรวมในยอด",
+    "total": "รวมในช่วงนี้",
+    "fuelBought": "น้ำมันที่ซื้อ: {liters}",
+    "reviewNote": "ยังไม่นับ ต้องตรวจสอบ: {count}",
+    "empty": "ไม่มีค่าใช้จ่ายในช่วงนี้",
+    "nothingFound": "ไม่พบรายการตามตัวกรองนี้"
+  }
+}
+</i18n>
