@@ -75,6 +75,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"equipment": {
+                  Row: {
+                    "aliases": (string)[],"archived_at": string | null,"brand": string | null,"company_id": string,"created_at": string,"created_by": string,"id": string,"is_external": boolean,"model": string | null,"name": string,"notes": string | null,"plate_number": string | null,"type": string,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"archived_at"?: string | null,"brand"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"is_external"?: boolean,"model"?: string | null,"name": string,"notes"?: string | null,"plate_number"?: string | null,"type": string,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"archived_at"?: string | null,"brand"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"is_external"?: boolean,"model"?: string | null,"name"?: string,"notes"?: string | null,"plate_number"?: string | null,"type"?: string,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipment_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"ui_locale": string | null,"updated_at": string
@@ -89,6 +121,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"work_entries": {
+                  Row: {
+                    "charge_id": string | null,"company_id": string,"created_at": string,"created_by": string,"description": string | null,"equipment_id": string,"id": string,"intervals": NonNullable<Json>,"kind": string,"manual_minutes": number | null,"needs_review": boolean,"net_minutes": number | null,"order_id": string | null,"place": string | null,"source_text": string | null,"trip_count": number | null,"updated_at": string,"updated_by": string,"work_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "charge_id"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id": string,"id"?: string,"intervals"?: NonNullable<Json>,"kind": string,"manual_minutes"?: number | null,"needs_review"?: boolean,"net_minutes"?: number | null,"order_id"?: string | null,"place"?: string | null,"source_text"?: string | null,"trip_count"?: number | null,"updated_at"?: string,"updated_by"?: string,"work_date": string
+                  }
+                  Update: {
+                    "charge_id"?: string | null,"company_id"?: string,"created_at"?: string,"created_by"?: string,"description"?: string | null,"equipment_id"?: string,"id"?: string,"intervals"?: NonNullable<Json>,"kind"?: string,"manual_minutes"?: number | null,"needs_review"?: boolean,"net_minutes"?: number | null,"order_id"?: string | null,"place"?: string | null,"source_text"?: string | null,"trip_count"?: number | null,"updated_at"?: string,"updated_by"?: string,"work_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_entries_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_entries_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_entries_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -100,6 +170,9 @@ isOneToOne: false
                            },
 "attach_invited_member":
 { Args: { "p_email": string,"p_owner_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"clean_text":
+{ Args: { "p_value": string }; Returns: string
                            },
 "create_company":
 { Args: { "p_currency_code": string,"p_currency_minor_unit": number,"p_name": string,"p_time_zone": string }; Returns: string
@@ -113,8 +186,14 @@ isOneToOne: false
 "is_company_owner":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"repeat_previous_day":
+{ Args: { "p_equipment_id"?: string,"p_work_date": string }; Returns: Json
+                           },
 "revoke_member":
 { Args: { "p_member_id": string }; Returns: undefined
+                           },
+"work_time_minutes":
+{ Args: { "p_is_end": boolean,"p_value": string }; Returns: number
                            }
           }
           Enums: {
