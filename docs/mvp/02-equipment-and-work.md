@@ -67,7 +67,7 @@
 | Таблица | Поля |
 | --- | --- |
 | `equipment` | id, company_id, name, type (excavator, tractor, truck, crane, other), is_external, aliases text[], brand, model, plate_number, notes, archived_at, created_by, updated_by, created_at, updated_at, version |
-| `work_entries` | id, company_id, equipment_id, work_date, kind (time, trips), intervals jsonb (массив `{start: "08:40", end: "11:30"}`), manual_minutes, net_minutes (считает сервер), trip_count, place, description, source_text, status (draft, confirmed), order_id (null до этапа 6), charge_id (null до этапа 6), created_by, updated_by, created_at, updated_at, version |
+| `work_entries` | id, company_id, equipment_id, work_date, kind (time, trips), intervals jsonb (массив `{start: "08:40", end: "11:30"}`), manual_minutes, net_minutes (считает сервер), trip_count, place, description, source_text, is_confirmed, order_id (null до этапа 6), charge_id (null до этапа 6), created_by, updated_by, created_at, updated_at, version |
 
 Две таблицы вместо четырех: псевдонимы - массив в карточке, интервалы - jsonb в записи. Обычные FK, RLS по company_id, обе роли читают и пишут.
 

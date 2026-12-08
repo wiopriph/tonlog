@@ -74,7 +74,7 @@
 
 | Таблица | Поля |
 | --- | --- |
-| `suppliers` | id, company_id, name, phone, notes, archived_at, created_by, updated_by, created_at, updated_at |
+| `suppliers` | id, company_id, name, phone, notes, opening_balance_minor и opening_balance_note (этап 4), archived_at, created_by, updated_by, created_at, updated_at, version |
 | `expenses` | id, company_id, expense_date, description, amount_minor, category (код из списка), equipment_id, repair_id, supplier_id, order_id, fuel_liters numeric(12,3), needs_review boolean, source_text, notes, created_by, updated_by, created_at, updated_at, version |
 | `repairs` | id, company_id, equipment_id, title, kind (breakdown, maintenance), started_on, completed_on, supplier_id, description, resolution_notes, created_by, updated_by, created_at, updated_at, version |
 | `attachments` | id, company_id, expense_id, repair_id (ровно одно из двух), storage_path, file_name, content_type, size_bytes, created_by, created_at |
