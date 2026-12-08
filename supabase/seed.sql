@@ -12,6 +12,9 @@ declare
   v_repair_id uuid;
   v_client_id uuid;
   v_mechanic_expense_id uuid;
+  v_operator_id uuid;
+  v_driver_id uuid;
+  v_last_monday constant date := date_trunc('week', current_date)::date - 7;
 begin
   if exists (select 1 from auth.users where email = v_email) then
     return;
@@ -90,5 +93,28 @@ begin
   values
     (v_company_id, current_date - 6, 'in', 2000000, v_client_id, null, 'First part', v_user_id, v_user_id),
     (v_company_id, current_date - 2, 'out', 40000, v_mechanic_id, v_mechanic_expense_id, null, v_user_id, v_user_id);
+
+  -- Salary: last week is confirmed, the operator got a part of it, the driver has an old debt.
+  insert into public.employees (company_id, name, daily_rate_minor, created_by, updated_by)
+  values (v_company_id, 'Somchai', 100000, v_user_id, v_user_id)
+  returning id into v_operator_id;
+
+  insert into public.employees (company_id, name, daily_rate_minor, opening_balance_minor, opening_balance_note, created_by, updated_by)
+  values (v_company_id, 'Nok', 80000, 300000, 'Salary owed before the start', v_user_id, v_user_id)
+  returning id into v_driver_id;
+
+  insert into public.timesheet_days (company_id, employee_id, work_date, status, bonus_minor, note, is_confirmed, created_by, updated_by)
+  select
+    v_company_id, employees.id, v_last_monday + day_offset,
+    case when employees.id = v_driver_id and day_offset = 2 then 'sick' else 'worked' end,
+    case when employees.id = v_operator_id and day_offset = 5 then 60000 else 0 end,
+    case when employees.id = v_operator_id and day_offset = 5 then 'Long day at the villa' end,
+    true, v_user_id, v_user_id
+  from public.employees
+  cross join generate_series(0, 5) as day_offset
+  where employees.company_id = v_company_id;
+
+  insert into public.payments (company_id, payment_date, direction, amount_minor, employee_id, description, created_by, updated_by)
+  values (v_company_id, current_date - 1, 'out', 400000, v_operator_id, 'Salary, part', v_user_id, v_user_id);
 end;
 $$;
