@@ -25,7 +25,9 @@
     "date": "Choose a date",
     "dateInFuture": "The date cannot be later than today",
     "number": "Enter a number",
-    "amount": "Enter an amount greater than zero"
+    "amount": "Enter an amount greater than zero",
+    "dateBeforeStart": "The date cannot be earlier than the start of tracking",
+    "signedAmount": "Enter an amount, for example 1500 or -1500"
   },
   "units": {
     "hours": "{count} h",
@@ -79,6 +81,12 @@
     "cannotRead": "This photo could not be read. Save it as JPEG and try again.",
     "notUploaded": "Saved, but some files were not uploaded. Add them again here."
   },
+  "payments": {
+    "in": "Received",
+    "out": "Paid",
+    "fromExpense": "Paid with the expense",
+    "noParty": "No contact"
+  },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
     "invalid_credentials": "Wrong email or password.",
@@ -119,6 +127,13 @@
     "expense_has_payments": "This expense has payments. Remove or unlink them first.",
     "invalid_attachment": "The file could not be attached.",
     "too_many_attachments": "No more than 10 files.",
-    "currency_locked": "The currency cannot be changed once amounts are recorded."
+    "currency_locked": "The currency cannot be changed once amounts are recorded.",
+    "payment_not_found": "Payment not found.",
+    "payment_party_required": "Choose who the payment is from or to.",
+    "payment_before_start": "The payment is earlier than the start of tracking.",
+    "expense_already_paid": "This expense is already marked as paid at once.",
+    "payment_expense_mismatch": "A payment for a purchase must go to the contact of that purchase.",
+    "start_date_required": "Choose the start date first.",
+    "start_after_payments": "There are payments earlier than this date. Delete them or choose an earlier date."
   }
 }

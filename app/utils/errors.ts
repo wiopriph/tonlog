@@ -38,6 +38,13 @@ const KNOWN_ERROR_CODES = [
   'invalid_attachment',
   'too_many_attachments',
   'currency_locked',
+  'payment_not_found',
+  'payment_party_required',
+  'payment_before_start',
+  'expense_already_paid',
+  'payment_expense_mismatch',
+  'start_date_required',
+  'start_after_payments',
 ]
 
 interface ErrorLike {
