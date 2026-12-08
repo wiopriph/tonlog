@@ -23,6 +23,7 @@ const profileState = reactive({
 })
 const isSavingCompany = ref(false)
 const isSavingProfile = ref(false)
+const isCurrencyLocked = ref(false)
 
 const localeItems = computed(() => locales.value.map(option => ({ label: option.name ?? option.code, value: option.code })))
 
@@ -81,6 +82,12 @@ async function saveProfile() {
   isSavingProfile.value = false
   toast.add({ title: t('common.saved'), color: 'success' })
 }
+
+// The database refuses a currency change once amounts exist; the field is locked up front to say why.
+onMounted(async () => {
+  const { count } = await supabase.from('expenses').select('id', { count: 'exact', head: true })
+  isCurrencyLocked.value = (count ?? 0) > 0
+})
 </script>
 
 <template>
@@ -91,7 +98,7 @@ async function saveProfile() {
       <h2 class="font-semibold">{{ t('company') }}</h2>
       <p v-if="!isOwner" class="text-sm text-[var(--muted)]">{{ t('readOnly') }}</p>
       <UForm :state="companyState" :validate="values => validateCompanyForm(values, t)" class="space-y-4" @submit="saveCompany">
-        <CompanyFields v-model="companyState" :is-disabled="!isOwner" />
+        <CompanyFields v-model="companyState" :is-disabled="!isOwner" :is-currency-locked="isCurrencyLocked" />
         <UButton v-if="isOwner" type="submit" :loading="isSavingCompany">{{ t('common.save') }}</UButton>
       </UForm>
     </section>

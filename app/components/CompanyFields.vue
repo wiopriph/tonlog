@@ -5,7 +5,7 @@ export interface CompanyFormState {
   timeZone: string
 }
 
-defineProps<{ isDisabled?: boolean }>()
+defineProps<{ isDisabled?: boolean, isCurrencyLocked?: boolean }>()
 const state = defineModel<CompanyFormState>({ required: true })
 
 const { t } = useI18n({ useScope: 'local' })
@@ -18,8 +18,8 @@ const timeZoneItems = Intl.supportedValuesOf('timeZone')
   <UFormField :label="t('name')" name="name">
     <UInput v-model="state.name" :disabled="isDisabled" autocomplete="organization" size="lg" class="w-full" />
   </UFormField>
-  <UFormField :label="t('currency')" name="currencyCode">
-    <USelect v-model="state.currencyCode" :items="currencyItems" :disabled="isDisabled" size="lg" class="w-full" />
+  <UFormField :label="t('currency')" :help="isCurrencyLocked ? t('errors.currency_locked') : undefined" name="currencyCode">
+    <USelect v-model="state.currencyCode" :items="currencyItems" :disabled="isDisabled || isCurrencyLocked" size="lg" class="w-full" />
   </UFormField>
   <UFormField :label="t('timeZone')" name="timeZone">
     <USelectMenu v-model="state.timeZone" :items="timeZoneItems" :disabled="isDisabled" virtualize size="lg" class="w-full" />
