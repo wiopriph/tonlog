@@ -11,7 +11,7 @@ export function useOrderFormat() {
 
   // '1.5 h', '0.333 week', '12 trips'.
   function formatQuantity(method: string, quantity: number): string {
-    const count = new Intl.NumberFormat(locale.value === 'th' ? 'th-TH' : 'en-GB', { maximumFractionDigits: 3 }).format(quantity)
+    const count = new Intl.NumberFormat(numberTag(locale.value), { maximumFractionDigits: 3 }).format(quantity)
     return t(`pricingQuantities.${method}`, { count }, quantity)
   }
 

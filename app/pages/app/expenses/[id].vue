@@ -96,6 +96,14 @@ onMounted(async () => {
     "leftToPay": "เหลือต้องจ่าย {amount}",
     "paidInFull": "จ่ายครบแล้ว",
     "pay": "จ่าย"
+  },
+  "ru": {
+    "title": "Расход",
+    "deletedToast": "Расход удален",
+    "paid": "Оплачено {paid} из {total}",
+    "leftToPay": "Осталось оплатить {amount}",
+    "paidInFull": "Оплачено полностью",
+    "pay": "Оплатить"
   }
 }
 </i18n>

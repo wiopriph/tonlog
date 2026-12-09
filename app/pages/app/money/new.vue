@@ -68,6 +68,9 @@ function onSaved(payment: Payment) {
   },
   "th": {
     "title": "รายการเงินใหม่"
+  },
+  "ru": {
+    "title": "Новый платеж"
   }
 }
 </i18n>

@@ -34,6 +34,9 @@ useHead({ title: () => t('title') })
   },
   "th": {
     "title": "เพิ่มเติม"
+  },
+  "ru": {
+    "title": "Еще"
   }
 }
 </i18n>

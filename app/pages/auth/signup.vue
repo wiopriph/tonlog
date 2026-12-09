@@ -127,6 +127,19 @@ async function onSubmit() {
     "agreement": "เมื่อสร้างบัญชี ถือว่าคุณยอมรับ{terms}และ{privacy}",
     "terms": "ข้อกำหนดการใช้งาน",
     "privacy": "นโยบายความเป็นส่วนตัว"
+  },
+  "ru": {
+    "title": "Создать аккаунт",
+    "signUp": "Создать аккаунт",
+    "passwordHint": "Не меньше 8 символов",
+    "checkEmailTitle": "Проверьте почту",
+    "checkEmailText": "Мы отправили ссылку для подтверждения на {email}. Откройте ее, чтобы завершить создание аккаунта.",
+    "haveAccount": "Уже есть аккаунт?",
+    "signIn": "Войти",
+    "backToLogin": "Назад ко входу",
+    "agreement": "Создавая аккаунт, вы принимаете {terms} и {privacy}.",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
   }
 }
 </i18n>

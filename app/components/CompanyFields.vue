@@ -37,6 +37,11 @@ const timeZoneItems = Intl.supportedValuesOf('timeZone')
     "name": "ชื่อบริษัท",
     "currency": "สกุลเงิน",
     "timeZone": "เขตเวลา"
+  },
+  "ru": {
+    "name": "Название компании",
+    "currency": "Валюта",
+    "timeZone": "Часовой пояс"
   }
 }
 </i18n>

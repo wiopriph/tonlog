@@ -27,6 +27,9 @@ const backTo = initialEquipmentId ? `/app/equipment/${initialEquipmentId}` : '/a
   },
   "th": {
     "title": "งานซ่อมใหม่"
+  },
+  "ru": {
+    "title": "Новый ремонт"
   }
 }
 </i18n>

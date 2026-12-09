@@ -33,6 +33,9 @@ function onSaved(order: Order) {
   },
   "th": {
     "title": "ออเดอร์ใหม่"
+  },
+  "ru": {
+    "title": "Новый заказ"
   }
 }
 </i18n>

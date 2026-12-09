@@ -53,6 +53,11 @@ onMounted(async () => {
     "title": "รายการงาน",
     "notFound": "ไม่พบรายการ",
     "deletedToast": "ลบรายการแล้ว"
+  },
+  "ru": {
+    "title": "Запись о работе",
+    "notFound": "Запись не найдена.",
+    "deletedToast": "Запись удалена"
   }
 }
 </i18n>

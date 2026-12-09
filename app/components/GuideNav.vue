@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { guideArticles, guideGroups, guideLink } from '~/guide'
+import { guideArticles, guideGroups, guideLink, guideText } from '~/guide'
 
 const { t, locale } = useI18n({ useScope: 'local' })
 const route = useRoute()
@@ -12,7 +12,7 @@ const groups = computed(() => guideGroups.map(group => ({
     .map(article => ({
       to: guideLink(article.slug),
       icon: article.icon,
-      title: (locale.value === 'th' ? article.th : article.en).title,
+      title: guideText(article, locale.value).title,
     })),
 })))
 
@@ -62,6 +62,16 @@ function isCurrent(to: string): boolean {
       "clients": "ลูกค้า",
       "money": "เงินและพนักงาน",
       "result": "ผลลัพธ์และทีม"
+    }
+  },
+  "ru": {
+    "label": "Разделы руководства",
+    "groups": {
+      "start": "С чего начать",
+      "daily": "Каждый день",
+      "clients": "Клиенты",
+      "money": "Деньги и люди",
+      "result": "Результат и команда"
     }
   }
 }

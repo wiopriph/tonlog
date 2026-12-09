@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { findGuideArticle, guideArticles, guideLink } from '~/guide'
+import { findGuideArticle, guideArticles, guideLink, guideText } from '~/guide'
 import type { GuideArticle, GuideText } from '~/guide/types'
 
 const props = defineProps<{ article: GuideArticle }>()
@@ -7,7 +7,7 @@ const props = defineProps<{ article: GuideArticle }>()
 const { t, locale } = useI18n({ useScope: 'local' })
 
 function localized(article: GuideArticle): GuideText {
-  return locale.value === 'th' ? article.th : article.en
+  return guideText(article, locale.value)
 }
 
 const content = computed(() => localized(props.article))
@@ -131,6 +131,14 @@ useSeoMeta({
     "pager": "หัวข้ออื่น",
     "previous": "ก่อนหน้า",
     "next": "ถัดไป"
+  },
+  "ru": {
+    "pageTitle": "{title} - руководство Tonlog",
+    "openInApp": "Открыть в Tonlog",
+    "example": "Пример",
+    "pager": "Другие разделы",
+    "previous": "Назад",
+    "next": "Дальше"
   }
 }
 </i18n>

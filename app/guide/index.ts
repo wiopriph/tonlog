@@ -12,7 +12,7 @@ import { payroll } from './articles/payroll'
 import { repairs } from './articles/repairs'
 import { team } from './articles/team'
 import { work } from './articles/work'
-import type { GuideArticle, GuideGroup } from './types'
+import type { GuideArticle, GuideGroup, GuideText } from './types'
 
 export const OVERVIEW_SLUG = 'overview'
 
@@ -29,6 +29,13 @@ export const guideGroups: GuideGroup[] = ['start', 'daily', 'clients', 'money', 
 
 export function findGuideArticle(slug: string): GuideArticle | undefined {
   return guideArticles.find(article => article.slug === slug)
+}
+
+export function guideText(article: GuideArticle, locale: string): GuideText {
+  if (locale === 'th') {
+    return article.th
+  }
+  return locale === 'ru' ? article.ru : article.en
 }
 
 export function guideLink(slug: string): string {

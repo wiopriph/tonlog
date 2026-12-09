@@ -27,6 +27,7 @@ export interface GuideArticle {
   appLink?: string
   en: GuideText
   th: GuideText
+  ru: GuideText
 }
 
 export const text = (value: string): GuideBlock => ({ type: 'text', text: value })

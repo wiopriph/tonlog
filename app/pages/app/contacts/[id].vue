@@ -334,6 +334,34 @@ onMounted(async () => {
     "archiveHelp": "ผู้ติดต่อที่เก็บถาวรจะไม่แสดงให้เลือกในรายการใหม่ ประวัติยังคงอยู่",
     "archivedTitle": "เก็บถาวรเมื่อ {date}",
     "archivedText": "ไม่แสดงให้เลือกในรายการใหม่ ประวัติยังแสดงอยู่"
+  },
+  "ru": {
+    "title": "Контакт",
+    "purchases": "Покупки",
+    "addExpense": "Добавить расход",
+    "purchasesTotal": "Всего куплено: {amount}",
+    "owesUs": "Должен нам",
+    "advanceFromContact": "Аванс от контакта",
+    "weOwe": "Мы должны",
+    "ourAdvance": "Наш аванс",
+    "receivableParts": "На начало {opening}, начислено {charged}, получено {received}",
+    "ordersTitle": "Заказы",
+    "addOrder": "Добавить заказ",
+    "noOrders": "У этого контакта пока нет заказов.",
+    "orderOwes": "должен {amount}",
+    "orderAdvance": "аванс {amount}",
+    "chargesTitle": "Начисления",
+    "payableParts": "На начало {opening}, куплено {purchased}, оплачено {paid}",
+    "netOurs": "Итого, в нашу пользу",
+    "netTheirs": "Итого, в их пользу",
+    "netZero": "Итого",
+    "paymentsTitle": "Платежи",
+    "noPayments": "С этим контактом пока нет платежей.",
+    "recentOnly": "Показаны последние {count}.",
+    "noPurchases": "У этого контакта пока нет покупок.",
+    "archiveHelp": "Контакт в архиве не предлагается в новых записях. Его история остается.",
+    "archivedTitle": "В архиве с {date}",
+    "archivedText": "Не предлагается в новых записях. История по-прежнему его показывает."
   }
 }
 </i18n>

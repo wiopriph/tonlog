@@ -112,6 +112,13 @@ watch(() => profile.value?.ui_locale, (code) => {
     "expenses": "ค่าใช้จ่าย",
     "money": "เงิน",
     "more": "เพิ่มเติม"
+  },
+  "ru": {
+    "home": "Главная",
+    "work": "Работа",
+    "expenses": "Расходы",
+    "money": "Деньги",
+    "more": "Еще"
   }
 }
 </i18n>

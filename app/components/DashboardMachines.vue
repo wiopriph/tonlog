@@ -384,6 +384,38 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
     "sharedPurchases": "ไม่ระบุเครื่องจักร {amount}",
     "sharedSalary": "ค่าแรง {amount}",
     "company": "บริษัท"
+  },
+  "ru": {
+    "columns": {
+      "name": "Машина",
+      "workDays": "Дни с работой",
+      "minutes": "Часы",
+      "trips": "Рейсы",
+      "charged": "Начислено",
+      "expenses": "Расходы",
+      "perDay": "Расходы на день работы",
+      "result": "Результат"
+    },
+    "sortBy": "Сортировать по",
+    "ascending": "Сначала меньшие",
+    "descending": "Сначала большие",
+    "workDays": "Дни с работой: {count}",
+    "hours": "часы: {amount}",
+    "trips": "рейсы: {count}",
+    "perDayShort": "На день работы",
+    "ofExpenses": "Из расходов: {parts}",
+    "companyResult": "Результат компании",
+    "companyFormula": "Техника {machines} + без машины {charged} - общие {shared}",
+    "archived": "В архиве",
+    "external": "Арендованная",
+    "repairsPart": "ремонты {amount}",
+    "fuelPart": "топливо {amount}",
+    "chargedShared": "Начислено без машины",
+    "chargedSharedHelp": "Фиксированные цены, доставка и дополнительные работы без указания машины.",
+    "sharedExpenses": "Общие расходы",
+    "sharedPurchases": "без машины {amount}",
+    "sharedSalary": "зарплата {amount}",
+    "company": "Компания"
   }
 }
 </i18n>

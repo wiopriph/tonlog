@@ -90,6 +90,17 @@ onMounted(async () => {
     "nothingFound": "ไม่พบรายการ",
     "showArchived": "แสดงที่เก็บถาวร ({count})",
     "showActive": "แสดงที่ใช้งานอยู่"
+  },
+  "ru": {
+    "title": "Сотрудники",
+    "toTimesheet": "Табель",
+    "perDay": "{amount} в день",
+    "noRate": "Ставка не указана",
+    "emptyTitle": "Сотрудников пока нет",
+    "emptyText": "Добавьте каждого работника с дневной ставкой. Сотрудники не входят в Tonlog: табель за них ведете вы.",
+    "nothingFound": "Ничего не найдено.",
+    "showArchived": "Показать архив ({count})",
+    "showActive": "Показать активных"
   }
 }
 </i18n>

@@ -139,6 +139,18 @@ onMounted(() => {
     "repairs": "งานซ่อม",
     "addRepair": "เพิ่มงานซ่อม",
     "noRepairs": "ยังไม่มีงานซ่อม"
+  },
+  "ru": {
+    "title": "Затраты",
+    "expenses": "Расходы",
+    "perWorkDay": "На день работы",
+    "workDays": "Дни с работой: {count}",
+    "repairsPart": "Из них ремонты",
+    "fuelPart": "Из них топливо",
+    "showExpenses": "Показать эти расходы",
+    "repairs": "Ремонты",
+    "addRepair": "Добавить ремонт",
+    "noRepairs": "Ремонтов пока нет."
   }
 }
 </i18n>

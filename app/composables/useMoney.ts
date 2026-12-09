@@ -3,7 +3,7 @@ export function useMoney() {
   const { company } = useAccount()
 
   const minorUnit = computed(() => company.value?.currency_minor_unit ?? 2)
-  const tag = computed(() => locale.value === 'th' ? 'th-TH' : 'en-GB')
+  const tag = computed(() => numberTag(locale.value))
 
   // 370000 -> '฿3,700'; decimals appear only when the amount has them.
   function formatMoney(amountMinor: number): string {

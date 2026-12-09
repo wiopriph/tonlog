@@ -242,6 +242,24 @@ onMounted(async () => {
     "reviewNote": "ยังไม่นับ ต้องตรวจสอบ: {count}",
     "empty": "ไม่มีค่าใช้จ่ายในช่วงนี้",
     "nothingFound": "ไม่พบรายการตามตัวกรองนี้"
+  },
+  "ru": {
+    "title": "Расходы",
+    "repairs": "Ремонты",
+    "photographReceipt": "Сфотографировать чек",
+    "anyMachine": "Машина",
+    "sharedOnly": "Без машины (общие)",
+    "anyCategory": "Категория",
+    "anyRepair": "Ремонт",
+    "anyContact": "Контакт",
+    "unpaidOnly": "Не оплачено",
+    "clearFilters": "Сбросить фильтры",
+    "reviewAllDates": "Расходы на уточнение за все даты. В итогах они не считаются.",
+    "total": "Итого за период",
+    "fuelBought": "Куплено топлива: {liters}",
+    "reviewNote": "Не считается, на уточнении: {count}",
+    "empty": "За этот период расходов нет.",
+    "nothingFound": "С этими фильтрами ничего не найдено."
   }
 }
 </i18n>

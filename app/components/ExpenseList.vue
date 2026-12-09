@@ -80,6 +80,12 @@ function details(expense: Expense): string {
     "partlyPaid": "จ่ายบางส่วน",
     "paid": "จ่ายภายหลังแล้ว",
     "hasFiles": "มีรูปหรือไฟล์"
+  },
+  "ru": {
+    "unpaid": "Не оплачено",
+    "partlyPaid": "Оплачено частично",
+    "paid": "Оплачено позже",
+    "hasFiles": "Есть фото или файлы"
   }
 }
 </i18n>

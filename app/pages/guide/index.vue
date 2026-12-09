@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { findGuideArticle, guideArticles, guideLink, OVERVIEW_SLUG } from '~/guide'
+import { findGuideArticle, guideArticles, guideLink, guideText, OVERVIEW_SLUG } from '~/guide'
 import type { GuideArticle } from '~/guide/types'
 
 definePageMeta({ layout: 'guide' })
@@ -11,7 +11,7 @@ const overview = findGuideArticle(OVERVIEW_SLUG) as GuideArticle
 const cards = computed(() => guideArticles
   .filter(article => article.slug !== OVERVIEW_SLUG)
   .map((article) => {
-    const content = locale.value === 'th' ? article.th : article.en
+    const content = guideText(article, locale.value)
     return { to: guideLink(article.slug), icon: article.icon, title: content.title, summary: content.summary }
   }))
 </script>
@@ -42,6 +42,9 @@ const cards = computed(() => guideArticles
   },
   "th": {
     "allSections": "ทุกหัวข้อโดยละเอียด"
+  },
+  "ru": {
+    "allSections": "Все разделы подробно"
   }
 }
 </i18n>

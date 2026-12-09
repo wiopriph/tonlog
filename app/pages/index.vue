@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { findGuideArticle, guideLink } from '~/guide'
+import { findGuideArticle, guideLink, guideText } from '~/guide'
 import type { GuideArticle } from '~/guide/types'
 
 definePageMeta({ layout: false })
@@ -25,7 +25,7 @@ const insideCards = computed(() => INSIDE_SLUGS
   .map(slug => findGuideArticle(slug))
   .filter((article): article is GuideArticle => Boolean(article))
   .map((article) => {
-    const content = locale.value === 'th' ? article.th : article.en
+    const content = guideText(article, locale.value)
     return { to: guideLink(article.slug), icon: article.icon, title: content.title, summary: content.summary }
   }))
 
@@ -177,7 +177,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     "factsTitle": "Good to know",
     "facts": {
       "phone": "Made for the phone. Add Tonlog to the home screen and it opens like an app.",
-      "languages": "English and Thai. Each person chooses their own language.",
+      "languages": "English, Thai and Russian. Each person chooses their own language.",
       "team": "The owner invites a partner, and both see the same numbers.",
       "workers": "Workers do not need accounts: you keep their timesheet."
     },
@@ -227,13 +227,63 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     "factsTitle": "ควรรู้",
     "facts": {
       "phone": "ออกแบบมาสำหรับโทรศัพท์ เพิ่ม Tonlog ไว้ที่หน้าจอหลักแล้วเปิดได้เหมือนแอป",
-      "languages": "ภาษาอังกฤษและภาษาไทย แต่ละคนเลือกภาษาของตัวเอง",
+      "languages": "ภาษาอังกฤษ ภาษาไทย และภาษารัสเซีย แต่ละคนเลือกภาษาของตัวเอง",
       "team": "เจ้าของเชิญหุ้นส่วน แล้วทั้งสองคนเห็นตัวเลขเดียวกัน",
       "workers": "พนักงานไม่ต้องมีบัญชี: คุณเป็นคนลงเวลาให้"
     },
     "firstSteps": "ขั้นตอนแรก",
     "accountTitle": "การเข้าสู่ระบบและข้อมูลของคุณ",
     "accountText": "คุณเข้าสู่ระบบ Tonlog ด้วยอีเมลและรหัสผ่าน หรือด้วยบัญชี Google ถ้าเลือก Google Tonlog จะได้รับเฉพาะชื่อ อีเมล และรูปโปรไฟล์ของคุณ และใช้เพื่อสร้างบัญชีและให้คุณเข้าสู่ระบบเท่านั้น Tonlog ไม่เข้าถึง Gmail, Drive, รายชื่อติดต่อ หรือข้อมูลอื่นใดของ Google รายละเอียดอยู่ใน {privacy} และ {terms}",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  },
+  "ru": {
+    "seoTitle": "Tonlog - работа, расходы и деньги тяжелой техники в одном месте",
+    "seoDescription": "Tonlog для компаний, которые сдают в аренду экскаваторы, грузовики и тракторы. Копируйте день из чата команды и смотрите, сколько зарабатывает каждая машина, кто кому должен и сколько денег у компании.",
+    "skip": "Перейти к содержанию",
+    "guide": "Руководство",
+    "signIn": "Войти",
+    "eyebrow": "ДЛЯ КОМПАНИЙ, КОТОРЫЕ СДАЮТ В АРЕНДУ ТЯЖЕЛУЮ ТЕХНИКУ",
+    "heroFirst": "Техника работает.",
+    "heroSecond": "Вы видите",
+    "heroHighlight": "результат.",
+    "heroText": "Работа, расходы, деньги и зарплата компании в одном месте. Копируйте день из чата команды, и к концу недели цифры готовы.",
+    "try": "Попробовать Tonlog",
+    "howItWorks": "Как это устроено",
+    "caption": "Ранний доступ. Работает в браузере любого телефона.",
+    "stepsTitle": "Как это устроено",
+    "stepsLead": "Записи ведет один человек. Знать бухгалтерию не нужно: вы вносите факты, Tonlog считает.",
+    "steps": {
+      "setup": {
+        "title": "Настроить один раз",
+        "text": "Добавьте технику, сотрудников, клиентов и заказы. Около получаса в первый день."
+      },
+      "daily": {
+        "title": "Каждый день",
+        "text": "Копируйте из чата, что делала техника и что купили. Несколько минут с телефона."
+      },
+      "weekly": {
+        "title": "Раз в неделю",
+        "text": "Начислите клиентам в один шаг, подтвердите табель и выплатите зарплату."
+      },
+      "result": {
+        "title": "Смотреть результат",
+        "text": "Сколько заработала и во сколько обошлась каждая машина, кто кому должен и сколько денег у компании."
+      }
+    },
+    "readGuide": "Читать полное руководство",
+    "insideTitle": "Что внутри",
+    "insideLead": "У каждого раздела есть страница в руководстве с шагами и примерами.",
+    "factsTitle": "Полезно знать",
+    "facts": {
+      "phone": "Сделано для телефона. Добавьте Tonlog на главный экран, и он открывается как приложение.",
+      "languages": "Английский, тайский и русский. Каждый выбирает свой язык.",
+      "team": "Владелец приглашает партнера, и оба видят одни и те же цифры.",
+      "workers": "Работникам аккаунты не нужны: табель за них ведете вы."
+    },
+    "firstSteps": "Первые шаги",
+    "accountTitle": "Вход и ваши данные",
+    "accountText": "В Tonlog вы входите по email и паролю или через аккаунт Google. Если вы выбираете Google, Tonlog получает только ваше имя, email и фото профиля и использует их только для создания аккаунта и входа. Tonlog не обращается к вашим Gmail, Drive, контактам и любым другим данным Google. Подробности в {privacy} и {terms}.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service"
   }

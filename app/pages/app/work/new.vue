@@ -36,6 +36,9 @@ const backTo = initialOrderId ? `/app/orders/${initialOrderId}` : dayLink
   },
   "th": {
     "title": "บันทึกงานใหม่"
+  },
+  "ru": {
+    "title": "Новая запись о работе"
   }
 }
 </i18n>

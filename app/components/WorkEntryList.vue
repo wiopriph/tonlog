@@ -44,6 +44,9 @@ function details(entry: WorkEntry): string {
   },
   "th": {
     "needsReview": "ต้องตรวจสอบ"
+  },
+  "ru": {
+    "needsReview": "Уточнить"
   }
 }
 </i18n>

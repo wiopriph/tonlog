@@ -218,6 +218,25 @@ onMounted(loadMembers)
     "revokeTitle": "ยกเลิกสิทธิ์การเข้าถึง?",
     "revokeText": "{name} จะไม่เห็นและแก้ไขข้อมูลในบริษัทนี้ได้อีก",
     "revokedToast": "ยกเลิกสิทธิ์แล้ว"
+  },
+  "ru": {
+    "title": "Участники",
+    "inviteTitle": "Пригласить партнера",
+    "inviteText": "Он будет видеть и менять все в компании, кроме настроек и участников.",
+    "invite": "Пригласить",
+    "invitedToast": "Приглашение отправлено на {email}",
+    "addedToast": "У {email} теперь есть доступ",
+    "you": "вы",
+    "since": "с {date}",
+    "roleOwner": "Владелец",
+    "roleManager": "Менеджер",
+    "statusInvited": "Приглашен",
+    "statusRevoked": "Доступ отозван",
+    "resend": "Отправить еще раз",
+    "revoke": "Отозвать доступ",
+    "revokeTitle": "Отозвать доступ?",
+    "revokeText": "{name} больше не сможет ничего видеть и менять в этой компании.",
+    "revokedToast": "Доступ отозван"
   }
 }
 </i18n>

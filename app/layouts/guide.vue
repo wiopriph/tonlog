@@ -85,6 +85,12 @@ useHead({ htmlAttrs: { lang: locale } })
     "openApp": "เปิด Tonlog",
     "contents": "หัวข้อทั้งหมด",
     "home": "เกี่ยวกับ Tonlog"
+  },
+  "ru": {
+    "guide": "Руководство",
+    "openApp": "Открыть Tonlog",
+    "contents": "Все разделы",
+    "home": "О Tonlog"
   }
 }
 </i18n>

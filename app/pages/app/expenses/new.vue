@@ -46,6 +46,9 @@ function onSaved(expense: Expense) {
   },
   "th": {
     "title": "ค่าใช้จ่ายใหม่"
+  },
+  "ru": {
+    "title": "Новый расход"
   }
 }
 </i18n>

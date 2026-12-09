@@ -111,6 +111,19 @@ async function onSubmit() {
     "savePassword": "บันทึกรหัสผ่าน",
     "passwordHint": "อย่างน้อย 8 ตัวอักษร",
     "backToLogin": "กลับไปหน้าเข้าสู่ระบบ"
+  },
+  "ru": {
+    "resetTitle": "Сброс пароля",
+    "resetText": "Введите email, и мы отправим ссылку для выбора нового пароля.",
+    "sendLink": "Отправить ссылку",
+    "sentTitle": "Проверьте почту",
+    "sentText": "Если для {email} есть аккаунт, ссылка для сброса уже в пути.",
+    "newPasswordTitle": "Придумайте пароль",
+    "newPasswordText": "С ним вы будете входить в следующий раз.",
+    "newPassword": "Новый пароль",
+    "savePassword": "Сохранить пароль",
+    "passwordHint": "Не меньше 8 символов",
+    "backToLogin": "Назад ко входу"
   }
 }
 </i18n>

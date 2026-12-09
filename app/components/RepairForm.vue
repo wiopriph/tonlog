@@ -145,6 +145,17 @@ onMounted(async () => {
     "completedOnHelp": "เว้นว่างไว้ขณะที่ยังซ่อมอยู่",
     "description": "รายละเอียด",
     "descriptionHelp": "อะไรเสียและซ่อมอะไรไป"
+  },
+  "ru": {
+    "machine": "Машина",
+    "chooseMachine": "Выберите машину",
+    "title": "Что ремонтируется",
+    "titleHelp": "Например: замена гидравлического шланга.",
+    "startedOn": "Начат",
+    "completedOn": "Закончен",
+    "completedOnHelp": "Пусто, пока ремонт идет.",
+    "description": "Описание",
+    "descriptionHelp": "Что сломалось и что сделали."
   }
 }
 </i18n>

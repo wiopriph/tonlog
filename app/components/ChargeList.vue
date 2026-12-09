@@ -60,6 +60,9 @@ function details(charge: Charge): string {
   },
   "th": {
     "byHand": "แก้ไขเอง: {reason}"
+  },
+  "ru": {
+    "byHand": "Изменено вручную: {reason}"
   }
 }
 </i18n>

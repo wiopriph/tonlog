@@ -42,6 +42,7 @@ export default defineNuxtConfig({
     locales: [
       { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
       { code: 'th', language: 'th-TH', name: 'ไทย', file: 'th.json' },
+      { code: 'ru', language: 'ru-RU', name: 'Русский', file: 'ru.json' },
     ],
     detectBrowserLanguage: { useCookie: true, cookieKey: 'tonlog_locale', fallbackLocale: 'en' },
   },

@@ -39,6 +39,9 @@ async function signIn() {
   },
   "th": {
     "label": "ดำเนินการต่อด้วย Google"
+  },
+  "ru": {
+    "label": "Продолжить с Google"
   }
 }
 </i18n>
