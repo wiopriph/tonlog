@@ -14,6 +14,7 @@ export function useAppMenu() {
     { to: '/app/debts', label: t('menu.debts'), icon: 'i-lucide-scale' },
     ...(isOwner.value ? [{ to: '/app/members', label: t('menu.members'), icon: 'i-lucide-users' }] : []),
     { to: '/app/settings', label: t('menu.settings'), icon: 'i-lucide-settings' },
+    { to: '/guide', label: t('menu.guide'), icon: 'i-lucide-book-open' },
   ])
 
   return { moreLinks }

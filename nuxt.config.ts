@@ -12,7 +12,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       title: 'Tonlog — Equipment work and finances, in one place',
       meta: [
-        { name: 'description', content: 'Track jobs, repairs, fuel, and finances in one place. Tonlog helps heavy equipment owners understand what each machine earns. Join the early access list.' },
+        { name: 'description', content: 'Track jobs, repairs, fuel, and finances in one place. Tonlog helps heavy equipment owners understand what each machine earns.' },
         { name: 'theme-color', content: '#f6f5f0' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-title', content: 'Tonlog' },

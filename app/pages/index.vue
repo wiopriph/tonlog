@@ -1,67 +1,241 @@
 <script setup lang="ts">
+import { findGuideArticle, guideLink } from '~/guide'
+import type { GuideArticle } from '~/guide/types'
+
 definePageMeta({ layout: false })
+
+const STEP_KEYS = ['setup', 'daily', 'weekly', 'result'] as const
+const FACT_ICONS = {
+  phone: 'i-lucide-smartphone',
+  languages: 'i-lucide-languages',
+  team: 'i-lucide-users',
+  workers: 'i-lucide-hard-hat',
+} as const
+const INSIDE_SLUGS = ['work', 'expenses', 'orders', 'charges', 'money', 'debts', 'payroll', 'home']
+
+const { t, locale } = useI18n({ useScope: 'local' })
+
+const steps = computed(() => STEP_KEYS.map((key, index) => ({
+  number: index + 1,
+  title: t(`steps.${key}.title`),
+  text: t(`steps.${key}.text`),
+})))
+
+const insideCards = computed(() => INSIDE_SLUGS
+  .map(slug => findGuideArticle(slug))
+  .filter((article): article is GuideArticle => Boolean(article))
+  .map((article) => {
+    const content = locale.value === 'th' ? article.th : article.en
+    return { to: guideLink(article.slug), icon: article.icon, title: content.title, summary: content.summary }
+  }))
+
+const facts = computed(() => Object.entries(FACT_ICONS).map(([key, icon]) => ({ icon, text: t(`facts.${key}`) })))
+
+useHead({ htmlAttrs: { lang: locale } })
+useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') })
 </script>
 
 <template>
   <div class="site-shell">
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{{ t('skip') }}</a>
     <header class="site-header container">
-      <a href="#" class="brand" aria-label="Tonlog home">
+      <a href="#" class="brand" aria-label="Tonlog">
         <span class="brand-symbol" aria-hidden="true"><span /><span /><span /></span>
         tonlog<span class="brand-period">.</span>
       </a>
       <div class="header-actions">
-        <span class="launch-status"><span class="status-dot" /> Early access</span>
-        <NuxtLink to="/auth/login" class="signin-link">Sign in</NuxtLink>
+        <LocaleSwitch />
+        <NuxtLink to="/guide" class="signin-link hidden sm:inline">{{ t('guide') }}</NuxtLink>
+        <NuxtLink to="/auth/login" class="signin-link">{{ t('signIn') }}</NuxtLink>
       </div>
     </header>
 
     <main id="main" class="main-content">
       <section class="hero container" aria-labelledby="hero-title">
-        <div class="eyebrow">BUILT FOR HEAVY EQUIPMENT OWNERS</div>
-        <h1 id="hero-title">Your equipment works.<br>See the <span class="highlight">results.</span></h1>
-        <p class="hero-description">Jobs, repairs, fuel, and finances — all in one place.<br class="desktop-break"> Know what each machine earns, without digging<br class="desktop-break"> through chats and spreadsheets.</p>
-        <WaitlistForm id="hero" />
-        <p class="hero-caption"><span class="tiny-lines" aria-hidden="true">///</span> Less paperwork. More control.</p>
+        <div class="eyebrow">{{ t('eyebrow') }}</div>
+        <h1 id="hero-title">{{ t('heroFirst') }}<br>{{ t('heroSecond') }} <span class="highlight">{{ t('heroHighlight') }}</span></h1>
+        <p class="hero-description">{{ t('heroText') }}</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <NuxtLink to="/auth/signup" class="cta cta-primary">
+            {{ t('try') }} <UIcon name="i-lucide-arrow-up-right" class="size-4" />
+          </NuxtLink>
+          <NuxtLink to="/guide" class="cta cta-secondary">{{ t('howItWorks') }}</NuxtLink>
+        </div>
+        <p class="hero-caption"><span class="status-dot" aria-hidden="true" /> {{ t('caption') }}</p>
       </section>
 
-      <section class="about" aria-labelledby="about-title">
+      <section class="about" aria-labelledby="steps-title">
         <div class="about-inner container">
-          <h2 id="about-title">What Tonlog does</h2>
-          <p class="about-lead">Tonlog is a web app for companies that own or rent out heavy equipment: excavators, tractors, trucks and cranes. One person copies the day's facts from the team chat into Tonlog, and at the end of the week the numbers are ready without manual counting.</p>
-          <div class="feature-grid">
-            <div class="feature">
-              <h3>Machine work</h3>
-              <p>Record the hours and trips of every machine by day and see the whole week in one table.</p>
-            </div>
-            <div class="feature">
-              <h3>Expenses and repairs</h3>
-              <p>Keep fuel, parts and repair costs next to the machine they belong to.</p>
-            </div>
-            <div class="feature">
-              <h3>Money and debts</h3>
-              <p>Track payments in and out, and see who owes whom.</p>
-            </div>
-            <div class="feature">
-              <h3>Team and payroll</h3>
-              <p>Keep a weekly timesheet and know how much to pay each worker.</p>
-            </div>
+          <h2 id="steps-title">{{ t('stepsTitle') }}</h2>
+          <p class="about-lead">{{ t('stepsLead') }}</p>
+          <ol class="grid gap-4 sm:grid-cols-2">
+            <li v-for="step in steps" :key="step.number" class="rounded-lg border border-[var(--line)] bg-white p-5">
+              <span class="flex size-8 items-center justify-center rounded-full bg-[var(--yellow)] text-sm font-bold">{{ step.number }}</span>
+              <h3 class="mt-3 text-base font-bold">{{ step.title }}</h3>
+              <p class="mt-1.5 text-sm leading-relaxed text-[#6a6f64]">{{ step.text }}</p>
+            </li>
+          </ol>
+          <NuxtLink to="/guide" class="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--ink)] underline">
+            {{ t('readGuide') }} <UIcon name="i-lucide-arrow-right" class="size-4" />
+          </NuxtLink>
+        </div>
+      </section>
+
+      <section class="about" aria-labelledby="inside-title">
+        <div class="about-inner container">
+          <h2 id="inside-title">{{ t('insideTitle') }}</h2>
+          <p class="about-lead">{{ t('insideLead') }}</p>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            <li v-for="card in insideCards" :key="card.to">
+              <NuxtLink :to="card.to" class="flex h-full gap-3 rounded-lg border border-[var(--line)] bg-white p-4 hover:border-[var(--ink)]">
+                <UIcon :name="card.icon" class="mt-0.5 size-5 shrink-0 text-[#9b7620]" />
+                <span>
+                  <span class="block font-bold text-[var(--ink)]">{{ card.title }}</span>
+                  <span class="mt-1 block text-sm leading-relaxed text-[#6a6f64]">{{ card.summary }}</span>
+                </span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="about" aria-labelledby="facts-title">
+        <div class="about-inner container">
+          <h2 id="facts-title">{{ t('factsTitle') }}</h2>
+          <ul class="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-2">
+            <li v-for="fact in facts" :key="fact.icon" class="flex gap-3 text-[15px] leading-relaxed text-[#55594f]">
+              <UIcon :name="fact.icon" class="mt-1 size-5 shrink-0 text-[#9b7620]" />
+              {{ fact.text }}
+            </li>
+          </ul>
+          <div class="mt-9 flex flex-wrap gap-3">
+            <NuxtLink to="/auth/signup" class="cta cta-primary">
+              {{ t('try') }} <UIcon name="i-lucide-arrow-up-right" class="size-4" />
+            </NuxtLink>
+            <NuxtLink to="/guide/getting-started" class="cta cta-secondary">{{ t('firstSteps') }}</NuxtLink>
           </div>
-          <p class="about-status">Tonlog is in early access. Company accounts, team access and machine work are available now; the other sections are being released step by step.</p>
           <div class="account-note">
-            <h3>Signing in and your data</h3>
-            <p>You sign in to Tonlog with an email and password or with your Google account. If you choose Google, Tonlog receives only your name, email address and profile picture, and uses them solely to create your account and sign you in. Tonlog does not access your Gmail, Drive, contacts or any other Google data. Details are in the <NuxtLink to="/privacy">Privacy Policy</NuxtLink> and the <NuxtLink to="/terms">Terms of Service</NuxtLink>.</p>
+            <h3>{{ t('accountTitle') }}</h3>
+            <i18n-t keypath="accountText" tag="p" scope="parent">
+              <template #privacy>
+                <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink>
+              </template>
+              <template #terms>
+                <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink>
+              </template>
+            </i18n-t>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer container">
-      <span>© {{ new Date().getFullYear() }} Tonlog · <NuxtLink to="/privacy">Privacy Policy</NuxtLink> · <NuxtLink to="/terms">Terms of Service</NuxtLink></span>
-      <details class="privacy-details">
-        <summary>How we use your email</summary>
-        <p>By submitting this form, you agree to let us store your email and signup date to send you a Tonlog early access invitation and launch news. Your email is saved on our server and used only for Tonlog early access.</p>
-      </details>
+      <span>© {{ new Date().getFullYear() }} Tonlog · <NuxtLink to="/guide">{{ t('guide') }}</NuxtLink> · <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink> · <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink></span>
     </footer>
   </div>
 </template>
+
+<i18n lang="json">
+{
+  "en": {
+    "seoTitle": "Tonlog - work, expenses and money of heavy machines in one place",
+    "seoDescription": "Tonlog is for companies that rent out excavators, trucks and tractors. Copy the day from the team chat and see what each machine earns, who owes whom and how much money the company has.",
+    "skip": "Skip to content",
+    "guide": "Guide",
+    "signIn": "Sign in",
+    "eyebrow": "FOR COMPANIES THAT RENT OUT HEAVY MACHINES",
+    "heroFirst": "Your machines work.",
+    "heroSecond": "See the",
+    "heroHighlight": "result.",
+    "heroText": "Work, expenses, money and salary of the company in one place. Copy the day from the team chat, and at the end of the week the numbers are ready.",
+    "try": "Try Tonlog",
+    "howItWorks": "How it works",
+    "caption": "Early access. Works in the browser of any phone.",
+    "stepsTitle": "How it works",
+    "stepsLead": "One person keeps the records. No accounting knowledge is needed: you enter facts, Tonlog counts.",
+    "steps": {
+      "setup": {
+        "title": "Set up once",
+        "text": "Add your machines, workers, clients and orders. About half an hour on the first day."
+      },
+      "daily": {
+        "title": "Every day",
+        "text": "Copy from the chat what the machines did and what was bought. A few minutes from the phone."
+      },
+      "weekly": {
+        "title": "Once a week",
+        "text": "Charge the clients in one step, confirm the timesheet and pay the salary."
+      },
+      "result": {
+        "title": "See the result",
+        "text": "What each machine earned and cost, who owes whom, and how much money the company has."
+      }
+    },
+    "readGuide": "Read the full guide",
+    "insideTitle": "What is inside",
+    "insideLead": "Every section has a page in the guide with the steps and examples.",
+    "factsTitle": "Good to know",
+    "facts": {
+      "phone": "Made for the phone. Add Tonlog to the home screen and it opens like an app.",
+      "languages": "English and Thai. Each person chooses their own language.",
+      "team": "The owner invites a partner, and both see the same numbers.",
+      "workers": "Workers do not need accounts: you keep their timesheet."
+    },
+    "firstSteps": "First steps",
+    "accountTitle": "Signing in and your data",
+    "accountText": "You sign in to Tonlog with an email and password or with your Google account. If you choose Google, Tonlog receives only your name, email address and profile picture, and uses them solely to create your account and sign you in. Tonlog does not access your Gmail, Drive, contacts or any other Google data. Details are in the {privacy} and the {terms}.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  },
+  "th": {
+    "seoTitle": "Tonlog - งาน ค่าใช้จ่าย และเงินของเครื่องจักรหนักในที่เดียว",
+    "seoDescription": "Tonlog สำหรับบริษัทที่ให้เช่ารถขุด รถบรรทุก และรถแทรกเตอร์ คัดลอกข้อมูลของวันจากแชตของทีม แล้วดูว่าเครื่องจักรแต่ละคันทำรายได้เท่าไร ใครค้างใคร และบริษัทมีเงินเท่าไร",
+    "skip": "ข้ามไปที่เนื้อหา",
+    "guide": "คู่มือ",
+    "signIn": "เข้าสู่ระบบ",
+    "eyebrow": "สำหรับบริษัทที่ให้เช่าเครื่องจักรหนัก",
+    "heroFirst": "เครื่องจักรทำงาน",
+    "heroSecond": "คุณเห็น",
+    "heroHighlight": "ผลลัพธ์",
+    "heroText": "งาน ค่าใช้จ่าย เงิน และค่าแรงของบริษัทในที่เดียว คัดลอกข้อมูลของวันจากแชตของทีม พอสิ้นสัปดาห์ตัวเลขก็พร้อม",
+    "try": "ลองใช้ Tonlog",
+    "howItWorks": "ทำงานอย่างไร",
+    "caption": "ช่วงทดลองใช้ ใช้ได้ในเบราว์เซอร์ของโทรศัพท์ทุกเครื่อง",
+    "stepsTitle": "ทำงานอย่างไร",
+    "stepsLead": "คนเดียวเป็นคนบันทึก ไม่ต้องมีความรู้บัญชี: คุณใส่ข้อมูล Tonlog คำนวณให้",
+    "steps": {
+      "setup": {
+        "title": "ตั้งค่าครั้งเดียว",
+        "text": "เพิ่มเครื่องจักร พนักงาน ลูกค้า และออเดอร์ ประมาณครึ่งชั่วโมงในวันแรก"
+      },
+      "daily": {
+        "title": "ทุกวัน",
+        "text": "คัดลอกจากแชตว่าเครื่องจักรทำอะไรและซื้ออะไร ไม่กี่นาทีจากโทรศัพท์"
+      },
+      "weekly": {
+        "title": "สัปดาห์ละครั้ง",
+        "text": "เรียกเก็บจากลูกค้าในขั้นตอนเดียว ยืนยันตารางลงเวลา แล้วจ่ายค่าแรง"
+      },
+      "result": {
+        "title": "ดูผลลัพธ์",
+        "text": "เครื่องจักรแต่ละคันทำรายได้และมีค่าใช้จ่ายเท่าไร ใครค้างใคร และบริษัทมีเงินเท่าไร"
+      }
+    },
+    "readGuide": "อ่านคู่มือฉบับเต็ม",
+    "insideTitle": "ข้างในมีอะไร",
+    "insideLead": "ทุกส่วนมีหน้าในคู่มือ พร้อมขั้นตอนและตัวอย่าง",
+    "factsTitle": "ควรรู้",
+    "facts": {
+      "phone": "ออกแบบมาสำหรับโทรศัพท์ เพิ่ม Tonlog ไว้ที่หน้าจอหลักแล้วเปิดได้เหมือนแอป",
+      "languages": "ภาษาอังกฤษและภาษาไทย แต่ละคนเลือกภาษาของตัวเอง",
+      "team": "เจ้าของเชิญหุ้นส่วน แล้วทั้งสองคนเห็นตัวเลขเดียวกัน",
+      "workers": "พนักงานไม่ต้องมีบัญชี: คุณเป็นคนลงเวลาให้"
+    },
+    "firstSteps": "ขั้นตอนแรก",
+    "accountTitle": "การเข้าสู่ระบบและข้อมูลของคุณ",
+    "accountText": "คุณเข้าสู่ระบบ Tonlog ด้วยอีเมลและรหัสผ่าน หรือด้วยบัญชี Google ถ้าเลือก Google Tonlog จะได้รับเฉพาะชื่อ อีเมล และรูปโปรไฟล์ของคุณ และใช้เพื่อสร้างบัญชีและให้คุณเข้าสู่ระบบเท่านั้น Tonlog ไม่เข้าถึง Gmail, Drive, รายชื่อติดต่อ หรือข้อมูลอื่นใดของ Google รายละเอียดอยู่ใน {privacy} และ {terms}",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  }
+}
+</i18n>

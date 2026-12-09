@@ -133,7 +133,8 @@
     "contacts": "Contacts",
     "debts": "Debts",
     "members": "Members",
-    "settings": "Settings"
+    "settings": "Settings",
+    "guide": "Guide"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
