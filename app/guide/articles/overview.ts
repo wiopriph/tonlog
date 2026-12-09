@@ -7,12 +7,12 @@ export const overview: GuideArticle = {
   icon: 'i-lucide-map',
   en: {
     title: 'How Tonlog works',
-    summary: 'Tonlog replaces the notebook and the spreadsheet of a company that rents out heavy machines. One person copies the day\'s facts from the team chat, and at the end of the week the numbers are ready.',
+    summary: 'Tonlog replaces the notebook and the spreadsheet of a company that rents out heavy machines. One person enters the day\'s facts, and at the end of the week the numbers are ready.',
     sections: [
       {
         heading: 'The idea in one minute',
         blocks: [
-          text('Every day the team writes in the chat what the machines did and what was bought. Tonlog keeps these facts in order: work, purchases, money and the timesheet.'),
+          text('Every day machines work, things are bought and money moves. Tonlog keeps these facts in order: work, purchases, money and the timesheet.'),
           text('From them it counts what each client owes, what each machine earned and cost, what the company owes to shops and workers, and how much money the company has.'),
           note('Tonlog does not guess. It shows only what was entered, so the numbers are as good as the records.'),
         ],
@@ -22,7 +22,7 @@ export const overview: GuideArticle = {
         blocks: [
           steps([
             'Create the company: name, currency and time zone.',
-            'Add the machines under the names your team uses in the chat.',
+            'Add the machines under the names your team uses.',
             'Add the employees with their daily rates.',
             'Add the clients and their orders: who pays, where and at what price.',
             'In "Settings" enter the day you start keeping the books and the money the company had that morning.',
@@ -33,7 +33,7 @@ export const overview: GuideArticle = {
       {
         heading: 'Step 2. Every day',
         blocks: [
-          text('Copy from the chat what happened during the day. It takes a few minutes.'),
+          text('Enter what happened during the day. It takes a few minutes.'),
           list([
             'Work: which machine worked, how many hours or trips, for which order.',
             'Expenses: what was bought, for how much and for which machine. Fuel with liters.',
@@ -81,12 +81,12 @@ export const overview: GuideArticle = {
   },
   th: {
     title: 'Tonlog ทำงานอย่างไร',
-    summary: 'Tonlog ใช้แทนสมุดจดและตาราง Excel ของบริษัทที่ให้เช่าเครื่องจักรหนัก คนหนึ่งคนคัดลอกข้อมูลของแต่ละวันจากแชตของทีม พอสิ้นสัปดาห์ตัวเลขก็พร้อม',
+    summary: 'Tonlog ใช้แทนสมุดจดและตาราง Excel ของบริษัทที่ให้เช่าเครื่องจักรหนัก คนหนึ่งคนบันทึกข้อมูลของแต่ละวัน พอสิ้นสัปดาห์ตัวเลขก็พร้อม',
     sections: [
       {
         heading: 'แนวคิดในหนึ่งนาที',
         blocks: [
-          text('ทุกวันทีมงานเขียนในแชตว่าเครื่องจักรทำอะไรและซื้ออะไร Tonlog เก็บข้อมูลเหล่านี้ให้เป็นระเบียบ: งาน การซื้อ เงิน และตารางลงเวลา'),
+          text('ทุกวันเครื่องจักรทำงาน มีการซื้อของ และมีเงินเข้าออก Tonlog เก็บข้อมูลเหล่านี้ให้เป็นระเบียบ: งาน การซื้อ เงิน และตารางลงเวลา'),
           text('จากข้อมูลนี้ระบบคำนวณว่าลูกค้าแต่ละรายค้างเท่าไร เครื่องจักรแต่ละคันทำรายได้และมีค่าใช้จ่ายเท่าไร บริษัทค้างร้านค้าและพนักงานเท่าไร และบริษัทมีเงินเท่าไร'),
           note('Tonlog ไม่เดา ระบบแสดงเฉพาะสิ่งที่บันทึกไว้ ตัวเลขจึงถูกต้องเท่ากับข้อมูลที่บันทึก'),
         ],
@@ -96,7 +96,7 @@ export const overview: GuideArticle = {
         blocks: [
           steps([
             'สร้างบริษัท: ชื่อ สกุลเงิน และเขตเวลา',
-            'เพิ่มเครื่องจักรด้วยชื่อที่ทีมใช้เรียกในแชต',
+            'เพิ่มเครื่องจักรด้วยชื่อที่ทีมใช้เรียก',
             'เพิ่มพนักงานพร้อมค่าแรงรายวัน',
             'เพิ่มลูกค้าและออเดอร์: ใครจ่าย ทำงานที่ไหน ราคาเท่าไร',
             'ใน "การตั้งค่า" ใส่วันที่เริ่มบันทึกบัญชีและเงินที่บริษัทมีในเช้าวันนั้น',
@@ -107,7 +107,7 @@ export const overview: GuideArticle = {
       {
         heading: 'ขั้นที่ 2 ทุกวัน',
         blocks: [
-          text('คัดลอกจากแชตว่าวันนี้เกิดอะไรขึ้น ใช้เวลาไม่กี่นาที'),
+          text('บันทึกว่าวันนี้เกิดอะไรขึ้น ใช้เวลาไม่กี่นาที'),
           list([
             'งาน: เครื่องจักรคันไหนทำงาน กี่ชั่วโมงหรือกี่เที่ยว ของออเดอร์ไหน',
             'ค่าใช้จ่าย: ซื้ออะไร เท่าไร ให้เครื่องจักรคันไหน น้ำมันใส่จำนวนลิตรด้วย',
@@ -155,12 +155,12 @@ export const overview: GuideArticle = {
   },
   ru: {
     title: 'Как устроен Tonlog',
-    summary: 'Tonlog заменяет тетрадь и таблицу компании, которая сдает в аренду тяжелую технику. Один человек переносит факты дня из чата команды, и к концу недели цифры готовы.',
+    summary: 'Tonlog заменяет тетрадь и таблицу компании, которая сдает в аренду тяжелую технику. Один человек вносит факты дня, и к концу недели цифры готовы.',
     sections: [
       {
         heading: 'Идея за одну минуту',
         blocks: [
-          text('Каждый день команда пишет в чат, что делала техника и что купили. Tonlog держит эти факты в порядке: работа, покупки, деньги и табель.'),
+          text('Каждый день техника работает, что-то покупается, деньги приходят и уходят. Tonlog держит эти факты в порядке: работа, покупки, деньги и табель.'),
           text('По ним он считает, сколько должен каждый клиент, сколько заработала и во сколько обошлась каждая машина, сколько компания должна магазинам и работникам и сколько у компании денег.'),
           note('Tonlog ничего не додумывает. Он показывает только то, что внесено, поэтому цифры точны настолько, насколько точны записи.'),
         ],
@@ -170,7 +170,7 @@ export const overview: GuideArticle = {
         blocks: [
           steps([
             'Создайте компанию: название, валюта и часовой пояс.',
-            'Добавьте технику под теми названиями, которыми ее зовет команда в чате.',
+            'Добавьте технику под теми названиями, которыми ее зовет команда.',
             'Добавьте сотрудников с дневными ставками.',
             'Добавьте клиентов и их заказы: кто платит, где и по какой цене.',
             'В "Настройки" укажите день, с которого начинаете учет, и деньги, которые были у компании в то утро.',
@@ -181,7 +181,7 @@ export const overview: GuideArticle = {
       {
         heading: 'Шаг 2. Каждый день',
         blocks: [
-          text('Перенесите из чата то, что произошло за день. Это занимает несколько минут.'),
+          text('Внесите то, что произошло за день. Это занимает несколько минут.'),
           list([
             'Работа: какая машина работала, сколько часов или рейсов, по какому заказу.',
             'Расходы: что купили, за сколько и для какой машины. Топливо с литрами.',

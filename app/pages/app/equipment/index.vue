@@ -78,7 +78,7 @@ onMounted(async () => {
   "en": {
     "title": "Machines",
     "emptyTitle": "No machines yet",
-    "emptyText": "Add each machine with the nickname your team uses in the chat. Then you can enter its work.",
+    "emptyText": "Add each machine with the nickname your team uses. Then you can enter its work.",
     "searchPlaceholder": "Name or other name",
     "nothingFound": "Nothing found.",
     "external": "Hired",
@@ -88,7 +88,7 @@ onMounted(async () => {
   "th": {
     "title": "เครื่องจักร",
     "emptyTitle": "ยังไม่มีเครื่องจักร",
-    "emptyText": "เพิ่มเครื่องจักรแต่ละคันด้วยชื่อเล่นที่ทีมใช้ในแชต แล้วจึงบันทึกงานได้",
+    "emptyText": "เพิ่มเครื่องจักรแต่ละคันด้วยชื่อเล่นที่ทีมใช้ แล้วจึงบันทึกงานได้",
     "searchPlaceholder": "ชื่อหรือชื่อเรียกอื่น",
     "nothingFound": "ไม่พบรายการ",
     "external": "เช่ามา",
@@ -98,7 +98,7 @@ onMounted(async () => {
   "ru": {
     "title": "Техника",
     "emptyTitle": "Техники пока нет",
-    "emptyText": "Добавьте каждую машину под названием, которым ее зовет команда в чате. После этого можно вносить ее работу.",
+    "emptyText": "Добавьте каждую машину под названием, которым ее зовет команда. После этого можно вносить ее работу.",
     "searchPlaceholder": "Название или другое название",
     "nothingFound": "Ничего не найдено.",
     "external": "Арендованная",

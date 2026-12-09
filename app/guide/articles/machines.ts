@@ -15,9 +15,9 @@ export const machines: GuideArticle = {
         blocks: [
           text('Open "More", then "Machines", and add a machine. Only the name is required.'),
           list([
-            '"Name": the name your team uses in the chat, for example "PC 70".',
+            '"Name": the name your team uses, for example "PC 70".',
             '"Type": excavator, tractor, truck, crane or other.',
-            '"Other names": every way this machine is written in the chat, in Thai and in Latin letters. Search finds the machine by any of them.',
+            '"Other names": every other way this machine is called or written. Search finds the machine by any of them.',
             '"Hired from someone else": turn it on for a machine that is not your own.',
             'Brand, model, plate number and notes are optional.',
           ]),
@@ -49,9 +49,9 @@ export const machines: GuideArticle = {
         blocks: [
           text('เปิด "เพิ่มเติม" แล้วเปิด "เครื่องจักร" และเพิ่มเครื่องจักร ต้องกรอกแค่ชื่อ'),
           list([
-            '"ชื่อ": ชื่อที่ทีมใช้เรียกในแชต เช่น "PC 70"',
+            '"ชื่อ": ชื่อที่ทีมใช้เรียก เช่น "PC 70"',
             '"ประเภท": รถขุด รถแทรกเตอร์ รถบรรทุก รถเครน หรืออื่น ๆ',
-            '"ชื่อเรียกอื่น": ทุกแบบที่เครื่องจักรคันนี้ถูกเขียนในแชต ทั้งภาษาไทยและตัวอักษรอังกฤษ การค้นหาจะเจอเครื่องจักรจากชื่อใดก็ได้',
+            '"ชื่อเรียกอื่น": ทุกแบบอื่นที่เครื่องจักรคันนี้ถูกเรียกหรือเขียน การค้นหาจะเจอเครื่องจักรจากชื่อใดก็ได้',
             '"เช่าจากผู้อื่น": เปิดสำหรับเครื่องจักรที่ไม่ใช่ของบริษัท',
             'ยี่ห้อ รุ่น ทะเบียน และหมายเหตุ ไม่จำเป็นต้องกรอก',
           ]),
@@ -83,9 +83,9 @@ export const machines: GuideArticle = {
         blocks: [
           text('Откройте "Еще", потом "Техника", и добавьте машину. Обязательно только название.'),
           list([
-            '"Название": как машину зовет команда в чате, например "PC 70".',
+            '"Название": как машину зовет команда, например "PC 70".',
             '"Тип": экскаватор, трактор, грузовик, кран или другое.',
-            '"Другие названия": все варианты, как эту машину пишут в чате, на тайском и латиницей. Поиск находит машину по любому из них.',
+            '"Другие названия": все остальные варианты, как эту машину называют и пишут. Поиск находит машину по любому из них.',
             '"Арендована у других": включите для машины, которая не ваша собственная.',
             'Марка, модель, госномер и заметки необязательны.',
           ]),

@@ -24,7 +24,7 @@ export const gettingStarted: GuideArticle = {
         heading: 'Add what you work with',
         blocks: [
           steps([
-            'Open "More", then "Machines", and add every machine under the name your team uses in the chat.',
+            'Open "More", then "Machines", and add every machine under the name your team uses.',
             'Open "Employees" and add every worker with a daily rate.',
             'Open "Orders" and add the jobs that are going on now. The client is added right in the order form.',
           ]),
@@ -80,7 +80,7 @@ export const gettingStarted: GuideArticle = {
         heading: 'เพิ่มสิ่งที่คุณใช้ทำงาน',
         blocks: [
           steps([
-            'เปิด "เพิ่มเติม" แล้วเปิด "เครื่องจักร" เพิ่มเครื่องจักรทุกคันด้วยชื่อที่ทีมใช้เรียกในแชต',
+            'เปิด "เพิ่มเติม" แล้วเปิด "เครื่องจักร" เพิ่มเครื่องจักรทุกคันด้วยชื่อที่ทีมใช้เรียก',
             'เปิด "พนักงาน" เพิ่มพนักงานทุกคนพร้อมค่าแรงรายวัน',
             'เปิด "ออเดอร์" เพิ่มงานที่กำลังทำอยู่ตอนนี้ ลูกค้าเพิ่มได้ในฟอร์มออเดอร์เลย',
           ]),
@@ -136,7 +136,7 @@ export const gettingStarted: GuideArticle = {
         heading: 'Добавьте то, с чем работаете',
         blocks: [
           steps([
-            'Откройте "Еще", потом "Техника", и добавьте каждую машину под названием, которым ее зовет команда в чате.',
+            'Откройте "Еще", потом "Техника", и добавьте каждую машину под названием, которым ее зовет команда.',
             'Откройте "Сотрудники" и добавьте каждого работника с дневной ставкой.',
             'Откройте "Заказы" и добавьте работы, которые идут сейчас. Клиент добавляется прямо в форме заказа.',
           ]),

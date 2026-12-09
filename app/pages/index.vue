@@ -139,7 +139,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
 {
   "en": {
     "seoTitle": "Tonlog - work, expenses and money of heavy machines in one place",
-    "seoDescription": "Tonlog is for companies that rent out excavators, trucks and tractors. Copy the day from the team chat and see what each machine earns, who owes whom and how much money the company has.",
+    "seoDescription": "Tonlog is for companies that rent out excavators, trucks and tractors. Write down the work and the purchases of the day and see what each machine earns, who owes whom and how much money the company has.",
     "skip": "Skip to content",
     "guide": "Guide",
     "signIn": "Sign in",
@@ -147,7 +147,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     "heroFirst": "Your machines work.",
     "heroSecond": "See the",
     "heroHighlight": "result.",
-    "heroText": "Work, expenses, money and salary of the company in one place. Copy the day from the team chat, and at the end of the week the numbers are ready.",
+    "heroText": "Work, expenses, money and salary of the company in one place. Enter the day in a few minutes, and at the end of the week the numbers are ready.",
     "try": "Try Tonlog",
     "howItWorks": "How it works",
     "caption": "Early access. Works in the browser of any phone.",
@@ -160,7 +160,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
       },
       "daily": {
         "title": "Every day",
-        "text": "Copy from the chat what the machines did and what was bought. A few minutes from the phone."
+        "text": "Write down what the machines did and what was bought. A few minutes from the phone."
       },
       "weekly": {
         "title": "Once a week",
@@ -189,7 +189,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
   },
   "th": {
     "seoTitle": "Tonlog - งาน ค่าใช้จ่าย และเงินของเครื่องจักรหนักในที่เดียว",
-    "seoDescription": "Tonlog สำหรับบริษัทที่ให้เช่ารถขุด รถบรรทุก และรถแทรกเตอร์ คัดลอกข้อมูลของวันจากแชตของทีม แล้วดูว่าเครื่องจักรแต่ละคันทำรายได้เท่าไร ใครค้างใคร และบริษัทมีเงินเท่าไร",
+    "seoDescription": "Tonlog สำหรับบริษัทที่ให้เช่ารถขุด รถบรรทุก และรถแทรกเตอร์ บันทึกงานและการซื้อของแต่ละวัน แล้วดูว่าเครื่องจักรแต่ละคันทำรายได้เท่าไร ใครค้างใคร และบริษัทมีเงินเท่าไร",
     "skip": "ข้ามไปที่เนื้อหา",
     "guide": "คู่มือ",
     "signIn": "เข้าสู่ระบบ",
@@ -197,7 +197,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     "heroFirst": "เครื่องจักรทำงาน",
     "heroSecond": "คุณเห็น",
     "heroHighlight": "ผลลัพธ์",
-    "heroText": "งาน ค่าใช้จ่าย เงิน และค่าแรงของบริษัทในที่เดียว คัดลอกข้อมูลของวันจากแชตของทีม พอสิ้นสัปดาห์ตัวเลขก็พร้อม",
+    "heroText": "งาน ค่าใช้จ่าย เงิน และค่าแรงของบริษัทในที่เดียว บันทึกข้อมูลของวันในไม่กี่นาที พอสิ้นสัปดาห์ตัวเลขก็พร้อม",
     "try": "ลองใช้ Tonlog",
     "howItWorks": "ทำงานอย่างไร",
     "caption": "ช่วงทดลองใช้ ใช้ได้ในเบราว์เซอร์ของโทรศัพท์ทุกเครื่อง",
@@ -210,7 +210,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
       },
       "daily": {
         "title": "ทุกวัน",
-        "text": "คัดลอกจากแชตว่าเครื่องจักรทำอะไรและซื้ออะไร ไม่กี่นาทีจากโทรศัพท์"
+        "text": "บันทึกว่าเครื่องจักรทำอะไรและซื้ออะไร ไม่กี่นาทีจากโทรศัพท์"
       },
       "weekly": {
         "title": "สัปดาห์ละครั้ง",
@@ -239,7 +239,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
   },
   "ru": {
     "seoTitle": "Tonlog - работа, расходы и деньги тяжелой техники в одном месте",
-    "seoDescription": "Tonlog для компаний, которые сдают в аренду экскаваторы, грузовики и тракторы. Копируйте день из чата команды и смотрите, сколько зарабатывает каждая машина, кто кому должен и сколько денег у компании.",
+    "seoDescription": "Tonlog для компаний, которые сдают в аренду экскаваторы, грузовики и тракторы. Записывайте работу и покупки за день и смотрите, сколько зарабатывает каждая машина, кто кому должен и сколько денег у компании.",
     "skip": "Перейти к содержанию",
     "guide": "Руководство",
     "signIn": "Войти",
@@ -247,7 +247,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     "heroFirst": "Техника работает.",
     "heroSecond": "Вы видите",
     "heroHighlight": "результат.",
-    "heroText": "Работа, расходы, деньги и зарплата компании в одном месте. Копируйте день из чата команды, и к концу недели цифры готовы.",
+    "heroText": "Работа, расходы, деньги и зарплата компании в одном месте. Записывайте день за пару минут, и к концу недели цифры готовы.",
     "try": "Попробовать Tonlog",
     "howItWorks": "Как это устроено",
     "caption": "Ранний доступ. Работает в браузере любого телефона.",
@@ -260,7 +260,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
       },
       "daily": {
         "title": "Каждый день",
-        "text": "Копируйте из чата, что делала техника и что купили. Несколько минут с телефона."
+        "text": "Записывайте, что делала техника и что купили. Несколько минут с телефона."
       },
       "weekly": {
         "title": "Раз в неделю",

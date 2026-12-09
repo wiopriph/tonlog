@@ -214,7 +214,7 @@ onMounted(async () => {
   "en": {
     "title": "Home",
     "startTitle": "Start with your machines",
-    "startText": "Add each machine with the nickname your team uses in the chat. Then enter its work and expenses, and this page will show the totals.",
+    "startText": "Add each machine with the nickname your team uses. Then enter its work and expenses, and this page will show the totals.",
     "addMachine": "Add machine",
     "resultTitle": "Result for the period",
     "charged": "Charged to clients",
@@ -255,7 +255,7 @@ onMounted(async () => {
   "th": {
     "title": "หน้าหลัก",
     "startTitle": "เริ่มจากเครื่องจักรของคุณ",
-    "startText": "เพิ่มเครื่องจักรแต่ละคันด้วยชื่อเล่นที่ทีมใช้ในแชต แล้วบันทึกงานและค่าใช้จ่าย หน้านี้จะแสดงยอดรวม",
+    "startText": "เพิ่มเครื่องจักรแต่ละคันด้วยชื่อเล่นที่ทีมใช้ แล้วบันทึกงานและค่าใช้จ่าย หน้านี้จะแสดงยอดรวม",
     "addMachine": "เพิ่มเครื่องจักร",
     "resultTitle": "ผลลัพธ์ในช่วงนี้",
     "charged": "เรียกเก็บจากลูกค้า",
@@ -296,7 +296,7 @@ onMounted(async () => {
   "ru": {
     "title": "Главная",
     "startTitle": "Начните с техники",
-    "startText": "Добавьте каждую машину под названием, которым ее зовет команда в чате. Потом вносите ее работу и расходы, и на этой странице появятся итоги.",
+    "startText": "Добавьте каждую машину под названием, которым ее зовет команда. Потом вносите ее работу и расходы, и на этой странице появятся итоги.",
     "addMachine": "Добавить машину",
     "resultTitle": "Результат за период",
     "charged": "Начислено клиентам",
