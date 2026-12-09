@@ -1,3 +1,7 @@
+// Public pages that also live under a language code: /th, /ru/guide, /th/guide/orders.
+const LOCALIZED_PAGE_PATHS = ['/', '/guide', '/guide/:slug()']
+const PREFIXED_LOCALES = ['th', 'ru']
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-24',
   modules: ['@nuxt/ui', '@nuxtjs/supabase', '@nuxtjs/i18n'],
@@ -26,8 +30,8 @@ export default defineNuxtConfig({
   },
   // The app and auth screens run in the browser only; data access is guarded by RLS.
   routeRules: {
-    '/app/**': { ssr: false },
-    '/auth/**': { ssr: false },
+    '/app/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
+    '/auth/**': { ssr: false, headers: { 'X-Robots-Tag': 'noindex' } },
   },
   supabase: {
     // Redirects are handled by app/middleware/account.global.ts.
@@ -35,6 +39,16 @@ export default defineNuxtConfig({
     // Session lives in localStorage: auth cookies are several KB and overflow the request header limit.
     useSsrCookies: false,
     clientOptions: { auth: { flowType: 'pkce' } },
+  },
+  hooks: {
+    'pages:extend'(pages) {
+      const localizedPages = pages.filter(page => LOCALIZED_PAGE_PATHS.includes(page.path))
+      for (const page of localizedPages) {
+        for (const code of PREFIXED_LOCALES) {
+          pages.push({ ...page, name: `${code}-${page.name}`, path: page.path === '/' ? `/${code}` : `/${code}${page.path}` })
+        }
+      }
+    },
   },
   i18n: {
     strategy: 'no_prefix',

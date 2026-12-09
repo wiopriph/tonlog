@@ -16,7 +16,7 @@ function relatedLinks(slugs: string[]) {
   return slugs
     .map(slug => findGuideArticle(slug))
     .filter((article): article is GuideArticle => Boolean(article))
-    .map(article => ({ to: guideLink(article.slug), title: localized(article).title }))
+    .map(article => ({ to: sitePath(guideLink(article.slug), locale.value), title: localized(article).title }))
 }
 
 const neighbours = computed(() => {
@@ -24,14 +24,39 @@ const neighbours = computed(() => {
   const previous = guideArticles[index - 1]
   const next = guideArticles[index + 1]
   return {
-    previous: previous ? { to: guideLink(previous.slug), title: localized(previous).title } : null,
-    next: next ? { to: guideLink(next.slug), title: localized(next).title } : null,
+    previous: previous ? { to: sitePath(guideLink(previous.slug), locale.value), title: localized(previous).title } : null,
+    next: next ? { to: sitePath(guideLink(next.slug), locale.value), title: localized(next).title } : null,
   }
 })
 
-useSeoMeta({
+useSiteSeo({
   title: () => t('pageTitle', { title: content.value.title }),
   description: () => content.value.summary,
+  type: 'article',
+  schema: () => {
+    const address = siteUrl(sitePath(guideLink(props.article.slug), locale.value))
+    const guideAddress = siteUrl(sitePath('/guide', locale.value))
+    const trail = [
+      { name: 'Tonlog', item: siteUrl(sitePath('/', locale.value)) },
+      { name: t('guide'), item: guideAddress },
+      ...(address === guideAddress ? [] : [{ name: content.value.title, item: address }]),
+    ]
+    return [
+      {
+        '@type': 'BreadcrumbList',
+        'itemListElement': trail.map((step, index) => ({ '@type': 'ListItem', 'position': index + 1, ...step })),
+      },
+      {
+        '@type': 'TechArticle',
+        'headline': content.value.title,
+        'description': content.value.summary,
+        'inLanguage': locale.value,
+        'url': address,
+        'image': siteUrl('/og.png'),
+        'publisher': { '@type': 'Organization', 'name': 'Tonlog', 'url': SITE_URL },
+      },
+    ]
+  },
 })
 </script>
 
@@ -118,6 +143,7 @@ useSeoMeta({
 {
   "en": {
     "pageTitle": "{title} - Tonlog guide",
+    "guide": "Guide",
     "openInApp": "Open in Tonlog",
     "example": "Example",
     "pager": "Other sections",
@@ -126,6 +152,7 @@ useSeoMeta({
   },
   "th": {
     "pageTitle": "{title} - คู่มือ Tonlog",
+    "guide": "คู่มือ",
     "openInApp": "เปิดใน Tonlog",
     "example": "ตัวอย่าง",
     "pager": "หัวข้ออื่น",
@@ -134,6 +161,7 @@ useSeoMeta({
   },
   "ru": {
     "pageTitle": "{title} - руководство Tonlog",
+    "guide": "Руководство",
     "openInApp": "Открыть в Tonlog",
     "example": "Пример",
     "pager": "Другие разделы",

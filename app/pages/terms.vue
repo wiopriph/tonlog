@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'legal' })
 
-useSeoMeta({
+useSiteSeo({
   title: 'Terms of Service - Tonlog',
   description: 'The rules for using Tonlog.',
 })

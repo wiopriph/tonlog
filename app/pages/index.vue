@@ -26,13 +26,32 @@ const insideCards = computed(() => INSIDE_SLUGS
   .filter((article): article is GuideArticle => Boolean(article))
   .map((article) => {
     const content = guideText(article, locale.value)
-    return { to: guideLink(article.slug), icon: article.icon, title: content.title, summary: content.summary }
+    return { to: sitePath(guideLink(article.slug), locale.value), icon: article.icon, title: content.title, summary: content.summary }
   }))
+
+const guidePath = computed(() => sitePath('/guide', locale.value))
 
 const facts = computed(() => Object.entries(FACT_ICONS).map(([key, icon]) => ({ icon, text: t(`facts.${key}`) })))
 
-useHead({ htmlAttrs: { lang: locale } })
-useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') })
+useSiteSeo({
+  title: () => t('seoTitle'),
+  description: () => t('seoDescription'),
+  schema: () => [
+    { '@type': 'Organization', 'name': 'Tonlog', 'url': SITE_URL, 'logo': siteUrl('/icons/icon-512.png') },
+    { '@type': 'WebSite', 'name': 'Tonlog', 'url': siteUrl(sitePath('/', locale.value)), 'inLanguage': locale.value },
+    {
+      '@type': 'SoftwareApplication',
+      'name': 'Tonlog',
+      'applicationCategory': 'BusinessApplication',
+      'operatingSystem': 'Web',
+      'description': t('seoDescription'),
+      'url': siteUrl(sitePath('/', locale.value)),
+      'inLanguage': SITE_LOCALES,
+      // Early access is free; change the price here when paid plans appear.
+      'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' },
+    },
+  ],
+})
 </script>
 
 <template>
@@ -45,7 +64,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
       </a>
       <div class="header-actions">
         <LocaleSwitch />
-        <NuxtLink to="/guide" class="signin-link hidden sm:inline">{{ t('guide') }}</NuxtLink>
+        <NuxtLink :to="guidePath" class="signin-link hidden sm:inline">{{ t('guide') }}</NuxtLink>
         <NuxtLink to="/auth/login" class="signin-link">{{ t('signIn') }}</NuxtLink>
       </div>
     </header>
@@ -59,7 +78,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
           <NuxtLink to="/auth/signup" class="cta cta-primary">
             {{ t('try') }} <UIcon name="i-lucide-arrow-up-right" class="size-4" />
           </NuxtLink>
-          <NuxtLink to="/guide" class="cta cta-secondary">{{ t('howItWorks') }}</NuxtLink>
+          <NuxtLink :to="guidePath" class="cta cta-secondary">{{ t('howItWorks') }}</NuxtLink>
         </div>
         <p class="hero-caption"><span class="status-dot" aria-hidden="true" /> {{ t('caption') }}</p>
       </section>
@@ -75,7 +94,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
               <p class="mt-1.5 text-sm leading-relaxed text-[#6a6f64]">{{ step.text }}</p>
             </li>
           </ol>
-          <NuxtLink to="/guide" class="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--ink)] underline">
+          <NuxtLink :to="guidePath" class="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--ink)] underline">
             {{ t('readGuide') }} <UIcon name="i-lucide-arrow-right" class="size-4" />
           </NuxtLink>
         </div>
@@ -112,7 +131,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
             <NuxtLink to="/auth/signup" class="cta cta-primary">
               {{ t('try') }} <UIcon name="i-lucide-arrow-up-right" class="size-4" />
             </NuxtLink>
-            <NuxtLink to="/guide/getting-started" class="cta cta-secondary">{{ t('firstSteps') }}</NuxtLink>
+            <NuxtLink :to="sitePath('/guide/getting-started', locale)" class="cta cta-secondary">{{ t('firstSteps') }}</NuxtLink>
           </div>
           <div class="account-note">
             <h3>{{ t('accountTitle') }}</h3>
@@ -130,7 +149,7 @@ useSeoMeta({ title: () => t('seoTitle'), description: () => t('seoDescription') 
     </main>
 
     <footer class="site-footer container">
-      <span>© {{ new Date().getFullYear() }} Tonlog · <NuxtLink to="/guide">{{ t('guide') }}</NuxtLink> · <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink> · <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink></span>
+      <span>© {{ new Date().getFullYear() }} Tonlog · <NuxtLink :to="guidePath">{{ t('guide') }}</NuxtLink> · <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink> · <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink></span>
     </footer>
   </div>
 </template>

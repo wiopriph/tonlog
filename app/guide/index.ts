@@ -38,6 +38,7 @@ export function guideText(article: GuideArticle, locale: string): GuideText {
   return locale === 'ru' ? article.ru : article.en
 }
 
+// The address without a language code; pages wrap it in sitePath().
 export function guideLink(slug: string): string {
   return slug === OVERVIEW_SLUG ? '/guide' : `/guide/${slug}`
 }

@@ -12,7 +12,7 @@ const cards = computed(() => guideArticles
   .filter(article => article.slug !== OVERVIEW_SLUG)
   .map((article) => {
     const content = guideText(article, locale.value)
-    return { to: guideLink(article.slug), icon: article.icon, title: content.title, summary: content.summary }
+    return { to: sitePath(guideLink(article.slug), locale.value), icon: article.icon, title: content.title, summary: content.summary }
   }))
 </script>
 

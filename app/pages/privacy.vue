@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'legal' })
 
-useSeoMeta({
+useSiteSeo({
   title: 'Privacy Policy - Tonlog',
   description: 'What data Tonlog collects, how it is used, stored, shared and deleted, including data received from Google.',
 })

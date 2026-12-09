@@ -10,7 +10,7 @@ const groups = computed(() => guideGroups.map(group => ({
   items: guideArticles
     .filter(article => article.group === group)
     .map(article => ({
-      to: guideLink(article.slug),
+      to: sitePath(guideLink(article.slug), locale.value),
       icon: article.icon,
       title: guideText(article, locale.value).title,
     })),
