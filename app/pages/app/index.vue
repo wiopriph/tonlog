@@ -11,7 +11,6 @@ const route = useRoute()
 const { from, to, today, isCurrent } = usePeriod()
 const { formatMoney, formatLiters } = useMoney()
 const { formatWorkDate } = useLocaleDate()
-const { pendingReceipt } = useAttachments()
 
 useHead({ title: () => t('title') })
 
@@ -25,7 +24,6 @@ const expensesMinor = computed(() => summary.value ? summary.value.purchases_min
 const resultMinor = computed(() => summary.value ? summary.value.charged_minor - expensesMinor.value : 0)
 // A company without employees does not see an empty salary row.
 const hasSalary = computed(() => Boolean(summary.value && (summary.value.salary_minor > 0 || summary.value.debts?.has_staff)))
-const changeMinor = computed(() => summary.value ? summary.value.money.in_minor - summary.value.money.out_minor : 0)
 
 // The timesheet is a week screen: the row opens the last week of the period that has already begun.
 const salaryLink = computed<RouteLocationRaw>(() => ({
@@ -37,10 +35,27 @@ const debtsLink = computed<RouteLocationRaw>(() => ({
   query: { on: isCurrent.value ? undefined : summary.value?.as_of },
 }))
 
-const asOfLabel = computed(() => summary.value ? formatWorkDate(summary.value.as_of, { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+// The year is named only when it is not the current one, so the row stays on one line.
+const asOfLabel = computed(() => {
+  if (!summary.value) {
+    return ''
+  }
+  const isThisYear = summary.value.as_of.slice(0, 4) === today.value.slice(0, 4)
+  return formatWorkDate(summary.value.as_of, { day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric' })
+})
 const startLabel = computed(() => summary.value?.tracking_start_on
   ? formatWorkDate(summary.value.tracking_start_on, { day: 'numeric', month: 'short', year: 'numeric' })
   : '')
+
+const moneyHint = computed(() => {
+  if (!summary.value) {
+    return ''
+  }
+  if (!summary.value.is_tracked) {
+    return t('beforeStart', { date: startLabel.value })
+  }
+  return t('moneyFlow', { received: formatMoney(summary.value.money.in_minor), paid: formatMoney(summary.value.money.out_minor) })
+})
 
 const debtLines = computed(() => {
   const debts = summary.value?.debts
@@ -55,8 +70,9 @@ const debtLines = computed(() => {
   ]
 })
 
-function signed(amountMinor: number): string {
-  return `${amountMinor > 0 ? '+' : ''}${formatMoney(amountMinor)}`
+// Expenses are shown with a minus: the rows under the result add up to it.
+function spent(amountMinor: number): string {
+  return formatMoney(amountMinor > 0 ? -amountMinor : 0)
 }
 
 async function loadSummary() {
@@ -66,11 +82,6 @@ async function loadSummary() {
     return
   }
   summary.value = data as unknown as DashboardSummary
-}
-
-function onReceipt(files: File[]) {
-  pendingReceipt.value = files[0] ?? null
-  navigateTo('/app/expenses/new')
 }
 
 watch([from, to], loadSummary)
@@ -85,107 +96,58 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+  <div>
+    <AppTopBar :title="t('title')">
+      <DashboardAddMenu v-if="summary && hasMachines" />
+    </AppTopBar>
 
-    <section v-if="summary && !hasMachines" class="rounded-lg border border-[var(--line)] bg-white p-4">
+    <section v-if="summary && !hasMachines" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
       <h2 class="font-semibold">{{ t('startTitle') }}</h2>
       <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('startText') }}</p>
-      <UButton to="/app/equipment/new" class="mt-3" icon="i-lucide-plus">{{ t('addMachine') }}</UButton>
+      <UButton to="/app/equipment/new" icon="i-lucide-plus" class="mt-3 h-12 w-full justify-center text-base">{{ t('addMachine') }}</UButton>
     </section>
 
     <template v-else-if="summary">
-      <DashboardTasks :tasks="summary.tasks" />
-
       <PeriodNav />
 
-      <section class="space-y-2">
-        <h2 class="font-semibold">{{ t('resultTitle') }}</h2>
-        <div class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <NuxtLink :to="{ path: '/app/charges', query: periodQuery }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <p class="min-w-0 flex-1">{{ t('charged') }}</p>
-            <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(summary.charged_minor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <NuxtLink :to="{ path: '/app/expenses', query: periodQuery }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <div class="min-w-0 flex-1">
-              <p>{{ t('purchases') }}</p>
-              <p v-if="summary.fuel_liters > 0" class="text-sm text-[var(--muted)]">{{ t('fuelBought', { liters: formatLiters(summary.fuel_liters) }) }}</p>
-            </div>
-            <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(summary.purchases_minor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <NuxtLink v-if="hasSalary" :to="salaryLink" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <div class="min-w-0 flex-1">
-              <p>{{ t('salary') }}</p>
-              <p class="text-sm text-[var(--muted)]">{{ t('salaryHelp') }}</p>
-            </div>
-            <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(summary.salary_minor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <div class="px-4 py-3">
-            <div class="flex items-baseline justify-between gap-3">
-              <p class="font-semibold">{{ t('result') }}</p>
-              <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(resultMinor) }}</p>
-            </div>
-            <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-              {{ t('resultHelp', { charged: formatMoney(summary.charged_minor), expenses: formatMoney(expensesMinor) }) }}
-            </p>
+      <div class="mt-1 space-y-2">
+        <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <div class="px-3 pt-2 pb-3">
+            <p class="text-sm text-[var(--muted)]">{{ t('resultTitle') }}</p>
+            <p class="text-[34px] leading-10 font-semibold tabular-nums" :class="resultMinor < 0 ? 'text-[var(--danger)]' : ''">{{ formatMoney(resultMinor) }}</p>
           </div>
+          <AppSumRow :label="t('charged')" :value="formatMoney(summary.charged_minor)" :to="{ path: '/app/charges', query: periodQuery }" />
+          <AppSumRow
+            :label="t('purchases')"
+            :hint="summary.fuel_liters > 0 ? t('fuelBought', { liters: formatLiters(summary.fuel_liters) }) : undefined"
+            :value="spent(summary.purchases_minor)"
+            :to="{ path: '/app/expenses', query: periodQuery }"
+          />
+          <AppSumRow v-if="hasSalary" :label="t('salary')" :hint="t('salaryHelp')" :value="spent(summary.salary_minor)" :to="salaryLink" />
         </div>
-      </section>
+        <p class="px-1 text-[13px] text-[var(--muted)]">{{ t('resultHelp') }}</p>
 
-      <section class="space-y-2">
-        <h2 class="font-semibold">{{ t('moneyTitle') }}</h2>
-        <div class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <NuxtLink :to="{ path: '/app/money', query: periodQuery }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <div class="min-w-0 flex-1">
-              <p class="text-sm text-[var(--muted)]">{{ isCurrent ? t('moneyToday') : t('moneyOn', { date: asOfLabel }) }}</p>
-              <p v-if="summary.money.balance_minor !== null" class="text-2xl font-semibold tabular-nums">{{ formatMoney(summary.money.balance_minor) }}</p>
-              <p v-else class="text-2xl font-semibold">{{ t('moneyNotSet') }}</p>
-              <p v-if="!summary.is_tracked" class="text-sm text-[var(--muted)]">{{ t('beforeStart', { date: startLabel }) }}</p>
-            </div>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <NuxtLink :to="{ path: '/app/money', query: { ...periodQuery, direction: 'in' } }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <p class="min-w-0 flex-1">{{ t('received') }}</p>
-            <p class="shrink-0 font-semibold tabular-nums">{{ formatMoney(summary.money.in_minor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <NuxtLink :to="{ path: '/app/money', query: { ...periodQuery, direction: 'out' } }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-            <p class="min-w-0 flex-1">{{ t('paid') }}</p>
-            <p class="shrink-0 font-semibold tabular-nums">{{ formatMoney(summary.money.out_minor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-          </NuxtLink>
-          <div class="flex items-center gap-3 px-4 py-3 pr-11">
-            <p class="min-w-0 flex-1">{{ t('change') }}</p>
-            <p class="shrink-0 font-semibold tabular-nums">{{ signed(changeMinor) }}</p>
-          </div>
+        <DashboardTasks :tasks="summary.tasks" />
+
+        <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <AppSumRow
+            :label="isCurrent ? t('moneyToday') : t('moneyOn', { date: asOfLabel })"
+            :hint="moneyHint"
+            :value="summary.money.balance_minor !== null ? formatMoney(summary.money.balance_minor) : t('moneyNotSet')"
+            :to="{ path: '/app/money', query: periodQuery }"
+          />
+          <AppSumRow
+            v-for="line in debtLines"
+            :key="line.key"
+            :label="t(`debts.${line.key}`)"
+            :hint="line.advancesMinor > 0 ? t(`advances.${line.key}`, { amount: formatMoney(line.advancesMinor) }) : undefined"
+            :value="formatMoney(line.amountMinor)"
+            :to="debtsLink"
+          />
         </div>
-      </section>
 
-      <section class="space-y-2">
-        <h2 class="font-semibold">{{ isCurrent ? t('debtsToday') : t('debtsOn', { date: asOfLabel }) }}</h2>
-        <NuxtLink v-if="summary.debts" :to="debtsLink" class="flex items-center gap-3 rounded-lg border border-[var(--line)] bg-white px-4 py-3 text-[var(--ink)]">
-          <div class="min-w-0 flex-1 space-y-2">
-            <div v-for="line in debtLines" :key="line.key">
-              <div class="flex items-baseline justify-between gap-3">
-                <p>{{ t(`debts.${line.key}`) }}</p>
-                <p class="text-lg font-semibold tabular-nums">{{ formatMoney(line.amountMinor) }}</p>
-              </div>
-              <p v-if="line.advancesMinor > 0" class="text-sm text-[var(--muted)]">
-                {{ t(`advances.${line.key}`, { amount: formatMoney(line.advancesMinor) }) }}
-              </p>
-            </div>
-          </div>
-          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
-        </NuxtLink>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('beforeStart', { date: startLabel }) }}</p>
-      </section>
-
-      <section class="space-y-2">
-        <h2 class="font-semibold">{{ t('machines') }}</h2>
         <DashboardMachines
+          :title="t('machines')"
           :machines="summary.machines"
           :charged-shared-minor="summary.charged_shared_minor"
           :purchases-shared-minor="summary.purchases_shared_minor"
@@ -195,16 +157,8 @@ onMounted(async () => {
           :period-query="periodQuery"
           :salary-link="salaryLink"
         />
-        <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('machinesHelp') }}</p>
-      </section>
-
-      <section class="flex flex-wrap gap-2">
-        <UButton to="/app/work/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addWork') }}</UButton>
-        <UButton to="/app/expenses/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addExpense') }}</UButton>
-        <FilePickButton is-camera :label="t('photographReceipt')" @picked="onReceipt" />
-        <UButton to="/app/money/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('addPayment') }}</UButton>
-        <UButton to="/app/payroll" color="neutral" variant="outline" icon="i-lucide-calendar-check">{{ t('timesheet') }}</UButton>
-      </section>
+        <p class="px-1 text-[13px] text-[var(--muted)]">{{ t('machinesHelp') }}</p>
+      </div>
     </template>
   </div>
 </template>
@@ -222,18 +176,11 @@ onMounted(async () => {
     "fuelBought": "Fuel bought: {liters}",
     "salary": "Salary",
     "salaryHelp": "Confirmed days of the timesheet.",
-    "result": "Result",
-    "resultHelp": "Result after recorded expenses: {charged} charged minus {expenses} spent. Taxes, wear of the machines and buying machines are not in it.",
-    "moneyTitle": "Money",
+    "resultHelp": "Taxes, wear of the machines and buying machines are not in the result.",
     "moneyToday": "Company money today",
     "moneyOn": "Company money on {date}",
     "moneyNotSet": "Not set",
     "beforeStart": "Money and debts are counted from {date}.",
-    "received": "Received in the period",
-    "paid": "Paid in the period",
-    "change": "Change in the period",
-    "debtsToday": "Debts today",
-    "debtsOn": "Debts on {date}",
     "debts": {
       "receivable": "They owe us",
       "payable": "We owe",
@@ -245,12 +192,8 @@ onMounted(async () => {
       "staff": "Advances to employees not worked off yet: {amount}"
     },
     "machines": "Machines in the period",
-    "machinesHelp": "A day without work is a day of downtime. Tap a sum to see its records.",
-    "addWork": "Work",
-    "addExpense": "Expense",
-    "addPayment": "Payment",
-    "timesheet": "Timesheet",
-    "photographReceipt": "Photograph receipt"
+    "machinesHelp": "A day without work is a day of downtime. Tap a machine to see its records.",
+    "moneyFlow": "In the period: received {received}, paid {paid}"
   },
   "th": {
     "title": "หน้าหลัก",
@@ -263,18 +206,11 @@ onMounted(async () => {
     "fuelBought": "น้ำมันที่ซื้อ: {liters}",
     "salary": "ค่าแรง",
     "salaryHelp": "วันที่ยืนยันแล้วในตารางลงเวลา",
-    "result": "ผลลัพธ์",
-    "resultHelp": "ผลลัพธ์หลังหักค่าใช้จ่ายที่บันทึกไว้: เรียกเก็บ {charged} ลบค่าใช้จ่าย {expenses} ยังไม่รวมภาษี ค่าเสื่อมของเครื่องจักร และการซื้อเครื่องจักร",
-    "moneyTitle": "เงิน",
+    "resultHelp": "ผลลัพธ์ยังไม่รวมภาษี ค่าเสื่อมของเครื่องจักร และการซื้อเครื่องจักร",
     "moneyToday": "เงินของบริษัทวันนี้",
     "moneyOn": "เงินของบริษัท ณ วันที่ {date}",
     "moneyNotSet": "ยังไม่ได้กำหนด",
     "beforeStart": "เงินและยอดค้างนับตั้งแต่วันที่ {date}",
-    "received": "รับในช่วงนี้",
-    "paid": "จ่ายในช่วงนี้",
-    "change": "เปลี่ยนแปลงในช่วงนี้",
-    "debtsToday": "ยอดค้างวันนี้",
-    "debtsOn": "ยอดค้าง ณ วันที่ {date}",
     "debts": {
       "receivable": "เขาค้างเรา",
       "payable": "เราค้างเขา",
@@ -286,12 +222,8 @@ onMounted(async () => {
       "staff": "เงินเบิกล่วงหน้าของพนักงานที่ยังไม่ได้ทำงาน: {amount}"
     },
     "machines": "เครื่องจักรในช่วงนี้",
-    "machinesHelp": "วันที่ไม่มีงานคือวันที่เครื่องจักรหยุด แตะยอดเงินเพื่อดูรายการ",
-    "addWork": "งาน",
-    "addExpense": "ค่าใช้จ่าย",
-    "addPayment": "รายการเงิน",
-    "timesheet": "ตารางลงเวลา",
-    "photographReceipt": "ถ่ายรูปใบเสร็จ"
+    "machinesHelp": "วันที่ไม่มีงานคือวันที่เครื่องจักรหยุด แตะเครื่องจักรเพื่อดูรายการ",
+    "moneyFlow": "ในช่วงนี้: รับ {received} จ่าย {paid}"
   },
   "ru": {
     "title": "Главная",
@@ -304,18 +236,11 @@ onMounted(async () => {
     "fuelBought": "Куплено топлива: {liters}",
     "salary": "Зарплата",
     "salaryHelp": "Подтвержденные дни табеля.",
-    "result": "Результат",
-    "resultHelp": "Результат после записанных расходов: начислено {charged} минус потрачено {expenses}. Налоги, износ техники и покупка техники сюда не входят.",
-    "moneyTitle": "Деньги",
+    "resultHelp": "Налоги, износ техники и покупка техники в результат не входят.",
     "moneyToday": "Деньги компании сегодня",
     "moneyOn": "Деньги компании на {date}",
     "moneyNotSet": "Не указано",
     "beforeStart": "Деньги и долги считаются с {date}.",
-    "received": "Получено за период",
-    "paid": "Выплачено за период",
-    "change": "Изменение за период",
-    "debtsToday": "Долги сегодня",
-    "debtsOn": "Долги на {date}",
     "debts": {
       "receivable": "Нам должны",
       "payable": "Мы должны",
@@ -327,12 +252,8 @@ onMounted(async () => {
       "staff": "Авансы сотрудникам, еще не отработанные: {amount}"
     },
     "machines": "Техника за период",
-    "machinesHelp": "День без работы - это день простоя. Нажмите на сумму, чтобы увидеть ее записи.",
-    "addWork": "Работа",
-    "addExpense": "Расход",
-    "addPayment": "Платеж",
-    "timesheet": "Табель",
-    "photographReceipt": "Сфотографировать чек"
+    "machinesHelp": "День без работы - это день простоя. Нажмите на машину, чтобы увидеть ее записи.",
+    "moneyFlow": "За период: получено {received}, выплачено {paid}"
   }
 }
 </i18n>

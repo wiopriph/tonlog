@@ -7,6 +7,7 @@ type SortKey = 'name' | 'workDays' | 'minutes' | 'trips' | 'charged' | 'expenses
 // Machines of the period with the rows that tie them to the company result:
 // company result = machine results + charged without a machine - shared expenses.
 const props = defineProps<{
+  title: string
   machines: DashboardMachine[]
   chargedSharedMinor: number
   purchasesSharedMinor: number
@@ -101,6 +102,10 @@ function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
   return isDescending.value ? 'descending' : 'ascending'
 }
 
+function moneyLine(machine: DashboardMachine): string {
+  return t('moneyLine', { charged: formatMoney(machine.charged_minor), expenses: formatMoney(machine.expenses_minor) })
+}
+
 function costParts(machine: DashboardMachine): string[] {
   const parts = []
   if (machine.repairs_minor > 0) {
@@ -119,106 +124,69 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
 
 <template>
   <div>
-    <!-- Phone: one card per machine; a table of eight columns would hide the sums behind a sideways scroll. -->
-    <div class="space-y-2 md:hidden">
-      <div class="flex items-center gap-2">
-        <USelect
+    <div class="flex min-h-10 items-center gap-2 px-1">
+      <h2 class="min-w-0 flex-1 text-xs text-[var(--muted)]">{{ title }}</h2>
+      <div class="md:hidden">
+        <AppPicker
           :model-value="sortKey"
           :items="sortItems"
-          value-key="value"
-          :aria-label="t('sortBy')"
-          class="min-w-0 flex-1"
-          @update:model-value="chooseSort($event as SortKey)"
-        />
-        <UButton
-          color="neutral"
-          variant="outline"
-          :icon="isDescending ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'"
-          :aria-label="isDescending ? t('descending') : t('ascending')"
-          @click="isDescending = !isDescending"
+          :title="t('sortBy')"
+          icon="i-lucide-arrow-down-up"
+          is-chip
+          is-quiet
+          @update:model-value="key => key && chooseSort(key)"
         />
       </div>
-      <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-        <li v-for="machine in rows" :key="machine.equipment_id" class="space-y-2 px-4 py-3">
-          <div class="flex items-start gap-3">
-            <div class="min-w-0 flex-1">
-              <NuxtLink :to="{ path: `/app/equipment/${machine.equipment_id}`, query: periodQuery }" class="block truncate font-medium text-[var(--ink)]">
-                {{ machine.name }}
-              </NuxtLink>
-              <p class="text-sm text-[var(--muted)]">
-                <template v-if="machine.is_archived">{{ t('archived') }} · </template>
-                <template v-else-if="machine.is_external">{{ t('external') }} · </template>
-                {{ workParts(machine) }}
-              </p>
-            </div>
-            <div class="shrink-0 text-right">
-              <p class="text-xs text-[var(--muted)]">{{ t('columns.result') }}</p>
-              <p class="font-semibold tabular-nums">{{ formatMoney(machineResult(machine)) }}</p>
-            </div>
-          </div>
-          <dl class="grid grid-cols-3 gap-2 text-sm">
-            <div>
-              <dt class="text-xs text-[var(--muted)]">{{ t('columns.charged') }}</dt>
-              <dd class="tabular-nums">
-                <NuxtLink :to="listLink('/app/charges', machine.equipment_id)" class="text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ formatMoney(machine.charged_minor) }}</NuxtLink>
-              </dd>
-            </div>
-            <div>
-              <dt class="text-xs text-[var(--muted)]">{{ t('columns.expenses') }}</dt>
-              <dd class="tabular-nums">
-                <NuxtLink :to="listLink('/app/expenses', machine.equipment_id)" class="text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ formatMoney(machine.expenses_minor) }}</NuxtLink>
-              </dd>
-            </div>
-            <div>
-              <dt class="text-xs text-[var(--muted)]">{{ t('perDayShort') }}</dt>
-              <dd class="tabular-nums">{{ expensesPerWorkDay(machine) === null ? '-' : formatMoney(expensesPerWorkDay(machine) ?? 0) }}</dd>
-            </div>
-          </dl>
-          <p v-if="costParts(machine).length > 0" class="text-xs text-[var(--muted)]">{{ t('ofExpenses', { parts: costParts(machine).join(', ') }) }}</p>
-        </li>
-      </ul>
-      <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-        <li>
-          <NuxtLink :to="listLink('/app/charges', 'none')" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
-            <div class="min-w-0 flex-1">
-              <p class="font-medium">{{ t('chargedShared') }}</p>
-              <p class="text-sm text-[var(--muted)]">{{ t('chargedSharedHelp') }}</p>
-            </div>
-            <p class="shrink-0 font-medium tabular-nums">{{ formatMoney(chargedSharedMinor) }}</p>
-            <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
+    </div>
+
+    <!-- Phone: one row per machine; a table of eight columns would hide the sums behind a sideways scroll. -->
+    <div class="space-y-2 md:hidden">
+      <ul v-if="rows.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <li v-for="machine in rows" :key="machine.equipment_id">
+          <NuxtLink :to="{ path: `/app/equipment/${machine.equipment_id}`, query: periodQuery }" class="block px-3 py-2 text-[var(--ink)]">
+            <span class="flex items-baseline gap-3">
+              <span class="min-w-0 flex-1 truncate font-medium">{{ machine.name }}</span>
+              <span class="shrink-0 font-medium tabular-nums" :class="machineResult(machine) < 0 ? 'text-[var(--danger)]' : ''">{{ formatMoney(machineResult(machine)) }}</span>
+            </span>
+            <span class="block truncate text-[13px] text-[var(--muted)]">
+              <template v-if="machine.is_archived">{{ t('archived') }} · </template>
+              <template v-else-if="machine.is_external">{{ t('external') }} · </template>
+              {{ workParts(machine) }}
+            </span>
+            <span v-if="machine.charged_minor > 0 || machine.expenses_minor > 0" class="block truncate text-[13px] text-[var(--muted)] tabular-nums">{{ moneyLine(machine) }}</span>
           </NuxtLink>
         </li>
-        <li class="flex items-start gap-3 px-4 py-3 pr-11">
+      </ul>
+      <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppSumRow :label="t('chargedShared')" :hint="t('chargedSharedHelp')" :value="formatMoney(chargedSharedMinor)" :to="listLink('/app/charges', 'none')" />
+        <div class="flex min-h-12 items-center gap-2 px-3 py-1.5">
           <div class="min-w-0 flex-1">
-            <p class="font-medium">{{ t('sharedExpenses') }}</p>
-            <p class="text-sm text-[var(--muted)]">
-              <NuxtLink :to="listLink('/app/expenses', 'shared')" class="text-[var(--muted)] underline underline-offset-2">
+            <p>{{ t('sharedExpenses') }}</p>
+            <p class="text-[13px] text-[var(--muted)]">
+              <NuxtLink :to="listLink('/app/expenses', 'shared')" class="text-[var(--muted)] underline decoration-[var(--faint)] underline-offset-4">
                 {{ t('sharedPurchases', { amount: formatMoney(purchasesSharedMinor) }) }}
               </NuxtLink>,
-              <NuxtLink :to="salaryLink" class="text-[var(--muted)] underline underline-offset-2">
+              <NuxtLink :to="salaryLink" class="text-[var(--muted)] underline decoration-[var(--faint)] underline-offset-4">
                 {{ t('sharedSalary', { amount: formatMoney(salaryMinor) }) }}
               </NuxtLink>
             </p>
           </div>
-          <p class="shrink-0 font-medium tabular-nums">{{ formatMoney(sharedExpensesMinor) }}</p>
-        </li>
-        <li class="px-4 py-3 pr-11">
-          <div class="flex items-baseline justify-between gap-3">
-            <p class="font-semibold">{{ t('companyResult') }}</p>
-            <p class="font-semibold tabular-nums">{{ formatMoney(resultMinor) }}</p>
-          </div>
-          <p class="text-sm text-[var(--muted)]">
-            {{ t('companyFormula', {
-              machines: formatMoney(machinesResultMinor),
-              charged: formatMoney(chargedSharedMinor),
-              shared: formatMoney(sharedExpensesMinor),
-            }) }}
-          </p>
-        </li>
-      </ul>
+          <p class="shrink-0 pr-[26px] font-medium tabular-nums">{{ formatMoney(sharedExpensesMinor > 0 ? -sharedExpensesMinor : 0) }}</p>
+        </div>
+        <AppSumRow
+          :label="t('companyResult')"
+          :hint="t('companyFormula', {
+            machines: formatMoney(machinesResultMinor),
+            charged: formatMoney(chargedSharedMinor),
+            shared: formatMoney(sharedExpensesMinor),
+          })"
+          :value="formatMoney(resultMinor)"
+          :is-danger="resultMinor < 0"
+        />
+      </div>
     </div>
 
-    <div class="hidden overflow-x-auto rounded-lg border border-[var(--line)] bg-white md:block">
+    <div class="hidden overflow-x-auto rounded-[10px] border border-[var(--line)] bg-white md:block">
       <table class="w-full min-w-[36rem] border-collapse text-sm">
         <thead>
           <tr class="border-b border-[var(--line)] text-[var(--muted)]">
@@ -333,13 +301,9 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
       "result": "Result"
     },
     "sortBy": "Sort by",
-    "ascending": "Smallest first",
-    "descending": "Largest first",
     "workDays": "Days with work: {count}",
     "hours": "hours: {amount}",
     "trips": "trips: {count}",
-    "perDayShort": "Per day of work",
-    "ofExpenses": "Of the expenses: {parts}",
     "companyResult": "Company result",
     "companyFormula": "Machines {machines} + without a machine {charged} - shared {shared}",
     "archived": "In archive",
@@ -351,7 +315,8 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
     "sharedExpenses": "Shared expenses",
     "sharedPurchases": "no machine {amount}",
     "sharedSalary": "salary {amount}",
-    "company": "Company"
+    "company": "Company",
+    "moneyLine": "charged {charged} · expenses {expenses}"
   },
   "th": {
     "columns": {
@@ -365,13 +330,9 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
       "result": "ผลลัพธ์"
     },
     "sortBy": "เรียงตาม",
-    "ascending": "น้อยไปมาก",
-    "descending": "มากไปน้อย",
     "workDays": "วันที่มีงาน: {count}",
     "hours": "ชั่วโมง: {amount}",
     "trips": "เที่ยว: {count}",
-    "perDayShort": "ต่อวันทำงาน",
-    "ofExpenses": "ในค่าใช้จ่าย: {parts}",
     "companyResult": "ผลลัพธ์ของบริษัท",
     "companyFormula": "เครื่องจักร {machines} + ไม่ระบุเครื่องจักร {charged} - ค่าใช้จ่ายรวม {shared}",
     "archived": "เก็บถาวร",
@@ -383,7 +344,8 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
     "sharedExpenses": "ค่าใช้จ่ายรวม",
     "sharedPurchases": "ไม่ระบุเครื่องจักร {amount}",
     "sharedSalary": "ค่าแรง {amount}",
-    "company": "บริษัท"
+    "company": "บริษัท",
+    "moneyLine": "เรียกเก็บ {charged} · ค่าใช้จ่าย {expenses}"
   },
   "ru": {
     "columns": {
@@ -397,13 +359,9 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
       "result": "Результат"
     },
     "sortBy": "Сортировать по",
-    "ascending": "Сначала меньшие",
-    "descending": "Сначала большие",
     "workDays": "Дни с работой: {count}",
     "hours": "часы: {amount}",
     "trips": "рейсы: {count}",
-    "perDayShort": "На день работы",
-    "ofExpenses": "Из расходов: {parts}",
     "companyResult": "Результат компании",
     "companyFormula": "Техника {machines} + без машины {charged} - общие {shared}",
     "archived": "В архиве",
@@ -415,7 +373,8 @@ function listLink(path: string, equipment: string): RouteLocationRaw {
     "sharedExpenses": "Общие расходы",
     "sharedPurchases": "без машины {amount}",
     "sharedSalary": "зарплата {amount}",
-    "company": "Компания"
+    "company": "Компания",
+    "moneyLine": "начислено {charged} · расходы {expenses}"
   }
 }
 </i18n>

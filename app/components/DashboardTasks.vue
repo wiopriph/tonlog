@@ -37,19 +37,17 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <section v-if="rows.length > 0" class="rounded-lg border border-amber-300 bg-amber-50">
-    <div class="px-4 pt-4 pb-2">
-      <h2 class="flex items-center gap-2 font-semibold">
-        <UIcon name="i-lucide-list-checks" class="size-4" />
-        {{ t('title') }}
-      </h2>
-    </div>
-    <ul class="divide-y divide-amber-200">
+  <section v-if="rows.length > 0" class="overflow-hidden rounded-[10px] border border-[var(--review-line)] bg-[var(--review-bg)]">
+    <h2 class="flex items-center gap-2 px-3 pt-2 pb-1 text-sm text-[var(--review-ink)]">
+      <UIcon name="i-lucide-list-checks" class="size-4" />
+      {{ t('title') }}
+    </h2>
+    <ul>
       <li v-for="row in rows" :key="row.key">
-        <NuxtLink :to="row.to" class="flex items-center gap-3 px-4 py-2.5 text-[var(--ink)]">
+        <NuxtLink :to="row.to" class="flex min-h-11 items-center gap-2 px-3 py-1.5 text-[var(--ink)]">
           <span class="min-w-0 flex-1">{{ row.label }}</span>
           <span v-if="row.count !== null" class="shrink-0 font-semibold tabular-nums">{{ row.count }}</span>
-          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+          <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--review-ink)]" />
         </NuxtLink>
       </li>
     </ul>

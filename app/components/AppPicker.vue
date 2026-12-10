@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Value extends string">
 // One way to choose from a directory: a window with a list, a search and the recently chosen on top.
-// With isChip the field is drawn as a filter chip instead of a form row value.
+// With isChip the field is drawn as a filter chip instead of a form row value;
+// a quiet chip is for a choice that is always made, like a sort order.
 const props = defineProps<{
   items: { label: string, value: Value, description?: string, searchText?: string }[]
   title: string
@@ -10,6 +11,8 @@ const props = defineProps<{
   isDisabled?: boolean
   canCreate?: boolean
   isChip?: boolean
+  isQuiet?: boolean
+  icon?: string
 }>()
 const emit = defineEmits<{ create: [name: string] }>()
 const value = defineModel<Value | null | undefined>({ required: true })
@@ -102,13 +105,14 @@ function focusWindow(event: Event) {
     v-if="isChip"
     type="button"
     class="flex h-[34px] max-w-48 shrink-0 items-center gap-1 rounded-full border px-3 text-sm"
-    :class="selected ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+    :class="selected && !isQuiet ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
     :aria-label="`${title}: ${selected?.label ?? placeholder ?? ''}`"
     aria-haspopup="dialog"
     @click="isOpen = true"
   >
+    <UIcon v-if="icon" :name="icon" class="size-4 shrink-0 text-[var(--muted)]" />
     <span class="truncate">{{ selected?.label ?? title }}</span>
-    <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" />
+    <UIcon v-if="!icon" name="i-lucide-chevron-down" class="size-4 shrink-0" />
   </button>
   <button
     v-else
