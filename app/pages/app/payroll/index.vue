@@ -7,6 +7,12 @@ interface Cell {
   status: TimesheetStatus
   isConfirmed: boolean
   hasBonus: boolean
+  isSaved: boolean
+}
+
+interface Selection {
+  employee: Employee
+  date: string
 }
 
 const { t, locale } = useI18n({ useScope: 'local' })
@@ -19,25 +25,37 @@ const { formatMoney } = useMoney()
 
 useHead({ title: () => t('title') })
 
-const scroller = useTemplateRef('scroller')
 const employees = ref<Employee[]>([])
 const days = ref<TimesheetDay[]>([])
 const balances = ref<EmployeeBalance[]>([])
 const hasLoaded = ref(false)
 const isConfirming = ref(false)
+const selected = ref<Selection | null>(null)
+const isDayOpen = ref(false)
 
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 // Thai short weekday names are too wide for seven columns on a phone.
 const weekdayStyle = computed(() => locale.value === 'th' ? 'narrow' : 'short')
 const startDate = computed(() => company.value?.tracking_start_on ?? null)
-const monday = computed(() => weekStart(isIsoDate(route.query.week) ? route.query.week : today.value))
+// An old link to one day carries the day instead of the week.
+const monday = computed(() => {
+  if (isIsoDate(route.query.week)) {
+    return weekStart(route.query.week)
+  }
+  return weekStart(isIsoDate(route.query.day) ? route.query.day : today.value)
+})
 const dates = computed(() => weekDates(monday.value))
 const isCurrentWeek = computed(() => monday.value === weekStart(today.value))
 const weekLabel = computed(() => {
+  const sunday = addDays(monday.value, 6)
+  const isThisYear = sunday.slice(0, 4) === today.value.slice(0, 4)
   const firstDay = formatWorkDate(monday.value, { day: 'numeric', month: 'short' })
-  const lastDay = formatWorkDate(addDays(monday.value, 6), { day: 'numeric', month: 'short', year: 'numeric' })
+  const lastDay = formatWorkDate(sunday, { day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric' })
   return `${firstDay} - ${lastDay}`
 })
+const selectedDay = computed(() => selected.value
+  ? savedDays.value.get(`${selected.value.employee.id}|${selected.value.date}`) ?? null
+  : null)
 
 const savedDays = computed(() => new Map(days.value.map(day => [`${day.employee_id}|${day.work_date}`, day])))
 
@@ -60,10 +78,10 @@ const rows = computed(() => {
 function cellOf(employee: Employee, date: string): Cell | null {
   const saved = savedDays.value.get(`${employee.id}|${date}`)
   if (saved) {
-    return { status: saved.status as TimesheetStatus, isConfirmed: saved.is_confirmed, hasBonus: saved.bonus_minor > 0 }
+    return { status: saved.status as TimesheetStatus, isConfirmed: saved.is_confirmed, hasBonus: saved.bonus_minor > 0, isSaved: true }
   }
   const proposed = employee.archived_at ? null : proposedStatus(date)
-  return proposed ? { status: proposed, isConfirmed: false, hasBonus: false } : null
+  return proposed ? { status: proposed, isConfirmed: false, hasBonus: false, isSaved: false } : null
 }
 
 const pendingCells = computed(() => rows.value.flatMap(row => dates.value
@@ -78,20 +96,19 @@ const namesWithoutRate = computed(() => [...new Set(pendingCells.value
 
 const weekPay = computed(() => sumConfirmedPay(days.value))
 
-const CELL_COLORS: Record<TimesheetStatus, string> = {
-  worked: 'bg-green-100 text-green-800',
-  available: 'bg-green-100 text-green-800',
-  sick: 'bg-red-100 text-red-800',
-  leave: 'bg-amber-100 text-amber-800',
-  day_off: 'bg-stone-200 text-stone-700',
-  other: 'bg-sky-100 text-sky-800',
-}
-
-function cellClass(cell: Cell | null): string {
+// No colors: a confirmed paid day is filled, a confirmed unpaid one is framed, the rest is dashed.
+function cellClass(cell: Cell | null, date: string): string {
   if (!cell) {
-    return ''
+    return 'border-[var(--line)]'
   }
-  return cell.isConfirmed ? CELL_COLORS[cell.status] : 'text-[var(--muted)]'
+  if (!cell.isConfirmed) {
+    return date > today.value && !cell.isSaved
+      ? 'border-transparent text-[var(--faint)]'
+      : 'border-dashed border-[var(--faint)] text-[var(--faint)]'
+  }
+  return isRateStatus(cell.status) || cell.status === OTHER_STATUS
+    ? 'border-[var(--fill)] bg-[var(--fill)] text-[var(--ink)]'
+    : 'border-[var(--ink)] text-[var(--ink)]'
 }
 
 function cellLabel(employee: Employee, date: string, cell: Cell | null): string {
@@ -109,6 +126,11 @@ function payLink(row: typeof rows.value[number]) {
       week: monday.value,
     },
   }
+}
+
+function openDay(employee: Employee, date: string) {
+  selected.value = { employee, date }
+  isDayOpen.value = true
 }
 
 async function loadWeek() {
@@ -149,134 +171,145 @@ onMounted(async () => {
   }
   employees.value = employeesResult.data
   hasLoaded.value = true
-  // On a phone only a few days fit, so the table opens on today's column.
-  await nextTick()
-  scroller.value?.querySelector('[data-today]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  // An old link to one day opens its window and leaves only the week in the address.
+  const linked = employees.value.find(employee => employee.id === route.query.employee)
+  if (linked && isIsoDate(route.query.day)) {
+    openDay(linked, route.query.day)
+    await navigateTo({ query: { week: monday.value } }, { replace: true })
+  }
 })
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/more" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/employees" color="neutral" variant="outline" icon="i-lucide-users">{{ t('employees') }}</UButton>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more">
+      <NuxtLink to="/app/employees" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
+        {{ t('employees') }}
+      </NuxtLink>
+    </AppTopBar>
+
+    <div class="flex h-10 items-center gap-1">
+      <p class="min-w-0 flex-1 truncate px-1 text-[15px] font-medium">{{ weekLabel }}</p>
+      <NuxtLink v-if="!isCurrentWeek" :to="{ query: {} }" replace class="shrink-0 px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
+        {{ t('period.thisWeek') }}
+      </NuxtLink>
+      <NuxtLink :to="{ query: { week: addDays(monday, -7) } }" replace class="flex size-9 shrink-0 items-center justify-center text-[var(--ink)]" :aria-label="t('period.previous')">
+        <UIcon name="i-lucide-chevron-left" class="size-5" />
+      </NuxtLink>
+      <NuxtLink v-if="!isCurrentWeek" :to="{ query: { week: addDays(monday, 7) } }" replace class="flex size-9 shrink-0 items-center justify-center text-[var(--ink)]" :aria-label="t('period.next')">
+        <UIcon name="i-lucide-chevron-right" class="size-5" />
+      </NuxtLink>
+      <span v-else class="flex size-9 shrink-0 items-center justify-center text-[var(--faint)]">
+        <UIcon name="i-lucide-chevron-right" class="size-5" />
+      </span>
     </div>
 
-    <div class="flex items-center gap-2">
-      <UButton
-        :to="{ query: { week: addDays(monday, -7) } }"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-left"
-        :aria-label="t('period.previous')"
-      />
-      <p class="flex-1 text-center font-medium">{{ weekLabel }}</p>
-      <UButton
-        :to="{ query: { week: addDays(monday, 7) } }"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-right"
-        :disabled="isCurrentWeek"
-        :aria-label="t('period.next')"
-      />
-    </div>
-    <UButton v-if="!isCurrentWeek" :to="{ query: {} }" color="neutral" variant="link" class="px-0">{{ t('period.thisWeek') }}</UButton>
-
-    <section v-if="hasLoaded && rows.length === 0" class="rounded-lg border border-[var(--line)] bg-white p-4">
+    <section v-if="hasLoaded && rows.length === 0" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
       <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
       <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
-      <UButton to="/app/employees/new" class="mt-3" icon="i-lucide-plus">{{ t('addEmployee') }}</UButton>
+      <UButton to="/app/employees/new" icon="i-lucide-plus" class="mt-3 h-12 w-full justify-center text-base">{{ t('addEmployee') }}</UButton>
     </section>
 
-    <template v-else-if="hasLoaded">
-      <div ref="scroller" class="overflow-x-auto rounded-lg border border-[var(--line)] bg-white">
-        <table class="w-full border-separate border-spacing-0 text-sm">
-          <thead>
-            <tr>
-              <th scope="col" class="sticky left-0 z-[1] w-[5.5rem] min-w-[5.5rem] border-b border-[var(--line)] bg-white px-2 py-2 text-left font-medium text-[var(--muted)]">
-                {{ t('employee') }}
-              </th>
-              <th
-                v-for="date in dates"
-                :key="date"
-                scope="col"
-                class="min-w-9 border-b border-l border-[var(--line)] px-0.5 py-2 text-center"
-                :class="date === today ? 'font-semibold text-[var(--ink)]' : 'font-normal text-[var(--muted)]'"
-                :data-today="date === today ? '' : undefined"
-              >
-                <span class="block text-xs">{{ formatWorkDate(date, { weekday: weekdayStyle }) }}</span>
-                <span class="block">{{ formatWorkDate(date, { day: 'numeric' }) }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.employee.id" class="group">
-              <th scope="row" class="sticky left-0 z-[1] w-[5.5rem] min-w-[5.5rem] max-w-[5.5rem] border-b border-[var(--line)] bg-white px-2 py-2 text-left group-last:border-b-0">
-                <NuxtLink :to="`/app/employees/${row.employee.id}`" class="block truncate font-medium text-[var(--ink)]">{{ row.employee.name }}</NuxtLink>
-                <span class="block truncate text-xs font-normal text-[var(--muted)] tabular-nums">{{ formatMoney(row.weekPay) }}</span>
-              </th>
-              <td v-for="date in dates" :key="date" class="border-b border-l border-[var(--line)] p-0 group-last:border-b-0">
-                <NuxtLink
-                  :to="`/app/payroll/${row.employee.id}/${date}`"
-                  class="flex min-h-12 w-full flex-col items-center justify-center gap-0.5"
-                  :class="cellClass(cellOf(row.employee, date))"
-                  :aria-label="cellLabel(row.employee, date, cellOf(row.employee, date))"
-                >
-                  <template v-if="cellOf(row.employee, date)">
-                    <UIcon :name="TIMESHEET_STATUS_ICONS[cellOf(row.employee, date)!.status]" class="size-4" />
-                    <span v-if="cellOf(row.employee, date)!.hasBonus" class="text-[10px] leading-none font-semibold">+</span>
-                  </template>
-                </NuxtLink>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <div v-else-if="hasLoaded" class="space-y-2">
+      <div class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <div class="grid grid-cols-7 gap-1 px-2" aria-hidden="true">
+          <div
+            v-for="date in dates"
+            :key="date"
+            class="flex h-[42px] flex-col items-center justify-center border-b-2 text-xs"
+            :class="date === today ? 'border-[var(--ink)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)]'"
+          >
+            <span class="leading-none">{{ formatWorkDate(date, { weekday: weekdayStyle }) }}</span>
+            <span class="mt-1 text-sm leading-none tabular-nums" :class="date === today ? 'font-semibold' : ''">{{ formatWorkDate(date, { day: 'numeric' }) }}</span>
+          </div>
+        </div>
+        <div v-for="row in rows" :key="row.employee.id" class="border-t border-[var(--line)] pt-1.5 pb-2">
+          <div class="flex items-baseline gap-3 px-3 pb-1">
+            <NuxtLink :to="`/app/employees/${row.employee.id}`" class="min-w-0 flex-1 truncate text-[15px] font-medium text-[var(--ink)]">{{ row.employee.name }}</NuxtLink>
+            <span class="shrink-0 text-[13px] text-[var(--muted)] tabular-nums">{{ formatMoney(row.weekPay) }}</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1 px-2">
+            <button
+              v-for="date in dates"
+              :key="date"
+              type="button"
+              class="relative flex h-11 items-center justify-center rounded-lg border"
+              :class="cellClass(cellOf(row.employee, date), date)"
+              :aria-label="cellLabel(row.employee, date, cellOf(row.employee, date))"
+              @click="openDay(row.employee, date)"
+            >
+              <template v-if="cellOf(row.employee, date)">
+                <UIcon :name="TIMESHEET_STATUS_ICONS[cellOf(row.employee, date)!.status]" class="size-[19px]" />
+                <span v-if="cellOf(row.employee, date)!.hasBonus" class="absolute top-px right-1 text-xs leading-none font-semibold">+</span>
+              </template>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted)]">
+      <ul class="flex flex-wrap gap-x-3 gap-y-0.5 px-1 text-xs text-[var(--muted)]">
         <li v-for="status in TIMESHEET_STATUSES" :key="status" class="flex items-center gap-1">
           <UIcon :name="TIMESHEET_STATUS_ICONS[status]" class="size-3.5" />
           {{ t(`timesheetStatuses.${status}`) }}
         </li>
       </ul>
-      <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('hint') }}</p>
-      <p v-if="startDate && monday < startDate" class="text-sm leading-relaxed text-[var(--muted)]">
+      <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('hint') }}</p>
+      <p v-if="startDate && monday < startDate" class="px-1 text-[13px] leading-snug text-[var(--muted)]">
         {{ t('beforeStart', { date: formatWorkDate(startDate, { day: 'numeric', month: 'short', year: 'numeric' }) }) }}
       </p>
 
-      <section class="space-y-2 rounded-lg border border-[var(--line)] bg-white p-4">
-        <div class="flex items-baseline justify-between gap-3">
-          <p class="text-sm text-[var(--muted)]">{{ t('weekPay') }}</p>
-          <p class="text-lg font-semibold tabular-nums">{{ formatMoney(weekPay) }}</p>
+      <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <div class="flex min-h-12 items-center gap-2 px-3">
+          <span class="min-w-0 flex-1">{{ t('weekPay') }}</span>
+          <span class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(weekPay) }}</span>
         </div>
-        <p v-if="namesWithoutRate.length > 0" class="text-sm text-red-700">{{ t('noRate', { names: namesWithoutRate.join(', ') }) }}</p>
+        <p v-if="namesWithoutRate.length > 0" class="px-3 py-2 text-[13px] text-[var(--danger)]">{{ t('noRate', { names: namesWithoutRate.join(', ') }) }}</p>
         <template v-if="pendingCells.length > 0">
-          <p class="text-sm text-[var(--muted)]">{{ t('pending', { count: pendingCells.length }) }}</p>
-          <UButton icon="i-lucide-check-check" :loading="isConfirming" :disabled="namesWithoutRate.length > 0" @click="confirmWeek">
-            {{ t('confirmWeek') }}
-          </UButton>
-        </template>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('allConfirmed') }}</p>
-      </section>
-
-      <section class="space-y-2">
-        <h2 class="font-semibold">{{ t('payTitle') }}</h2>
-        <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <li v-for="row in rows" :key="row.employee.id" class="flex items-center gap-3 px-4 py-3">
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-medium">{{ row.employee.name }}</p>
-              <p class="text-sm text-[var(--muted)] tabular-nums">
-                {{ row.balance < 0 ? t('advance', { amount: formatMoney(-row.balance) }) : t('weOwe', { amount: formatMoney(row.balance) }) }}
-              </p>
-            </div>
-            <UButton :to="payLink(row)" size="sm" :color="row.balance > 0 ? 'primary' : 'neutral'" :variant="row.balance > 0 ? 'solid' : 'outline'">
-              {{ t('pay') }}
+          <div class="flex min-h-12 items-center gap-2 px-3">
+            <span class="min-w-0 flex-1">{{ t('pending') }}</span>
+            <span class="shrink-0 font-semibold tabular-nums">{{ pendingCells.length }}</span>
+          </div>
+          <div class="p-2">
+            <UButton
+              icon="i-lucide-check-check"
+              class="h-12 w-full justify-center rounded-[10px] text-base font-semibold"
+              :loading="isConfirming"
+              :disabled="namesWithoutRate.length > 0"
+              @click="confirmWeek"
+            >
+              {{ t('confirmWeek') }}
             </UButton>
-          </li>
-        </ul>
-      </section>
-    </template>
+          </div>
+        </template>
+        <div v-else class="flex min-h-12 items-center gap-2 px-3 text-sm text-[var(--muted)]">
+          <span class="min-w-0 flex-1">{{ t('allConfirmed') }}</span>
+          <UIcon name="i-lucide-check-check" class="size-5 shrink-0" />
+        </div>
+      </div>
+
+      <h2 class="px-1 pt-1 text-xs text-[var(--muted)]">{{ t('payTitle') }}</h2>
+      <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <li v-for="row in rows" :key="row.employee.id" class="flex min-h-[54px] items-center gap-3 py-1.5 pr-2 pl-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium">{{ row.employee.name }}</p>
+            <p class="text-[13px] text-[var(--muted)] tabular-nums">
+              {{ row.balance < 0 ? t('advance', { amount: formatMoney(-row.balance) }) : t('weOwe', { amount: formatMoney(row.balance) }) }}
+            </p>
+          </div>
+          <NuxtLink :to="payLink(row)" class="flex h-9 shrink-0 items-center rounded-lg border border-[var(--line)] bg-white px-3 text-sm font-medium text-[var(--ink)]">
+            {{ t('pay') }}
+          </NuxtLink>
+        </li>
+      </ul>
+    </div>
+
+    <TimesheetDaySheet
+      v-model:open="isDayOpen"
+      :employee="selected?.employee ?? null"
+      :date="selected?.date ?? today"
+      :day="selectedDay"
+      @saved="loadWeek"
+    />
   </div>
 </template>
 
@@ -285,17 +318,16 @@ onMounted(async () => {
   "en": {
     "title": "Timesheet",
     "employees": "Employees",
-    "employee": "Employee",
     "emptyTitle": "Start with your employees",
     "emptyText": "Add each worker with a daily rate. The week then opens filled in: Monday to Saturday as worked. You only correct the exceptions and confirm.",
     "addEmployee": "Add employee",
     "confirmed": "confirmed",
     "notConfirmed": "not confirmed",
     "empty": "not marked",
-    "hint": "Grey days are not confirmed yet and are not counted. Tap a day to change it, add a bonus or confirm it alone.",
+    "hint": "Days with a dashed frame are not confirmed yet and are not counted. Tap a day to change it, add a bonus or confirm it alone.",
     "beforeStart": "Days before {date}, the start of tracking, do not add to the debt: they are inside the old debt of the employee.",
-    "weekPay": "Salary for the week, confirmed",
-    "pending": "Days to confirm: {count}",
+    "weekPay": "Confirmed for the week",
+    "pending": "Days to confirm",
     "confirmWeek": "Confirm the week",
     "confirmedToast": "Days confirmed: {count}",
     "allConfirmed": "Every day up to today is confirmed.",
@@ -308,17 +340,16 @@ onMounted(async () => {
   "th": {
     "title": "ตารางลงเวลา",
     "employees": "พนักงาน",
-    "employee": "พนักงาน",
     "emptyTitle": "เริ่มจากพนักงานของคุณ",
     "emptyText": "เพิ่มพนักงานแต่ละคนพร้อมค่าแรงรายวัน สัปดาห์จะเปิดมาพร้อมข้อมูล: จันทร์ถึงเสาร์เป็นวันทำงาน คุณแก้เฉพาะวันที่ต่างออกไปแล้วยืนยัน",
     "addEmployee": "เพิ่มพนักงาน",
     "confirmed": "ยืนยันแล้ว",
     "notConfirmed": "ยังไม่ยืนยัน",
     "empty": "ยังไม่ได้ระบุ",
-    "hint": "วันที่เป็นสีเทายังไม่ได้ยืนยันและยังไม่นับรวม แตะที่วันเพื่อแก้ไข เพิ่มโบนัส หรือยืนยันเฉพาะวันนั้น",
+    "hint": "วันที่มีกรอบเส้นประยังไม่ได้ยืนยันและยังไม่นับรวม แตะที่วันเพื่อแก้ไข เพิ่มโบนัส หรือยืนยันเฉพาะวันนั้น",
     "beforeStart": "วันก่อน {date} ซึ่งเป็นวันเริ่มบันทึก ไม่เพิ่มยอดค้าง เพราะรวมอยู่ในยอดค้างเดิมของพนักงานแล้ว",
-    "weekPay": "ค่าแรงของสัปดาห์ที่ยืนยันแล้ว",
-    "pending": "วันที่ต้องยืนยัน: {count}",
+    "weekPay": "ยืนยันแล้วในสัปดาห์นี้",
+    "pending": "วันที่รอยืนยัน",
     "confirmWeek": "ยืนยันทั้งสัปดาห์",
     "confirmedToast": "ยืนยันแล้ว {count} วัน",
     "allConfirmed": "ยืนยันครบทุกวันจนถึงวันนี้แล้ว",
@@ -331,17 +362,16 @@ onMounted(async () => {
   "ru": {
     "title": "Табель",
     "employees": "Сотрудники",
-    "employee": "Сотрудник",
     "emptyTitle": "Начните с сотрудников",
     "emptyText": "Добавьте каждого работника с дневной ставкой. После этого неделя открывается уже заполненной: с понедельника по субботу стоит \"Работал\". Вы правите только исключения и подтверждаете.",
     "addEmployee": "Добавить сотрудника",
     "confirmed": "подтверждено",
     "notConfirmed": "не подтверждено",
     "empty": "не отмечено",
-    "hint": "Серые дни еще не подтверждены и не считаются. Нажмите на день, чтобы изменить его, добавить премию или подтвердить отдельно.",
+    "hint": "Дни с пунктирной рамкой еще не подтверждены и не считаются. Нажмите на день, чтобы изменить его, добавить премию или подтвердить отдельно.",
     "beforeStart": "Дни до {date}, начала учета, не увеличивают долг: они уже внутри старого долга сотрудника.",
-    "weekPay": "Зарплата за неделю, подтверждено",
-    "pending": "Дней к подтверждению: {count}",
+    "weekPay": "Подтверждено за неделю",
+    "pending": "Дней к подтверждению",
     "confirmWeek": "Подтвердить неделю",
     "confirmedToast": "Подтверждено дней: {count}",
     "allConfirmed": "Все дни до сегодняшнего подтверждены.",
