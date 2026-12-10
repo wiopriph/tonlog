@@ -40,7 +40,20 @@ export const orders: GuideArticle = {
             '"By the trip": the trips entered for the machine are multiplied by the rate.',
             '"Fixed price": the total is agreed in advance. You charge it by hand, in one piece or in parts.',
           ]),
-          note('The method and the rate of the order are only the default. They can be changed in each charge, for example when two machines of one order have different prices.'),
+        ],
+      },
+      {
+        heading: 'When machines are paid differently',
+        blocks: [
+          text('One order can have an excavator paid by the hour and a truck paid by the trip. In the order form, under "Rates by machine", press "Add a machine", then choose the machine, how it is paid and its rate.'),
+          list([
+            'A machine from this list is charged by its own method and rate.',
+            'A machine that is not listed is charged by the method and rate of the order.',
+            'A new rate applies to work that is not charged yet. Charges already made keep their amounts.',
+            'A one-off amount, such as a dumping fee, is not a rate: add it as a separate charge with "Fixed price".',
+            'An order with a fixed price has no rates by machine.',
+          ]),
+          note('The method and the rate can still be changed in each charge.'),
         ],
       },
       {
@@ -105,7 +118,20 @@ export const orders: GuideArticle = {
             '"รายเที่ยว": จำนวนเที่ยวที่บันทึกของเครื่องจักรคูณด้วยราคา',
             '"ราคาเหมา": ตกลงยอดรวมไว้ล่วงหน้า คุณเรียกเก็บเอง ครั้งเดียวหรือแบ่งเป็นงวด',
           ]),
-          note('วิธีคิดและราคาของออเดอร์เป็นแค่ค่าเริ่มต้น เปลี่ยนได้ในแต่ละรายการเรียกเก็บ เช่น เมื่อเครื่องจักรสองคันในออเดอร์เดียวกันราคาต่างกัน'),
+        ],
+      },
+      {
+        heading: 'เมื่อเครื่องจักรคิดราคาไม่เหมือนกัน',
+        blocks: [
+          text('ออเดอร์เดียวมีรถขุดที่คิดรายชั่วโมงและรถบรรทุกที่คิดรายเที่ยวได้ ในฟอร์มออเดอร์ ใต้ "ราคาแยกตามเครื่องจักร" กด "เพิ่มเครื่องจักร" แล้วเลือกเครื่องจักร วิธีคิดราคา และราคา'),
+          list([
+            'เครื่องจักรที่อยู่ในรายการนี้จะเรียกเก็บตามวิธีคิดและราคาของตัวเอง',
+            'เครื่องจักรที่ไม่อยู่ในรายการจะเรียกเก็บตามวิธีคิดและราคาของออเดอร์',
+            'ราคาใหม่ใช้กับงานที่ยังไม่ได้เรียกเก็บ รายการเรียกเก็บที่ทำไปแล้วยอดไม่เปลี่ยน',
+            'ยอดครั้งเดียว เช่น ค่าทิ้งดิน ไม่ใช่ราคาต่อหน่วย ให้เพิ่มเป็นรายการเรียกเก็บแยกแบบ "ราคาเหมา"',
+            'ออเดอร์แบบราคาเหมาไม่มีราคาแยกตามเครื่องจักร',
+          ]),
+          note('วิธีคิดและราคายังเปลี่ยนได้ในแต่ละรายการเรียกเก็บ'),
         ],
       },
       {
@@ -170,7 +196,20 @@ export const orders: GuideArticle = {
             '"По рейсам": рейсы, записанные для машины, умножаются на ставку.',
             '"Фиксированная цена": сумма согласована заранее. Вы начисляете ее вручную, целиком или частями.',
           ]),
-          note('Способ и ставка заказа - это только значения по умолчанию. Их можно изменить в каждом начислении, например когда у двух машин одного заказа разные цены.'),
+        ],
+      },
+      {
+        heading: 'Когда машины оплачиваются по-разному',
+        blocks: [
+          text('В одном заказе экскаватор может оплачиваться по часам, а грузовик по рейсам. В форме заказа под заголовком "Ставки по машинам" нажмите "Добавить машину", выберите машину, способ оплаты и ставку.'),
+          list([
+            'Машина из этого списка начисляется по своему способу и своей ставке.',
+            'Машина, которой нет в списке, начисляется по способу и ставке заказа.',
+            'Новая ставка действует на работу, которая еще не начислена. Уже сделанные начисления свои суммы сохраняют.',
+            'Разовая сумма, например плата за свалку, - это не ставка: добавьте ее отдельным начислением со способом "Фиксированная цена".',
+            'У заказа с фиксированной ценой ставок по машинам нет.',
+          ]),
+          note('Способ и ставку по-прежнему можно изменить в каждом начислении.'),
         ],
       },
       {

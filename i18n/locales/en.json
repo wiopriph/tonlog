@@ -194,6 +194,7 @@
     "order_not_found": "Order not found.",
     "order_in_use": "This order has charges or payments. Mark it completed instead.",
     "invalid_order_dates": "The end date cannot be earlier than the start date.",
+    "invalid_order_rates": "Check the rates by machine: each machine can be listed once.",
     "charge_not_found": "Charge not found.",
     "invalid_charge": "The charge could not be saved. Check the fields.",
     "charge_equipment_required": "Choose a machine for this charge.",

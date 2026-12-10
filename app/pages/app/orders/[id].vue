@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Equipment, WorkEntry } from '~/utils/equipment'
 import type { Contact } from '~/utils/expenses'
-import type { Charge, Order, OrderBalance } from '~/utils/orders'
+import type { Charge, Order, OrderBalance, OrderRate } from '~/utils/orders'
 import type { Payment } from '~/utils/payments'
 
 definePageMeta({ layout: 'app' })
@@ -21,6 +21,7 @@ const order = ref<Order | null>(null)
 const contact = ref<Contact | null>(null)
 const balance = ref<OrderBalance | null>(null)
 const machines = ref<Equipment[]>([])
+const rates = ref<OrderRate[]>([])
 const entries = ref<WorkEntry[]>([])
 const charges = ref<Charge[]>([])
 const payments = ref<Payment[]>([])
@@ -42,11 +43,19 @@ const fields = computed(() => {
   const dates = [current.starts_on, current.ends_on]
     .flatMap(date => date ? [formatWorkDate(date, { day: 'numeric', month: 'short', year: 'numeric' })] : [])
     .join(' - ')
-  const isRounded = current.pricing_method === 'hourly' && current.rounding_step_minutes > 0
+  const isFixedPrice = current.pricing_method === FIXED_METHOD
+  const shownRates = isFixedPrice ? [] : rates.value
+  const hasHourly = current.pricing_method === 'hourly' || shownRates.some(rate => rate.pricing_method === 'hourly')
+  const isRounded = hasHourly && current.rounding_step_minutes > 0
+  const rateLines = shownRates.map((rate) => {
+    const machineName = machines.value.find(machine => machine.id === rate.equipment_id)?.name
+    return `${machineName}: ${formatRate(rate.pricing_method, rate.unit_price_minor)}`
+  })
   return [
     { label: t('client'), value: contact.value?.name, to: contact.value ? `/app/contacts/${contact.value.id}` : undefined },
     { label: t('place'), value: current.place },
     { label: t('method'), value: formatRate(current.pricing_method, current.unit_price_minor) },
+    { label: t('rates'), value: rateLines.join('\n'), isQuiet: true },
     { label: t('rounding'), value: isRounded ? t('units.minutes', { count: current.rounding_step_minutes }) : null, isQuiet: true },
     { label: t('terms'), value: current.terms_text },
     { label: t('dates'), value: dates, isQuiet: true },
@@ -86,9 +95,10 @@ async function loadContact(contactId: string) {
   contact.value = data
 }
 
-async function onSaved(saved: Order) {
+async function onSaved(saved: Order, savedRates: OrderRate[]) {
   const hasNewContact = saved.contact_id !== order.value?.contact_id
   order.value = saved
+  rates.value = savedRates
   if (hasNewContact) {
     await loadContact(saved.contact_id)
   }
@@ -129,9 +139,10 @@ onMounted(async () => {
     chargesQuery = chargesQuery.gte('charge_date', company.value.tracking_start_on)
     paymentsQuery = paymentsQuery.gte('payment_date', company.value.tracking_start_on)
   }
-  const [orderResult, machinesResult, entriesResult, chargesResult, paymentsResult] = await Promise.all([
+  const [orderResult, machinesResult, ratesResult, entriesResult, chargesResult, paymentsResult] = await Promise.all([
     supabase.from('orders').select('*').eq('id', orderId).maybeSingle(),
     supabase.from('equipment').select('*'),
+    supabase.from('order_rates').select('*').eq('order_id', orderId).order('created_at'),
     supabase
       .from('work_entries')
       .select('*')
@@ -142,12 +153,13 @@ onMounted(async () => {
     paymentsQuery,
     loadBalance(orderId),
   ])
-  if (orderResult.error || machinesResult.error || entriesResult.error || chargesResult.error || paymentsResult.error) {
+  if (orderResult.error || machinesResult.error || ratesResult.error || entriesResult.error || chargesResult.error || paymentsResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   order.value = orderResult.data
   machines.value = machinesResult.data
+  rates.value = ratesResult.data
   entries.value = entriesResult.data
   charges.value = chargesResult.data
   payments.value = paymentsResult.data
@@ -164,7 +176,7 @@ onMounted(async () => {
 
     <template v-else-if="order && hasLoaded && isEditing">
       <AppTopBar :title="t('editTitle')" :back-to="cardLink" />
-      <OrderForm :order="order" @saved="onSaved" @deleted="navigateTo('/app/orders')" />
+      <OrderForm :order="order" :rates="rates" @saved="onSaved" @deleted="navigateTo('/app/orders')" />
     </template>
 
     <template v-else-if="order && hasLoaded">
@@ -262,6 +274,7 @@ onMounted(async () => {
     "client": "Client",
     "place": "Place",
     "method": "Pricing",
+    "rates": "By machine",
     "rounding": "Rounding",
     "terms": "Agreed",
     "dates": "Dates"
@@ -291,6 +304,7 @@ onMounted(async () => {
     "client": "ลูกค้า",
     "place": "หน้างาน",
     "method": "คิดราคา",
+    "rates": "รายเครื่อง",
     "rounding": "ปัดเวลา",
     "terms": "ข้อตกลง",
     "dates": "ช่วงเวลา"
@@ -320,6 +334,7 @@ onMounted(async () => {
     "client": "Клиент",
     "place": "Место",
     "method": "Как платит",
+    "rates": "По машинам",
     "rounding": "Округление",
     "terms": "Условия",
     "dates": "Сроки"

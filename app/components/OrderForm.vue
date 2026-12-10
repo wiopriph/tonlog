@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
+import type { Equipment } from '~/utils/equipment'
 import type { Contact } from '~/utils/expenses'
-import type { Order, PricingMethod } from '~/utils/orders'
+import type { Order, OrderRate, PricingMethod } from '~/utils/orders'
 import { DEFAULT_ROUNDING_STEP } from '~/utils/orders'
 
-const props = defineProps<{ order?: Order, initialContactId?: string }>()
-const emit = defineEmits<{ saved: [order: Order], deleted: [order: Order] }>()
+interface RateRow {
+  equipmentId: string | null | undefined
+  method: PricingMethod | null | undefined
+  unitPrice: string
+}
+
+const props = defineProps<{ order?: Order, rates?: OrderRate[], initialContactId?: string }>()
+const emit = defineEmits<{ saved: [order: Order, rates: OrderRate[]], deleted: [order: Order] }>()
 
 const { t } = useI18n({ useScope: 'local' })
 const supabase = useSupabaseClient()
@@ -25,9 +32,17 @@ const state = reactive({
   terms: props.order?.terms_text ?? '',
   startsOn: props.order?.starts_on ?? '',
   endsOn: props.order?.ends_on ?? '',
+  rates: (props.rates ?? []).map((rate): RateRow => ({
+    equipmentId: rate.equipment_id,
+    method: rate.pricing_method as PricingMethod,
+    unitPrice: amountInputText(rate.unit_price_minor, minorUnit.value),
+  })),
 })
 
 const contacts = ref<Contact[]>([])
+const machines = ref<Equipment[]>([])
+// A new order saved without its rates is changed, not created again, on the next try.
+const savedOrderId = ref(props.order?.id)
 const isSaving = ref(false)
 const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
@@ -37,6 +52,32 @@ const contactItems = computed(() => contacts.value
   .map(contact => ({ label: contact.name, value: contact.id, description: contact.contact_name ?? undefined })))
 
 const methodItems = computed(() => PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method })))
+const machineMethodItems = computed(() => MACHINE_PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method })))
+
+const isFixed = computed(() => state.pricingMethod === FIXED_METHOD)
+const hasHourly = computed(() => state.pricingMethod === 'hourly'
+  || (!isFixed.value && state.rates.some(rate => rate.method === 'hourly')))
+
+// A machine is listed once: the machines of the other rows are not offered.
+function machineItemsFor(row: RateRow) {
+  const takenIds = new Set(state.rates.filter(rate => rate !== row).map(rate => rate.equipmentId))
+  return machines.value
+    .filter(machine => (!machine.archived_at || machine.id === row.equipmentId) && !takenIds.has(machine.id))
+    .map(machine => ({
+      label: machine.name,
+      value: machine.id,
+      description: machine.aliases.join(', '),
+      searchText: equipmentSearchText(machine),
+    }))
+}
+
+function addRate() {
+  state.rates.push({
+    equipmentId: null,
+    method: isFixed.value ? 'hourly' : state.pricingMethod ?? 'hourly',
+    unitPrice: '',
+  })
+}
 const roundingItems = computed(() => ROUNDING_STEPS.map(step => ({
   label: step === 0 ? t('noRounding') : t('units.minutes', { count: step }),
   value: String(step),
@@ -58,6 +99,16 @@ function validate(): FormError[] {
   }
   if (state.startsOn && state.endsOn && state.endsOn < state.startsOn) {
     errors.push({ name: 'endsOn', message: t('errors.invalid_order_dates') })
+  }
+  if (!isFixed.value) {
+    state.rates.forEach((rate, index) => {
+      if (!rate.equipmentId) {
+        errors.push({ name: `rates.${index}.equipmentId`, message: t('validation.required') })
+      }
+      if (rate.unitPrice.trim() && parseAmountInput(rate.unitPrice, minorUnit.value) === null) {
+        errors.push({ name: `rates.${index}.unitPrice`, message: t('validation.amount') })
+      }
+    })
   }
   return errors
 }
@@ -98,18 +149,33 @@ async function save() {
     starts_on: state.startsOn || null,
     ends_on: state.endsOn || null,
   }
-  const request = props.order
-    ? supabase.from('orders').update(values).eq('id', props.order.id)
+  const request = savedOrderId.value
+    ? supabase.from('orders').update(values).eq('id', savedOrderId.value)
     : supabase.from('orders').insert(values)
   const { data, error } = await request.select().single()
-  isSaving.value = false
   if (error) {
+    isSaving.value = false
     toast.add({ title: t(errorKey(error)), color: 'error' })
     return
   }
+  savedOrderId.value = data.id
   state.title = data.title
+  // A fixed price is charged as one amount, so its rates by machine are dropped.
+  const rates = isFixed.value
+    ? []
+    : state.rates.map(rate => ({
+        equipment_id: rate.equipmentId,
+        pricing_method: rate.method ?? 'hourly',
+        unit_price_minor: rate.unitPrice.trim() ? parseAmountInput(rate.unitPrice, minorUnit.value) : null,
+      }))
+  const ratesResult = await supabase.rpc('set_order_rates', { p_order_id: data.id, p_rates: rates })
+  isSaving.value = false
+  if (ratesResult.error) {
+    toast.add({ title: t(errorKey(ratesResult.error)), color: 'error' })
+    return
+  }
   toast.add({ title: t('common.saved'), color: 'success' })
-  emit('saved', data)
+  emit('saved', data, ratesResult.data)
 }
 
 async function remove() {
@@ -137,12 +203,16 @@ async function remove() {
 }
 
 onMounted(async () => {
-  const { data, error } = await supabase.from('contacts').select('*').order('name')
-  if (error) {
-    toast.add({ title: t(errorKey(error)), color: 'error' })
+  const [contactsResult, machinesResult] = await Promise.all([
+    supabase.from('contacts').select('*').order('name'),
+    supabase.from('equipment').select('*').order('name'),
+  ])
+  if (contactsResult.error || machinesResult.error) {
+    toast.add({ title: t(errorKey(contactsResult.error ?? machinesResult.error)), color: 'error' })
     return
   }
-  contacts.value = data
+  contacts.value = contactsResult.data
+  machines.value = machinesResult.data
 })
 </script>
 
@@ -178,11 +248,52 @@ onMounted(async () => {
           <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
         </div>
       </AppFieldRow>
-      <AppFieldRow v-if="state.pricingMethod === 'hourly'" :label="t('rounding')" name="roundingStep">
+      <AppFieldRow v-if="hasHourly" :label="t('rounding')" name="roundingStep">
         <AppPicker v-model="state.roundingStep" :items="roundingItems" :title="t('roundingTitle')" />
       </AppFieldRow>
     </div>
     <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t(`methodHelp.${state.pricingMethod ?? 'hourly'}`) }}</p>
+
+    <template v-if="!isFixed">
+      <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('ratesTitle') }}</h2>
+      <div v-for="(rate, index) in state.rates" :key="index" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppFieldRow :label="t('machine')" :name="`rates.${index}.equipmentId`">
+          <div class="flex items-center gap-1">
+            <div class="min-w-0 flex-1">
+              <AppPicker
+                v-model="rate.equipmentId"
+                :items="machineItemsFor(rate)"
+                :title="t('machine')"
+                :placeholder="t('chooseMachine')"
+                recent-key="machine"
+              />
+            </div>
+            <button
+              type="button"
+              class="-mr-2 flex size-10 shrink-0 items-center justify-center text-[var(--muted)]"
+              :aria-label="t('removeRate')"
+              @click="state.rates.splice(index, 1)"
+            >
+              <UIcon name="i-lucide-x" class="size-5" />
+            </button>
+          </div>
+        </AppFieldRow>
+        <AppFieldRow :label="t('method')" :name="`rates.${index}.method`">
+          <AppPicker v-model="rate.method" :items="machineMethodItems" :title="t('method')" />
+        </AppFieldRow>
+        <AppFieldRow :label="t('rate')" :name="`rates.${index}.unitPrice`">
+          <div class="flex items-center gap-2">
+            <UInput v-model="rate.unitPrice" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+            <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
+          </div>
+        </AppFieldRow>
+      </div>
+      <button type="button" class="flex h-9 items-center gap-1 rounded-lg border border-[var(--line)] bg-white px-3 text-sm" @click="addRate">
+        <UIcon name="i-lucide-plus" class="size-4" />
+        {{ t('addRate') }}
+      </button>
+      <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('ratesHelp') }}</p>
+    </template>
 
     <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
       <AppFieldRow :label="t('terms')" name="terms" is-stacked>
@@ -250,7 +361,13 @@ onMounted(async () => {
     "deleteTitle": "Delete this order?",
     "deleteText": "Its work entries stay and lose the order, its files are deleted. An order with charges or payments cannot be deleted: mark it completed.",
     "roundingTitle": "Round a day up to",
-    "notSet": "not set"
+    "notSet": "not set",
+    "ratesTitle": "Rates by machine",
+    "ratesHelp": "For when machines of one order are paid differently: an excavator by the hour, a truck by the trip. A machine that is not listed is charged by the pricing of the order.",
+    "addRate": "Add a machine",
+    "removeRate": "Remove the rate",
+    "machine": "Machine",
+    "chooseMachine": "Choose a machine"
   },
   "th": {
     "client": "ลูกค้า",
@@ -277,7 +394,13 @@ onMounted(async () => {
     "deleteTitle": "ลบออเดอร์นี้?",
     "deleteText": "รายการงานยังอยู่แต่จะไม่ผูกกับออเดอร์ ไฟล์ของออเดอร์จะถูกลบ ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ให้เปลี่ยนเป็นเสร็จแล้ว",
     "roundingTitle": "ปัดเวลาของวันขึ้นเป็น",
-    "notSet": "ไม่ระบุ"
+    "notSet": "ไม่ระบุ",
+    "ratesTitle": "ราคาแยกตามเครื่องจักร",
+    "ratesHelp": "ใช้เมื่อเครื่องจักรในออเดอร์เดียวกันคิดราคาไม่เหมือนกัน เช่น รถขุดคิดรายชั่วโมง รถบรรทุกคิดรายเที่ยว เครื่องจักรที่ไม่อยู่ในรายการจะคิดตามราคาของออเดอร์",
+    "addRate": "เพิ่มเครื่องจักร",
+    "removeRate": "ลบราคานี้",
+    "machine": "เครื่องจักร",
+    "chooseMachine": "เลือกเครื่องจักร"
   },
   "ru": {
     "client": "Клиент",
@@ -304,7 +427,13 @@ onMounted(async () => {
     "deleteTitle": "Удалить этот заказ?",
     "deleteText": "Его записи о работе останутся без заказа, его файлы будут удалены. Заказ с начислениями или платежами удалить нельзя: отметьте его завершенным.",
     "roundingTitle": "Округлять день вверх до",
-    "notSet": "не указано"
+    "notSet": "не указано",
+    "ratesTitle": "Ставки по машинам",
+    "ratesHelp": "Для случаев, когда машины одного заказа оплачиваются по-разному: экскаватор по часам, грузовик по рейсам. Машина, которой нет в списке, считается по способу и ставке заказа.",
+    "addRate": "Добавить машину",
+    "removeRate": "Убрать ставку",
+    "machine": "Машина",
+    "chooseMachine": "Выберите машину"
   }
 }
 </i18n>

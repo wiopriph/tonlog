@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 import type { Equipment, WorkEntry } from '~/utils/equipment'
-import type { Charge, Order, PricingMethod } from '~/utils/orders'
+import type { Charge, Order, OrderRate, PricingMethod } from '~/utils/orders'
 
 // initialAmountMinor is for a fixed price: what is left of the agreed total.
 const props = defineProps<{
   order: Order
   charge?: Charge
   machines: Equipment[]
+  rates?: OrderRate[]
   initialEquipmentId?: string
   initialFrom?: string
   initialTo?: string
@@ -32,12 +33,13 @@ function cappedAtToday(date: string): string {
 }
 
 const initialTo = props.charge?.period_to ?? props.initialTo ?? today.value
+const initialPricing = pricingFor(props.order, props.rates ?? [], props.initialEquipmentId)
 const state = reactive({
   equipmentId: (props.charge ? props.charge.equipment_id : props.initialEquipmentId) as string | undefined | null,
   periodFrom: props.charge?.period_from ?? props.initialFrom ?? weekStart(today.value),
   periodTo: initialTo,
-  method: (props.charge?.pricing_method ?? props.order.pricing_method) as PricingMethod,
-  unitPrice: amountInputText(props.charge ? props.charge.unit_price_minor : props.order.unit_price_minor, minorUnit.value),
+  method: (props.charge?.pricing_method ?? initialPricing.method) as PricingMethod,
+  unitPrice: amountInputText(props.charge ? props.charge.unit_price_minor : initialPricing.unitPriceMinor, minorUnit.value),
   quantity: props.charge ? String(props.charge.quantity) : '',
   amount: amountInputText(props.charge?.amount_minor ?? props.initialAmountMinor, minorUnit.value),
   reason: props.charge?.reason ?? '',
@@ -54,6 +56,8 @@ const hasLoadedEntries = ref(false)
 const isQuantityManual = ref(Boolean(props.charge))
 const isAmountManual = ref(Boolean(props.charge) || props.order.pricing_method === FIXED_METHOD)
 const isChargeDateManual = ref(Boolean(props.charge))
+// A new charge follows the pricing of the chosen machine until the method or the rate is changed by hand.
+const isPricingManual = ref(Boolean(props.charge))
 // The id is chosen here, so a save that is sent twice creates one charge.
 const draftId = crypto.randomUUID()
 const isSaving = ref(false)
@@ -74,6 +78,7 @@ const methodModel = computed<PricingMethod | null | undefined>({
   set: (method) => {
     if (method) {
       state.method = method
+      isPricingManual.value = true
     }
   },
 })
@@ -124,6 +129,15 @@ watch([calculation, proposedAmountMinor, isQuantityManual, isAmountManual], appl
 watch(() => state.method, (method) => {
   isQuantityManual.value = false
   isAmountManual.value = method === FIXED_METHOD
+})
+
+watch(() => state.equipmentId, (equipmentId) => {
+  if (isPricingManual.value) {
+    return
+  }
+  const pricing = pricingFor(props.order, props.rates ?? [], equipmentId)
+  state.method = pricing.method
+  state.unitPrice = amountInputText(pricing.unitPriceMinor, minorUnit.value)
 })
 
 watch(() => state.periodTo, (periodTo) => {
@@ -325,7 +339,7 @@ onMounted(loadEntries)
         </AppFieldRow>
         <AppFieldRow :label="t(`rateLabels.${state.method}`)" name="unitPrice">
           <div class="flex items-center gap-2">
-            <UInput v-model="state.unitPrice" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+            <UInput v-model="state.unitPrice" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" @update:model-value="isPricingManual = true" />
             <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
           </div>
         </AppFieldRow>

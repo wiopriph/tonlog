@@ -339,6 +339,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_rates": {
+                  Row: {
+                    "company_id": string,"created_at": string,"equipment_id": string,"id": string,"order_id": string,"pricing_method": string,"unit_price_minor": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id"?: string,"created_at"?: string,"equipment_id": string,"id"?: string,"order_id": string,"pricing_method": string,"unit_price_minor"?: number | null
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"equipment_id"?: string,"id"?: string,"order_id"?: string,"pricing_method"?: string,"unit_price_minor"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_rates_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_rates_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_rates_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_balances"
+      referencedColumns: ["order_id"]
+    },{
+      foreignKeyName: "order_rates_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orders": {
                   Row: {
                     "company_id": string,"contact_id": string,"created_at": string,"created_by": string,"ends_on": string | null,"id": string,"place": string | null,"pricing_method": string,"rounding_step_minutes": number,"starts_on": string | null,"status": string,"terms_text": string | null,"title": string,"unit_price_minor": number | null,"updated_at": string,"updated_by": string
@@ -716,6 +754,22 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "charges"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"set_order_rates":
+{ Args: { "p_order_id": string,"p_rates": Json }; Returns: {
+              "company_id": string,
+"created_at": string,
+"equipment_id": string,
+"id": string,
+"order_id": string,
+"pricing_method": string,
+"unit_price_minor": number | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "order_rates"
         isOneToOne: false
         isSetofReturn: true
       } },

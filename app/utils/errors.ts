@@ -54,6 +54,7 @@ const KNOWN_ERROR_CODES = [
   'order_not_found',
   'order_in_use',
   'invalid_order_dates',
+  'invalid_order_rates',
   'charge_not_found',
   'invalid_charge',
   'charge_equipment_required',

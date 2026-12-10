@@ -15,7 +15,7 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'Open "More", then "Charge the week", and choose the week.',
-            'Under "Ready to charge" there is one block for every order and machine with work in that week. Tonlog has already counted the quantity and the amount from the work entries.',
+            'Under "Ready to charge" there is one block for every order and machine with work in that week. Tonlog has already counted the quantity and the amount from the work entries; a machine with its own rate in the order is counted by that rate.',
             'Check the lines. If you agreed something else with the client, change the quantity, the rate or the amount, and write the reason in "Why it differs from the calculation".',
             'Tap "Charge the chosen" at the bottom; the total of the chosen is shown above the button. The charges are created, and the debts of the clients grow by these amounts.',
           ]),
@@ -27,7 +27,7 @@ export const charges: GuideArticle = {
         blocks: [
           list([
             '"Work without an order": choose an order for each entry, and it moves to the lines above.',
-            '"Charged by hand": fixed prices with something left to charge, and work that does not fit the method of its order, for example trips in an order paid by the hour. Open the charge and set the amount yourself.',
+            '"Charged by hand": fixed prices with something left to charge, and work that does not fit the way its machine is paid, for example trips of a machine paid by the hour. Open the charge and set the amount yourself. If a truck is always paid by the trip, give it its own rate in the order.',
             'Entries marked "To clarify" are not offered. Clarify them first.',
           ]),
         ],
@@ -73,7 +73,7 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'เปิด "เพิ่มเติม" แล้วเปิด "เรียกเก็บประจำสัปดาห์" และเลือกสัปดาห์',
-            'ใต้หัวข้อ "พร้อมเรียกเก็บ" มีหนึ่งบล็อกสำหรับแต่ละออเดอร์และเครื่องจักรที่มีงานในสัปดาห์นั้น Tonlog คำนวณจำนวนและยอดเงินจากรายการงานไว้ให้แล้ว',
+            'ใต้หัวข้อ "พร้อมเรียกเก็บ" มีหนึ่งบล็อกสำหรับแต่ละออเดอร์และเครื่องจักรที่มีงานในสัปดาห์นั้น Tonlog คำนวณจำนวนและยอดเงินจากรายการงานไว้ให้แล้ว ถ้าเครื่องจักรมีราคาของตัวเองในออเดอร์ จะคำนวณตามราคานั้น',
             'ตรวจแต่ละบรรทัด ถ้าตกลงกับลูกค้าไว้ต่างจากนี้ ให้แก้จำนวน ราคา หรือยอดเงิน แล้วเขียนเหตุผลในช่อง "ทำไมไม่ตรงกับที่คำนวณ"',
             'แตะ "เรียกเก็บรายการที่เลือก" ที่ด้านล่าง ยอดรวมของรายการที่เลือกแสดงอยู่เหนือปุ่ม รายการเรียกเก็บจะถูกสร้าง และยอดค้างของลูกค้าเพิ่มขึ้นตามยอดเหล่านี้',
           ]),
@@ -85,7 +85,7 @@ export const charges: GuideArticle = {
         blocks: [
           list([
             '"งานที่ไม่มีออเดอร์": เลือกออเดอร์ให้แต่ละรายการ แล้วรายการจะย้ายขึ้นไปอยู่ในบรรทัดด้านบน',
-            '"เรียกเก็บเอง": ราคาเหมาที่ยังเหลือเรียกเก็บ และงานที่ไม่ตรงกับวิธีคิดของออเดอร์ เช่น เที่ยวในออเดอร์ที่จ่ายรายชั่วโมง เปิดรายการเรียกเก็บแล้วใส่ยอดเอง',
+            '"เรียกเก็บเอง": ราคาเหมาที่ยังเหลือเรียกเก็บ และงานที่ไม่ตรงกับวิธีคิดราคาของเครื่องจักรนั้น เช่น เที่ยวของเครื่องจักรที่คิดรายชั่วโมง เปิดรายการเรียกเก็บแล้วใส่ยอดเอง ถ้ารถบรรทุกคิดรายเที่ยวเสมอ ให้เพิ่มราคาของรถคันนั้นในออเดอร์',
             'รายการที่มีเครื่องหมาย "ต้องตรวจสอบ" จะไม่ถูกเสนอ ต้องแก้ให้เรียบร้อยก่อน',
           ]),
         ],
@@ -131,7 +131,7 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'Откройте "Еще", потом "Начислить за неделю", и выберите неделю.',
-            'Под заголовком "Готово к начислению" стоит по одному блоку на каждый заказ и машину с работой за эту неделю. Tonlog уже посчитал количество и сумму по записям о работе.',
+            'Под заголовком "Готово к начислению" стоит по одному блоку на каждый заказ и машину с работой за эту неделю. Tonlog уже посчитал количество и сумму по записям о работе; если у машины в заказе своя ставка, расчет идет по ней.',
             'Проверьте строки. Если с клиентом договорились иначе, измените количество, ставку или сумму и напишите причину в "Почему отличается от расчета".',
             'Нажмите "Начислить выбранное" внизу; над кнопкой виден итог выбранного. Начисления создаются, и долги клиентов вырастают на эти суммы.',
           ]),
@@ -143,7 +143,7 @@ export const charges: GuideArticle = {
         blocks: [
           list([
             '"Работа без заказа": выберите заказ для каждой записи, и она перейдет в строки выше.',
-            '"Начисляется вручную": фиксированные цены, по которым еще есть что начислить, и работа, которая не подходит под способ расчета своего заказа, например рейсы в заказе с оплатой по часам. Откройте начисление и укажите сумму сами.',
+            '"Начисляется вручную": фиксированные цены, по которым еще есть что начислить, и работа, которая не подходит под способ оплаты своей машины, например рейсы машины с оплатой по часам. Откройте начисление и укажите сумму сами. Если грузовик всегда оплачивается по рейсам, добавьте ему свою ставку в заказе.',
             'Записи с отметкой "Уточнить" не предлагаются. Сначала уточните их.',
           ]),
         ],

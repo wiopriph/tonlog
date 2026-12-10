@@ -4,10 +4,13 @@ import type { WorkEntry } from '~/utils/equipment'
 type Tables = Database['public']['Tables']
 export type Order = Tables['orders']['Row']
 export type Charge = Tables['charges']['Row']
+export type OrderRate = Tables['order_rates']['Row']
 
 export const PRICING_METHODS = ['hourly', 'daily', 'weekly', 'per_trip', 'fixed'] as const
 export type PricingMethod = typeof PRICING_METHODS[number]
 export const FIXED_METHOD: PricingMethod = 'fixed'
+// A machine of an order is paid by what it does; a fixed price belongs to the whole order.
+export const MACHINE_PRICING_METHODS = PRICING_METHODS.filter(method => method !== FIXED_METHOD)
 
 export const ROUNDING_STEPS = [0, 15, 30, 60] as const
 export const DEFAULT_ROUNDING_STEP = 30
@@ -23,6 +26,21 @@ export interface OrderBalance {
   received_minor: number
   balance_minor: number
   uncharged_count: number
+}
+
+export interface Pricing {
+  method: PricingMethod
+  unitPriceMinor: number | null
+}
+
+// The machine's own rate in the order, or the method and rate of the order itself.
+// A fixed price order has no rates by machine.
+export function pricingFor(order: Order, rates: OrderRate[], equipmentId: string | null | undefined): Pricing {
+  const rate = order.pricing_method === FIXED_METHOD
+    ? undefined
+    : rates.find(item => item.order_id === order.id && item.equipment_id === equipmentId)
+  const source = rate ?? order
+  return { method: source.pricing_method as PricingMethod, unitPriceMinor: source.unit_price_minor }
 }
 
 export type ChargeableEntry = Pick<WorkEntry, 'id' | 'work_date' | 'kind' | 'net_minutes' | 'trip_count'>

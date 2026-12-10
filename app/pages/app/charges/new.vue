@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { Equipment } from '~/utils/equipment'
-import type { Order, OrderBalance } from '~/utils/orders'
+import type { Order, OrderBalance, OrderRate } from '~/utils/orders'
 
 definePageMeta({ layout: 'app' })
 
 interface Draft {
   order: Order
+  rates: OrderRate[]
   equipmentId?: string
   from?: string
   to?: string
@@ -35,9 +36,10 @@ const backTo = computed(() => orderId.value ? `/app/orders/${orderId.value}` : '
 
 // Without a machine and a period in the address the form opens on the oldest uncharged work of the order.
 async function loadDraft(id: string) {
-  const [orderResult, balanceResult, entriesResult] = await Promise.all([
+  const [orderResult, balanceResult, ratesResult, entriesResult] = await Promise.all([
     supabase.from('orders').select('*').eq('id', id).maybeSingle(),
     supabase.from('order_balances').select('*').eq('order_id', id).maybeSingle(),
+    supabase.from('order_rates').select('*').eq('order_id', id),
     supabase
       .from('work_entries')
       .select('equipment_id, work_date')
@@ -46,7 +48,7 @@ async function loadDraft(id: string) {
       .eq('needs_review', false)
       .order('work_date'),
   ])
-  if (orderResult.error || entriesResult.error) {
+  if (orderResult.error || ratesResult.error || entriesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
@@ -65,6 +67,7 @@ async function loadDraft(id: string) {
     : 0
   draft.value = {
     order,
+    rates: ratesResult.data,
     equipmentId,
     from: isIsoDate(queryFrom) ? queryFrom : dates[0],
     to: isIsoDate(queryTo) ? queryTo : dates[dates.length - 1],
@@ -118,6 +121,7 @@ onMounted(async () => {
         :key="draft.order.id"
         :order="draft.order"
         :machines="machines"
+        :rates="draft.rates"
         :initial-equipment-id="draft.equipmentId"
         :initial-from="draft.from"
         :initial-to="draft.to"

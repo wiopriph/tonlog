@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Equipment, WorkEntry } from '~/utils/equipment'
-import type { ChargeableEntry, ChargeCalculation, Order, OrderBalance } from '~/utils/orders'
+import type { ChargeableEntry, ChargeCalculation, Order, OrderBalance, OrderRate, PricingMethod } from '~/utils/orders'
 
 definePageMeta({ layout: 'app' })
 
@@ -9,6 +9,7 @@ interface Proposal {
   id: string
   order: Order
   equipmentId: string
+  method: PricingMethod
   entries: ChargeableEntry[]
   isSelected: boolean
   unitPrice: string
@@ -33,6 +34,7 @@ useHead({ title: () => t('title') })
 
 const orders = ref<Order[]>([])
 const machines = ref<Equipment[]>([])
+const rates = ref<OrderRate[]>([])
 const balances = ref<Record<string, OrderBalance>>({})
 const entries = shallowRef<WorkEntry[]>([])
 const proposals = ref<Proposal[]>([])
@@ -56,7 +58,7 @@ const clearEntries = computed(() => entries.value.filter(entry => !entry.needs_r
 const reviewCount = computed(() => entries.value.length - clearEntries.value.length)
 const looseEntries = computed(() => clearEntries.value.filter(entry => !entry.order_id))
 const proposedIds = computed(() => new Set(proposals.value.flatMap(proposal => proposal.entries.map(entry => entry.id))))
-// What the week cannot charge by itself: active fixed prices with something left, and work that does not fit its order's method.
+// What the week cannot charge by itself: active fixed prices with something left, and work that does not fit the method of its machine.
 const manualOrders = computed(() => {
   const counts = new Map<string, number>()
   for (const entry of clearEntries.value) {
@@ -88,7 +90,7 @@ function machineName(equipmentId: string): string {
 
 function calculationOf(proposal: Proposal): ChargeCalculation {
   const unitPriceMinor = parseAmountInput(proposal.unitPrice, minorUnit.value) ?? 0
-  return calculateCharge(proposal.order.pricing_method, proposal.entries, unitPriceMinor, proposal.order.rounding_step_minutes)
+  return calculateCharge(proposal.method, proposal.entries, unitPriceMinor, proposal.order.rounding_step_minutes)
 }
 
 function isByHand(proposal: Proposal): boolean {
@@ -141,7 +143,8 @@ function buildProposals() {
   const groups = new Map<string, WorkEntry[]>()
   for (const entry of clearEntries.value) {
     const order = orders.value.find(item => item.id === entry.order_id)
-    if (!order || order.pricing_method === FIXED_METHOD || !fitsMethod(entry, order.pricing_method)) {
+    if (!order || order.pricing_method === FIXED_METHOD
+      || !fitsMethod(entry, pricingFor(order, rates.value, entry.equipment_id).method)) {
       continue
     }
     const key = `${order.id}|${entry.equipment_id}`
@@ -150,13 +153,15 @@ function buildProposals() {
   proposals.value = [...groups.values()].map((groupEntries) => {
     const first = groupEntries[0] as WorkEntry
     const order = orders.value.find(item => item.id === first.order_id) as Order
+    const pricing = pricingFor(order, rates.value, first.equipment_id)
     const proposal: Proposal = {
       id: crypto.randomUUID(),
       order,
       equipmentId: first.equipment_id,
+      method: pricing.method,
       entries: groupEntries,
-      isSelected: Boolean(order.unit_price_minor),
-      unitPrice: amountInputText(order.unit_price_minor, minorUnit.value),
+      isSelected: Boolean(pricing.unitPriceMinor),
+      unitPrice: amountInputText(pricing.unitPriceMinor, minorUnit.value),
       quantity: '',
       amount: '',
       reason: '',
@@ -219,7 +224,7 @@ async function chargeSelected() {
     period_from: monday.value,
     period_to: sunday.value,
     charge_date: chargeDate.value,
-    pricing_method: proposal.order.pricing_method,
+    pricing_method: proposal.method,
     quantity: parseQuantityInput(proposal.quantity),
     unit_price_minor: parseAmountInput(proposal.unitPrice, minorUnit.value),
     amount_minor: parseAmountInput(proposal.amount, minorUnit.value),
@@ -250,16 +255,18 @@ function chargeLink(order: Order) {
 watch(monday, loadWeek)
 
 onMounted(async () => {
-  const [ordersResult, machinesResult] = await Promise.all([
+  const [ordersResult, machinesResult, ratesResult] = await Promise.all([
     supabase.from('orders').select('*').order('created_at', { ascending: false }),
     supabase.from('equipment').select('*'),
+    supabase.from('order_rates').select('*'),
   ])
-  if (ordersResult.error || machinesResult.error) {
+  if (ordersResult.error || machinesResult.error || ratesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
     return
   }
   orders.value = ordersResult.data
   machines.value = machinesResult.data
+  rates.value = ratesResult.data
   await loadWeek()
   hasLoaded.value = true
 })
@@ -301,7 +308,7 @@ onMounted(async () => {
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">{{ proposal.order.title }}</span>
               <span class="block truncate text-[13px] text-[var(--muted)]">
-                {{ [machineName(proposal.equipmentId), t(`pricingMethods.${proposal.order.pricing_method}`)].filter(Boolean).join(' · ') }}
+                {{ [machineName(proposal.equipmentId), t(`pricingMethods.${proposal.method}`)].filter(Boolean).join(' · ') }}
               </span>
             </span>
           </label>
@@ -316,7 +323,7 @@ onMounted(async () => {
             </ul>
             <p class="pt-1 text-[13px] text-[var(--muted)]">
               {{ calculationOf(proposal).amountMinor > 0
-                ? t('calculated', { quantity: formatQuantity(proposal.order.pricing_method, calculationOf(proposal).quantity), amount: formatMoney(calculationOf(proposal).amountMinor) })
+                ? t('calculated', { quantity: formatQuantity(proposal.method, calculationOf(proposal).quantity), amount: formatMoney(calculationOf(proposal).amountMinor) })
                 : t('noRate') }}
             </p>
           </div>
@@ -438,7 +445,7 @@ onMounted(async () => {
     "reason": "Why it differs from the calculation",
     "backToCalculation": "Back to the calculation",
     "rate": "Rate",
-    "noRate": "The order has no rate yet: type the rate here.",
+    "noRate": "No rate is set yet: type the rate here.",
     "selectedTotal": "Chosen: {count}",
     "chargeDateText": "charge date {date}",
     "chargeSelected": "Charge the chosen",
@@ -449,7 +456,7 @@ onMounted(async () => {
     "chooseOrder": "Choose an order",
     "addOrder": "Add an order",
     "manualTitle": "Charged by hand",
-    "manualText": "Fixed prices with something left to charge, and work that does not fit the order's method. Open the charge and set the amount yourself.",
+    "manualText": "Fixed prices with something left to charge, and work that does not fit the pricing of its machine in the order. Open the charge and set the amount yourself.",
     "contractLeft": "still to charge {left}",
     "charge": "Charge",
     "reviewSkipped": "Entries marked \"To clarify\" are not offered: {count}",
@@ -467,7 +474,7 @@ onMounted(async () => {
     "reason": "ทำไมไม่ตรงกับที่คำนวณ",
     "backToCalculation": "กลับไปใช้ยอดที่คำนวณ",
     "rate": "ราคา",
-    "noRate": "ออเดอร์นี้ยังไม่มีราคา พิมพ์ราคาที่นี่",
+    "noRate": "ยังไม่ได้กำหนดราคา พิมพ์ราคาที่นี่",
     "selectedTotal": "เลือกแล้ว: {count}",
     "chargeDateText": "วันที่เรียกเก็บ {date}",
     "chargeSelected": "เรียกเก็บรายการที่เลือก",
@@ -478,7 +485,7 @@ onMounted(async () => {
     "chooseOrder": "เลือกออเดอร์",
     "addOrder": "เพิ่มออเดอร์",
     "manualTitle": "เรียกเก็บเอง",
-    "manualText": "ราคาเหมาที่ยังเรียกเก็บไม่ครบ และงานที่ไม่ตรงกับวิธีคิดเงินของออเดอร์ เปิดรายการเรียกเก็บแล้วกำหนดยอดเอง",
+    "manualText": "ราคาเหมาที่ยังเรียกเก็บไม่ครบ และงานที่ไม่ตรงกับวิธีคิดราคาของเครื่องจักรในออเดอร์ เปิดรายการเรียกเก็บแล้วกำหนดยอดเอง",
     "contractLeft": "เหลือเรียกเก็บ {left}",
     "charge": "เรียกเก็บ",
     "reviewSkipped": "รายการที่ \"ต้องตรวจสอบ\" จะไม่แสดงให้เลือก: {count}",
@@ -496,7 +503,7 @@ onMounted(async () => {
     "reason": "Почему отличается от расчета",
     "backToCalculation": "Вернуть расчет",
     "rate": "Ставка",
-    "noRate": "У заказа пока нет ставки: введите ставку здесь.",
+    "noRate": "Ставка пока не указана: введите ее здесь.",
     "selectedTotal": "Выбрано: {count}",
     "chargeDateText": "дата начисления {date}",
     "chargeSelected": "Начислить выбранное",
@@ -507,7 +514,7 @@ onMounted(async () => {
     "chooseOrder": "Выберите заказ",
     "addOrder": "Добавить заказ",
     "manualTitle": "Начисляется вручную",
-    "manualText": "Фиксированные цены, по которым еще есть что начислить, и работа, которая не подходит под способ расчета заказа. Откройте начисление и укажите сумму сами.",
+    "manualText": "Фиксированные цены, по которым еще есть что начислить, и работа, которая не подходит под способ оплаты своей машины в заказе. Откройте начисление и укажите сумму сами.",
     "contractLeft": "осталось начислить {left}",
     "charge": "Начислить",
     "reviewSkipped": "Записи с отметкой \"Уточнить\" не предлагаются: {count}",
