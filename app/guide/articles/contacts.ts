@@ -32,6 +32,7 @@ export const contacts: GuideArticle = {
           list([
             '"Owes us": charged to this client minus received from them.',
             '"We owe": bought from this contact minus paid to them.',
+            'The "Received" and "Paid" buttons add a payment with this contact already chosen.',
             'The orders, the charges, the purchases and the payments of the contact.',
           ]),
           note('The two debts are shown separately and are never set off against each other. If you agree a set-off, record it as two payments.'),
@@ -41,13 +42,13 @@ export const contacts: GuideArticle = {
       {
         heading: 'Old debts',
         blocks: [
-          text('If a contact already owed you, or you owed them, on the day you started keeping the books in Tonlog, enter the amount in the card under "Old debts at the start of tracking". A negative number is an advance.'),
+          text('If a contact already owed you, or you owed them, on the day you started keeping the books in Tonlog, tap "Edit" in the card and enter the amount under "Old debts at the start of tracking". A negative number is an advance.'),
         ],
       },
       {
         heading: 'A contact you no longer work with',
         blocks: [
-          text('Archive it. An archived contact is not offered in new entries, and its history stays.'),
+          text('Tap "Edit" in the card and then "Archive". An archived contact is not offered in new entries, and its history stays.'),
         ],
       },
     ],
@@ -78,6 +79,7 @@ export const contacts: GuideArticle = {
           list([
             '"เขาค้างเรา": ยอดที่เรียกเก็บจากลูกค้ารายนี้ ลบด้วยยอดที่รับมาแล้ว',
             '"เราค้างเขา": ยอดที่ซื้อจากผู้ติดต่อรายนี้ ลบด้วยยอดที่จ่ายไปแล้ว',
+            'ปุ่ม "รับเงิน" และ "จ่ายเงิน" เพิ่มรายการเงินโดยเลือกผู้ติดต่อนี้ไว้แล้ว',
             'ออเดอร์ รายการเรียกเก็บ การซื้อ และรายการเงินของผู้ติดต่อ',
           ]),
           note('ยอดค้างสองฝั่งแสดงแยกกันและไม่หักลบกันเอง ถ้าตกลงหักลบกัน ให้บันทึกเป็นรายการเงินสองรายการ'),
@@ -87,13 +89,13 @@ export const contacts: GuideArticle = {
       {
         heading: 'ยอดค้างเก่า',
         blocks: [
-          text('ถ้าผู้ติดต่อค้างคุณอยู่แล้ว หรือคุณค้างเขาอยู่แล้ว ในวันที่เริ่มบันทึกบัญชีใน Tonlog ให้ใส่ยอดในหน้าของผู้ติดต่อ หัวข้อยอดค้างเก่า ณ วันเริ่มบันทึกบัญชี ตัวเลขติดลบคือเงินล่วงหน้า'),
+          text('ถ้าผู้ติดต่อค้างคุณอยู่แล้ว หรือคุณค้างเขาอยู่แล้ว ในวันที่เริ่มบันทึกบัญชีใน Tonlog ให้แตะ "แก้ไข" ในหน้าของผู้ติดต่อ แล้วใส่ยอดใต้หัวข้อยอดค้างเก่า ณ วันเริ่มบันทึกบัญชี ตัวเลขติดลบคือเงินล่วงหน้า'),
         ],
       },
       {
         heading: 'ผู้ติดต่อที่ไม่ได้ทำงานด้วยแล้ว',
         blocks: [
-          text('เก็บถาวรไว้ ผู้ติดต่อที่เก็บถาวรแล้วจะไม่แสดงให้เลือกในรายการใหม่ และประวัติยังอยู่'),
+          text('แตะ "แก้ไข" ในหน้าของผู้ติดต่อ แล้วแตะ "เก็บถาวร" ผู้ติดต่อที่เก็บถาวรแล้วจะไม่แสดงให้เลือกในรายการใหม่ และประวัติยังอยู่'),
         ],
       },
     ],
@@ -124,6 +126,7 @@ export const contacts: GuideArticle = {
           list([
             '"Должен нам": начислено этому клиенту минус получено от него.',
             '"Мы должны": куплено у этого контакта минус оплачено ему.',
+            'Кнопки "Получено" и "Выплачено" добавляют платеж с уже выбранным контактом.',
             'Заказы, начисления, покупки и платежи контакта.',
           ]),
           note('Два долга показаны отдельно и никогда не зачитываются друг против друга. Если вы договорились о взаимозачете, запишите его двумя платежами.'),
@@ -133,13 +136,13 @@ export const contacts: GuideArticle = {
       {
         heading: 'Старые долги',
         blocks: [
-          text('Если контакт уже был должен вам или вы ему в день, когда вы начали вести учет в Tonlog, внесите сумму в карточке в блоке "Старые долги на начало учета". Отрицательное число - это аванс.'),
+          text('Если контакт уже был должен вам или вы ему в день, когда вы начали вести учет в Tonlog, нажмите "Изменить" в карточке и внесите сумму в блоке "Старые долги на начало учета". Отрицательное число - это аванс.'),
         ],
       },
       {
         heading: 'Контакт, с которым больше не работаете',
         blocks: [
-          text('Отправьте его в архив. Контакт в архиве не предлагается в новых записях, а его история остается.'),
+          text('Нажмите "Изменить" в карточке, затем "В архив". Контакт в архиве не предлагается в новых записях, а его история остается.'),
         ],
       },
     ],

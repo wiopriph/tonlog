@@ -15,9 +15,9 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'Open "More", then "Charge the week", and choose the week.',
-            'Under "Ready to charge" there is one line for every order and machine with work in that week. Tonlog has already counted the quantity and the amount from the work entries.',
+            'Under "Ready to charge" there is one block for every order and machine with work in that week. Tonlog has already counted the quantity and the amount from the work entries.',
             'Check the lines. If you agreed something else with the client, change the quantity, the rate or the amount, and write the reason in "Why it differs from the calculation".',
-            'Tap "Charge the chosen". The charges are created, and the debts of the clients grow by these amounts.',
+            'Tap "Charge the chosen" at the bottom; the total of the chosen is shown above the button. The charges are created, and the debts of the clients grow by these amounts.',
           ]),
           note('Charging the same week again offers nothing: every work entry can be in one charge only.'),
         ],
@@ -49,7 +49,7 @@ export const charges: GuideArticle = {
           text('In the card of an order tap "Charge". Choose the machine and the dates, tick the work entries, check the amount and save.'),
           list([
             'Use it for a fixed price, for delivery, dumping fees and other extras: choose "Fixed price", type the amount and describe it in the note.',
-            '"Date of the charge" is the day from which the client owes the amount.',
+            '"Date" at the end of the form is the day from which the client owes the amount.',
             'For a fixed price on two machines make two charges, one for each machine. The card of the order shows how much of the agreed total is charged.',
           ]),
         ],
@@ -57,7 +57,7 @@ export const charges: GuideArticle = {
       {
         heading: 'Look through and correct',
         blocks: [
-          text('"Charges" under "More" lists all charges of a week or a month, with filters by machine and by client.'),
+          text('"Charges" under "More" lists all charges of a week or a month, with the filters "To clarify", machine and client.'),
           text('Open a charge to change it or delete it. After deleting, its work entries are not charged again and the debt of the client is recalculated.'),
           links(['orders', 'debts']),
         ],
@@ -73,9 +73,9 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'เปิด "เพิ่มเติม" แล้วเปิด "เรียกเก็บประจำสัปดาห์" และเลือกสัปดาห์',
-            'ใต้หัวข้อ "พร้อมเรียกเก็บ" มีหนึ่งบรรทัดสำหรับแต่ละออเดอร์และเครื่องจักรที่มีงานในสัปดาห์นั้น Tonlog คำนวณจำนวนและยอดเงินจากรายการงานไว้ให้แล้ว',
+            'ใต้หัวข้อ "พร้อมเรียกเก็บ" มีหนึ่งบล็อกสำหรับแต่ละออเดอร์และเครื่องจักรที่มีงานในสัปดาห์นั้น Tonlog คำนวณจำนวนและยอดเงินจากรายการงานไว้ให้แล้ว',
             'ตรวจแต่ละบรรทัด ถ้าตกลงกับลูกค้าไว้ต่างจากนี้ ให้แก้จำนวน ราคา หรือยอดเงิน แล้วเขียนเหตุผลในช่อง "ทำไมไม่ตรงกับที่คำนวณ"',
-            'แตะ "เรียกเก็บรายการที่เลือก" รายการเรียกเก็บจะถูกสร้าง และยอดค้างของลูกค้าเพิ่มขึ้นตามยอดเหล่านี้',
+            'แตะ "เรียกเก็บรายการที่เลือก" ที่ด้านล่าง ยอดรวมของรายการที่เลือกแสดงอยู่เหนือปุ่ม รายการเรียกเก็บจะถูกสร้าง และยอดค้างของลูกค้าเพิ่มขึ้นตามยอดเหล่านี้',
           ]),
           note('เรียกเก็บสัปดาห์เดิมซ้ำจะไม่มีอะไรให้เรียกเก็บ: รายการงานหนึ่งรายการอยู่ได้ในรายการเรียกเก็บเดียวเท่านั้น'),
         ],
@@ -107,7 +107,7 @@ export const charges: GuideArticle = {
           text('ในหน้าของออเดอร์แตะ "เรียกเก็บ" เลือกเครื่องจักรและวันที่ ติ๊กรายการงาน ตรวจยอดเงินแล้วบันทึก'),
           list([
             'ใช้กับราคาเหมา ค่าขนส่ง ค่าทิ้ง และค่าใช้จ่ายเพิ่มอื่น ๆ: เลือก "ราคาเหมา" พิมพ์ยอดเงิน แล้วอธิบายในหมายเหตุ',
-            '"วันที่เรียกเก็บ" คือวันที่ลูกค้าเริ่มค้างยอดนี้',
+            '"วันที่" ท้ายแบบฟอร์มคือวันที่ลูกค้าเริ่มค้างยอดนี้',
             'ราคาเหมาสำหรับเครื่องจักรสองคัน ให้ทำสองรายการ คันละหนึ่งรายการ หน้าของออเดอร์แสดงว่าเรียกเก็บไปแล้วเท่าไรจากยอดที่ตกลงไว้',
           ]),
         ],
@@ -115,7 +115,7 @@ export const charges: GuideArticle = {
       {
         heading: 'ดูและแก้ไข',
         blocks: [
-          text('"รายการเรียกเก็บ" ใน "เพิ่มเติม" แสดงรายการเรียกเก็บทั้งหมดของสัปดาห์หรือเดือน พร้อมตัวกรองตามเครื่องจักรและลูกค้า'),
+          text('"รายการเรียกเก็บ" ใน "เพิ่มเติม" แสดงรายการเรียกเก็บทั้งหมดของสัปดาห์หรือเดือน พร้อมตัวกรอง "ต้องตรวจสอบ" เครื่องจักร และลูกค้า'),
           text('เปิดรายการเรียกเก็บเพื่อแก้ไขหรือลบ หลังลบแล้ว รายการงานจะกลับเป็นยังไม่ได้เรียกเก็บ และยอดค้างของลูกค้าจะถูกคำนวณใหม่'),
           links(['orders', 'debts']),
         ],
@@ -131,9 +131,9 @@ export const charges: GuideArticle = {
         blocks: [
           steps([
             'Откройте "Еще", потом "Начислить за неделю", и выберите неделю.',
-            'В блоке "Готово к начислению" стоит по одной строке на каждый заказ и машину с работой за эту неделю. Tonlog уже посчитал количество и сумму по записям о работе.',
+            'Под заголовком "Готово к начислению" стоит по одному блоку на каждый заказ и машину с работой за эту неделю. Tonlog уже посчитал количество и сумму по записям о работе.',
             'Проверьте строки. Если с клиентом договорились иначе, измените количество, ставку или сумму и напишите причину в "Почему отличается от расчета".',
-            'Нажмите "Начислить выбранное". Начисления создаются, и долги клиентов вырастают на эти суммы.',
+            'Нажмите "Начислить выбранное" внизу; над кнопкой виден итог выбранного. Начисления создаются, и долги клиентов вырастают на эти суммы.',
           ]),
           note('Повторное начисление за ту же неделю ничего не предложит: каждая запись о работе может быть только в одном начислении.'),
         ],
@@ -165,7 +165,7 @@ export const charges: GuideArticle = {
           text('В карточке заказа нажмите "Начислить". Выберите машину и даты, отметьте записи о работе, проверьте сумму и сохраните.'),
           list([
             'Так начисляют фиксированную цену, доставку, плату за свалку и другие дополнительные работы: выберите "Фиксированная цена", введите сумму и опишите ее в заметке.',
-            '"Дата начисления" - это день, с которого клиент должен эту сумму.',
+            '"Дата" в конце формы - это день, с которого клиент должен эту сумму.',
             'Для фиксированной цены на две машины сделайте два начисления, по одному на каждую машину. Карточка заказа показывает, сколько из согласованной суммы уже начислено.',
           ]),
         ],
@@ -173,7 +173,7 @@ export const charges: GuideArticle = {
       {
         heading: 'Просмотреть и исправить',
         blocks: [
-          text('"Начисления" в разделе "Еще" показывает все начисления за неделю или месяц, с фильтрами по машине и по клиенту.'),
+          text('"Начисления" в разделе "Еще" показывает все начисления за неделю или месяц, с фильтрами "Уточнить", по машине и по клиенту.'),
           text('Откройте начисление, чтобы изменить или удалить его. После удаления его записи о работе снова становятся неначисленными, а долг клиента пересчитывается.'),
           links(['orders', 'debts']),
         ],

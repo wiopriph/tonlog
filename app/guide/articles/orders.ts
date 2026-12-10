@@ -50,7 +50,7 @@ export const orders: GuideArticle = {
             'At the top: how much the client still owes for this order, how much was charged and received.',
             '"Charge" makes a charge for this order, "Received" records the money the client paid.',
             '"Offer and files": the offer given to the client, the final receipt, photos of the site.',
-            'Below: the charges, the work entries, the money received and the terms of the order.',
+            'Below: the terms of the order, the charges, the work entries, the money received and the files. "Edit" at the top opens the form of the order.',
           ]),
           links(['charges', 'money']),
         ],
@@ -65,7 +65,7 @@ export const orders: GuideArticle = {
       {
         heading: 'Finish the order',
         blocks: [
-          text('Tap "Mark as completed" when the job is done. A completed order is not offered in new work entries. Its history and the debt stay, and you can still charge it and receive money for it. It can be returned to active.'),
+          text('When the job is done, tap "Mark as completed" at the bottom of the card. A completed order is not offered in new work entries. Its history and the debt stay, and you can still charge it and receive money for it. It can be returned to active.'),
           note('An order with charges or payments cannot be deleted, only completed.'),
         ],
       },
@@ -115,7 +115,7 @@ export const orders: GuideArticle = {
             'ด้านบน: ลูกค้ายังค้างสำหรับออเดอร์นี้เท่าไร เรียกเก็บไปเท่าไร และรับมาแล้วเท่าไร',
             '"เรียกเก็บ" สร้างรายการเรียกเก็บของออเดอร์นี้ "รับเงิน" บันทึกเงินที่ลูกค้าจ่ายมา',
             '"ใบเสนอราคาและไฟล์": ใบเสนอราคาที่ให้ลูกค้า ใบเสร็จตอนจบงาน รูปหน้างาน',
-            'ด้านล่าง: รายการเรียกเก็บ รายการงาน เงินที่รับแล้ว และเงื่อนไขของออเดอร์',
+            'ด้านล่าง: เงื่อนไขของออเดอร์ รายการเรียกเก็บ รายการงาน เงินที่รับแล้ว และไฟล์ ปุ่ม "แก้ไข" ด้านบนเปิดแบบฟอร์มของออเดอร์',
           ]),
           links(['charges', 'money']),
         ],
@@ -130,7 +130,7 @@ export const orders: GuideArticle = {
       {
         heading: 'ปิดออเดอร์',
         blocks: [
-          text('แตะ "เปลี่ยนเป็นเสร็จแล้ว" เมื่องานจบ ออเดอร์ที่เสร็จแล้วจะไม่แสดงให้เลือกในรายการงานใหม่ ประวัติและยอดค้างยังอยู่ และยังเรียกเก็บกับรับเงินของออเดอร์นี้ได้ เปลี่ยนกลับเป็นกำลังทำได้'),
+          text('เมื่องานจบ แตะ "เปลี่ยนเป็นเสร็จแล้ว" ที่ด้านล่างของหน้าออเดอร์ ออเดอร์ที่เสร็จแล้วจะไม่แสดงให้เลือกในรายการงานใหม่ ประวัติและยอดค้างยังอยู่ และยังเรียกเก็บกับรับเงินของออเดอร์นี้ได้ เปลี่ยนกลับเป็นกำลังทำได้'),
           note('ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ทำได้แค่เปลี่ยนเป็นเสร็จแล้ว'),
         ],
       },
@@ -180,7 +180,7 @@ export const orders: GuideArticle = {
             'Вверху: сколько клиент еще должен по этому заказу, сколько начислено и получено.',
             '"Начислить" создает начисление по этому заказу, "Получено" записывает деньги, которые заплатил клиент.',
             '"Оффер и файлы": оффер, который дали клиенту, итоговый чек, фото объекта.',
-            'Ниже: начисления, записи о работе, полученные деньги и условия заказа.',
+            'Ниже: условия заказа, начисления, записи о работе, полученные деньги и файлы. "Изменить" в верхней строке открывает форму заказа.',
           ]),
           links(['charges', 'money']),
         ],
@@ -195,7 +195,7 @@ export const orders: GuideArticle = {
       {
         heading: 'Завершить заказ',
         blocks: [
-          text('Нажмите "Отметить завершенным", когда работа сделана. Завершенный заказ не предлагается в новых записях о работе. Его история и долг остаются, по нему по-прежнему можно начислять и получать деньги. Его можно вернуть в активные.'),
+          text('Когда работа сделана, нажмите "Отметить завершенным" внизу карточки. Завершенный заказ не предлагается в новых записях о работе. Его история и долг остаются, по нему по-прежнему можно начислять и получать деньги. Его можно вернуть в активные.'),
           note('Заказ с начислениями или платежами нельзя удалить, только завершить.'),
         ],
       },

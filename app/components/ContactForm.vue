@@ -120,7 +120,7 @@ async function save() {
   "en": {
     "name": "Name",
     "nameHelp": "client, shop, workshop",
-    "contactName": "Contact person",
+    "contactName": "Contact",
     "phone": "Phone",
     "notes": "Notes",
     "openingTitle": "Old debts at the start of tracking",
@@ -144,7 +144,7 @@ async function save() {
   "ru": {
     "name": "Название",
     "nameHelp": "клиент, магазин, мастерская",
-    "contactName": "Контактное лицо",
+    "contactName": "Контакт",
     "phone": "Телефон",
     "notes": "Заметки",
     "openingTitle": "Старые долги на начало учета",

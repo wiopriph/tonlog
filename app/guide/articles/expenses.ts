@@ -14,7 +14,7 @@ export const expenses: GuideArticle = {
         heading: 'Add an expense',
         blocks: [
           steps([
-            'Open "Expenses" and add an expense. Enter the date of the purchase, what was bought and the amount.',
+            'Open "Expenses" and add an expense. Enter the amount, what was bought and the date of the purchase.',
             'Choose the category: fuel, parts, repair services, maintenance, delivery and transport, dump and disposal, hired machines or other.',
             'For fuel enter the liters. Tonlog shows the price per liter, so a typing mistake is easy to see.',
             'Choose the machine. Without a machine the expense is shared by the whole company.',
@@ -53,7 +53,7 @@ export const expenses: GuideArticle = {
         blocks: [
           list([
             'The list shows a week or a month with the total and the liters of fuel bought.',
-            'Filters: machine, category, repair, contact and "Not paid".',
+            'Filters in one row: "Not paid", "To clarify", then machine, category, repair and contact.',
             'An expense marked "To clarify" is saved but not counted in the totals until you fix it.',
           ]),
           note('Several purchases for one breakdown are collected into a repair, so you see what the repair cost in total.'),
@@ -70,7 +70,7 @@ export const expenses: GuideArticle = {
         heading: 'เพิ่มค่าใช้จ่าย',
         blocks: [
           steps([
-            'เปิด "ค่าใช้จ่าย" แล้วเพิ่มรายการ ใส่วันที่ซื้อ ซื้ออะไร และยอดเงิน',
+            'เปิด "ค่าใช้จ่าย" แล้วเพิ่มรายการ ใส่ยอดเงิน ซื้ออะไร และวันที่ซื้อ',
             'เลือกหมวด: น้ำมัน อะไหล่ ค่าแรงซ่อม บำรุงรักษา ขนส่ง ค่าทิ้งขยะ เช่าเครื่องจักร หรืออื่นๆ',
             'ถ้าเป็นน้ำมันให้ใส่จำนวนลิตร Tonlog จะแสดงราคาต่อลิตร ทำให้เห็นง่ายถ้าพิมพ์ผิด',
             'เลือกเครื่องจักร ถ้าไม่เลือก ค่าใช้จ่ายจะเป็นค่าใช้จ่ายรวมของทั้งบริษัท',
@@ -109,7 +109,7 @@ export const expenses: GuideArticle = {
         blocks: [
           list([
             'รายการแสดงเป็นสัปดาห์หรือเดือน พร้อมยอดรวมและจำนวนลิตรน้ำมันที่ซื้อ',
-            'ตัวกรอง: เครื่องจักร หมวด งานซ่อม ผู้ติดต่อ และ "ยังไม่จ่าย"',
+            'ตัวกรองอยู่ในแถวเดียว: "ยังไม่จ่าย" "ต้องตรวจสอบ" ตามด้วยเครื่องจักร หมวด งานซ่อม และผู้ติดต่อ',
             'ค่าใช้จ่ายที่มีเครื่องหมาย "ต้องตรวจสอบ" ถูกบันทึกไว้ แต่ไม่นับในยอดรวมจนกว่าคุณจะแก้',
           ]),
           note('การซื้อหลายครั้งสำหรับการเสียครั้งเดียวรวมเป็นงานซ่อมได้ ทำให้เห็นว่างานซ่อมนั้นใช้เงินรวมเท่าไร'),
@@ -126,7 +126,7 @@ export const expenses: GuideArticle = {
         heading: 'Добавить расход',
         blocks: [
           steps([
-            'Откройте "Расходы" и добавьте расход. Укажите дату покупки, что купили и сумму.',
+            'Откройте "Расходы" и добавьте расход. Укажите сумму, что купили и дату покупки.',
             'Выберите категорию: топливо, запчасти, услуги ремонта, обслуживание, доставка и перевозка, свалка и утилизация, аренда техники или другое.',
             'Для топлива укажите литры. Tonlog показывает цену за литр, поэтому опечатку легко заметить.',
             'Выберите машину. Без машины расход считается общим для всей компании.',
@@ -165,7 +165,7 @@ export const expenses: GuideArticle = {
         blocks: [
           list([
             'Список показывает неделю или месяц с итогом и литрами купленного топлива.',
-            'Фильтры: машина, категория, ремонт, контакт и "Не оплачено".',
+            'Фильтры в одну строку: "Не оплачено", "Уточнить", затем машина, категория, ремонт и контакт.',
             'Расход с отметкой "Уточнить" сохраняется, но не считается в итогах, пока вы его не исправите.',
           ]),
           note('Несколько покупок на одну поломку собираются в ремонт, и вы видите, во сколько ремонт обошелся в сумме.'),

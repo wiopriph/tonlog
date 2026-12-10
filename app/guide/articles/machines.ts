@@ -26,7 +26,7 @@ export const machines: GuideArticle = {
       {
         heading: 'The card of a machine',
         blocks: [
-          text('Tap a machine to open its card. The "Costs" block shows the expenses of the machine, the expenses per day of work, and how much of them are repairs and fuel.'),
+          text('Tap a machine to open its card. "Edit" at the top opens the form with its fields. The "Costs" block shows the expenses of the machine, the expenses per day of work, and how much of them are repairs and fuel.'),
           text('Below are the recent work of the machine and its repairs. From here you can add work or a repair for this machine at once.'),
           links(['work', 'repairs']),
         ],
@@ -34,7 +34,7 @@ export const machines: GuideArticle = {
       {
         heading: 'When a machine is sold or returned',
         blocks: [
-          text('Open the card and tap "Archive". An archived machine is not offered in new entries, but its history and the reports stay. It can be restored at any time.'),
+          text('Open the card, tap "Edit" and then "Archive" at the end of the form. An archived machine is not offered in new entries, but its history and the reports stay. It can be restored at any time.'),
           note('A machine is never deleted, so old weeks keep their numbers.'),
         ],
       },
@@ -60,7 +60,7 @@ export const machines: GuideArticle = {
       {
         heading: 'หน้าของเครื่องจักร',
         blocks: [
-          text('แตะที่เครื่องจักรเพื่อเปิดหน้าของมัน ส่วน "ต้นทุน" แสดงค่าใช้จ่ายของเครื่องจักร ค่าใช้จ่ายต่อวันทำงาน และในนั้นเป็นค่าซ่อมกับค่าน้ำมันเท่าไร'),
+          text('แตะที่เครื่องจักรเพื่อเปิดหน้าของมัน ปุ่ม "แก้ไข" ด้านบนเปิดแบบฟอร์มของเครื่องจักร ส่วน "ต้นทุน" แสดงค่าใช้จ่ายของเครื่องจักร ค่าใช้จ่ายต่อวันทำงาน และในนั้นเป็นค่าซ่อมกับค่าน้ำมันเท่าไร'),
           text('ด้านล่างคืองานล่าสุดของเครื่องจักรและงานซ่อม จากหน้านี้เพิ่มงานหรืองานซ่อมของเครื่องจักรคันนี้ได้เลย'),
           links(['work', 'repairs']),
         ],
@@ -68,7 +68,7 @@ export const machines: GuideArticle = {
       {
         heading: 'เมื่อขายหรือคืนเครื่องจักร',
         blocks: [
-          text('เปิดหน้าของเครื่องจักรแล้วแตะ "เก็บถาวร" เครื่องจักรที่เก็บถาวรแล้วจะไม่แสดงให้เลือกในรายการใหม่ แต่ประวัติและรายงานยังอยู่ และกู้คืนได้ทุกเมื่อ'),
+          text('เปิดหน้าของเครื่องจักร แตะ "แก้ไข" แล้วแตะ "เก็บถาวร" ที่ท้ายแบบฟอร์ม เครื่องจักรที่เก็บถาวรแล้วจะไม่แสดงให้เลือกในรายการใหม่ แต่ประวัติและรายงานยังอยู่ และกู้คืนได้ทุกเมื่อ'),
           note('เครื่องจักรไม่ถูกลบ ตัวเลขของสัปดาห์เก่าจึงยังคงเดิม'),
         ],
       },
@@ -94,7 +94,7 @@ export const machines: GuideArticle = {
       {
         heading: 'Карточка машины',
         blocks: [
-          text('Нажмите на машину, чтобы открыть ее карточку. Блок "Затраты" показывает расходы машины, расходы на день работы и сколько из них ремонты и топливо.'),
+          text('Нажмите на машину, чтобы открыть ее карточку. "Изменить" в верхней строке открывает форму с ее полями. Блок "Затраты" показывает расходы машины, расходы на день работы и сколько из них ремонты и топливо.'),
           text('Ниже находятся недавняя работа машины и ее ремонты. Отсюда можно сразу добавить работу или ремонт для этой машины.'),
           links(['work', 'repairs']),
         ],
@@ -102,7 +102,7 @@ export const machines: GuideArticle = {
       {
         heading: 'Когда машину продали или вернули',
         blocks: [
-          text('Откройте карточку и нажмите "В архив". Машина в архиве не предлагается в новых записях, но ее история и отчеты остаются. Ее можно восстановить в любой момент.'),
+          text('Откройте карточку, нажмите "Изменить" и в конце формы "В архив". Машина в архиве не предлагается в новых записях, но ее история и отчеты остаются. Ее можно восстановить в любой момент.'),
           note('Машина никогда не удаляется, поэтому старые недели сохраняют свои цифры.'),
         ],
       },

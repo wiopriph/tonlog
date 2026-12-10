@@ -11,10 +11,10 @@ export const work: GuideArticle = {
     summary: 'What each machine did each day: hours or trips. This is the base for charging the clients.',
     sections: [
       {
-        heading: 'The table of the week',
+        heading: 'The day and the week',
         blocks: [
-          text('Open "Work". The rows are the machines, the columns are the days of the week. A cell shows the hours and the trips of the machine on that day.'),
-          text('Tap a cell to add work or to open the day. The arrows move to the previous and the next week.'),
+          text('Open "Work". It opens on today: the strip of days at the top, then the machines with work, and below them the machines without work with a "+" to add it.'),
+          text('Switch to "Week" to see a table: the rows are the machines, the columns are the days. A cell shows the hours and the trips; tap it to add work or to open the day. The arrows move to the previous and the next week.'),
         ],
       },
       {
@@ -25,7 +25,7 @@ export const work: GuideArticle = {
             'Choose the order if you already know it. It is optional: the order can also be set later, when you charge the client.',
             'Enter the work. "From - to" is for the start and the end, with several intervals if the machine moved between sites. "Total time" is for when only the hours are known. "Trips" is for trucks.',
             'The place and the description are optional. If the work came to you as a message, paste it into "Original message" to keep the proof.',
-            'Tap "Save", or "Save and add another" to enter the next machine at once.',
+            'Tap "Save", or "Save and add" to enter the next machine at once.',
           ]),
           note('Enter the net working time. Lunch is not subtracted again.'),
         ],
@@ -34,7 +34,7 @@ export const work: GuideArticle = {
         heading: 'Faster entry',
         blocks: [
           list([
-            'On the screen of a day, "Repeat previous day" copies the entries of the latest day with work into an empty day. You then change only what differs.',
+            'In the "Day" view, "Repeat previous day" copies the entries of the latest day with work into an empty day. You then change only what differs.',
             'When an order is chosen, its place is filled in by itself.',
             'One machine cannot have two entries at the same time on the same day: Tonlog warns about the overlap.',
           ]),
@@ -43,7 +43,7 @@ export const work: GuideArticle = {
       {
         heading: 'When something is unclear',
         blocks: [
-          text('Turn on "To clarify" and save. The entry is kept, but it is not counted in the totals and is not offered for charging. Its cell in the table is yellow, and "Home" reminds you about it.'),
+          text('Turn on "To clarify" and save. The entry is kept, but it is not counted in the totals and is not offered for charging. It is shown in yellow, and "Home" reminds you about it.'),
         ],
       },
       {
@@ -60,10 +60,10 @@ export const work: GuideArticle = {
     summary: 'เครื่องจักรแต่ละคันทำอะไรในแต่ละวัน: ชั่วโมงหรือเที่ยว นี่คือฐานสำหรับการเรียกเก็บเงินจากลูกค้า',
     sections: [
       {
-        heading: 'ตารางของสัปดาห์',
+        heading: 'วันและสัปดาห์',
         blocks: [
-          text('เปิด "งาน" แถวคือเครื่องจักร คอลัมน์คือวันในสัปดาห์ แต่ละช่องแสดงชั่วโมงและเที่ยวของเครื่องจักรในวันนั้น'),
-          text('แตะที่ช่องเพื่อเพิ่มงานหรือเปิดดูวันนั้น ลูกศรใช้เลื่อนไปสัปดาห์ก่อนหน้าและสัปดาห์ถัดไป'),
+          text('เปิด "งาน" หน้าจอจะเปิดที่วันนี้: แถบวันอยู่ด้านบน ถัดมาคือเครื่องจักรที่มีงาน และด้านล่างคือเครื่องจักรที่ยังไม่มีงาน พร้อมปุ่ม "+" สำหรับเพิ่มงาน'),
+          text('สลับเป็น "สัปดาห์" เพื่อดูตาราง: แถวคือเครื่องจักร คอลัมน์คือวัน แต่ละช่องแสดงชั่วโมงและเที่ยว แตะที่ช่องเพื่อเพิ่มงานหรือเปิดดูวันนั้น ลูกศรใช้เลื่อนไปสัปดาห์ก่อนหน้าและสัปดาห์ถัดไป'),
         ],
       },
       {
@@ -74,7 +74,7 @@ export const work: GuideArticle = {
             'เลือกออเดอร์ถ้ารู้อยู่แล้ว ไม่บังคับ: กำหนดออเดอร์ทีหลังตอนเรียกเก็บจากลูกค้าก็ได้',
             'ใส่งาน "เริ่ม - เลิก" ใช้ใส่เวลาเริ่มและเวลาเลิก ใส่ได้หลายช่วงถ้าเครื่องจักรย้ายหน้างาน "เวลารวม" ใช้เมื่อรู้แค่จำนวนชั่วโมง "เที่ยว" ใช้กับรถบรรทุก',
             'หน้างานและคำอธิบายไม่บังคับ ถ้างานถูกส่งมาเป็นข้อความ ให้วางลงใน "ข้อความต้นฉบับ" เพื่อเก็บไว้เป็นหลักฐาน',
-            'แตะ "บันทึก" หรือ "บันทึกและเพิ่มอีก" เพื่อใส่เครื่องจักรคันถัดไปทันที',
+            'แตะ "บันทึก" หรือ "บันทึกและเพิ่ม" เพื่อใส่เครื่องจักรคันถัดไปทันที',
           ]),
           note('ใส่เวลาทำงานสุทธิ ระบบจะไม่หักเวลาพักเที่ยงซ้ำอีก'),
         ],
@@ -83,7 +83,7 @@ export const work: GuideArticle = {
         heading: 'บันทึกให้เร็วขึ้น',
         blocks: [
           list([
-            'ในหน้าจอของวัน ปุ่ม "ทำซ้ำวันก่อนหน้า" คัดลอกรายการของวันล่าสุดที่มีงานมาใส่ในวันที่ยังว่าง แล้วคุณแก้เฉพาะส่วนที่ต่างกัน',
+            'ในมุมมอง "วัน" ปุ่ม "ทำซ้ำวันก่อนหน้า" คัดลอกรายการของวันล่าสุดที่มีงานมาใส่ในวันที่ยังว่าง แล้วคุณแก้เฉพาะส่วนที่ต่างกัน',
             'เมื่อเลือกออเดอร์ หน้างานของออเดอร์จะถูกใส่ให้เอง',
             'เครื่องจักรคันเดียวมีสองรายการในเวลาเดียวกันของวันเดียวกันไม่ได้: Tonlog จะเตือนเมื่อเวลาซ้อนกัน',
           ]),
@@ -92,7 +92,7 @@ export const work: GuideArticle = {
       {
         heading: 'เมื่อมีอะไรไม่ชัดเจน',
         blocks: [
-          text('เปิด "ต้องตรวจสอบ" แล้วบันทึก รายการจะถูกเก็บไว้ แต่ไม่นับในยอดรวมและไม่ถูกเสนอให้เรียกเก็บ ช่องของรายการในตารางจะเป็นสีเหลือง และ "หน้าหลัก" จะเตือนให้'),
+          text('เปิด "ต้องตรวจสอบ" แล้วบันทึก รายการจะถูกเก็บไว้ แต่ไม่นับในยอดรวมและไม่ถูกเสนอให้เรียกเก็บ รายการจะแสดงเป็นสีเหลือง และ "หน้าหลัก" จะเตือนให้'),
         ],
       },
       {
@@ -109,10 +109,10 @@ export const work: GuideArticle = {
     summary: 'Что каждая машина делала каждый день: часы или рейсы. Это основа для начисления клиентам.',
     sections: [
       {
-        heading: 'Таблица недели',
+        heading: 'День и неделя',
         blocks: [
-          text('Откройте "Работа". Строки - это машины, столбцы - дни недели. В ячейке видны часы и рейсы машины за этот день.'),
-          text('Нажмите на ячейку, чтобы добавить работу или открыть день. Стрелки переходят к предыдущей и следующей неделе.'),
+          text('Откройте "Работа". Экран открывается на сегодняшнем дне: сверху полоска дней, ниже машины с работой, под ними машины без работы с кнопкой "+".'),
+          text('Переключите на "Неделя", чтобы увидеть таблицу: строки - это машины, столбцы - дни. В ячейке видны часы и рейсы; нажмите на нее, чтобы добавить работу или открыть день. Стрелки переходят к предыдущей и следующей неделе.'),
         ],
       },
       {
@@ -123,7 +123,7 @@ export const work: GuideArticle = {
             'Выберите заказ, если уже знаете его. Это необязательно: заказ можно указать и позже, когда будете начислять клиенту.',
             'Внесите работу. "С - по" подходит для начала и конца, с несколькими интервалами, если машина переезжала между объектами. "Общее время" подходит, когда известны только часы. "Рейсы" подходит для грузовиков.',
             'Место и описание необязательны. Если о работе вам написали сообщением, вставьте его в "Исходное сообщение", чтобы сохранить подтверждение.',
-            'Нажмите "Сохранить" или "Сохранить и добавить еще", чтобы сразу внести следующую машину.',
+            'Нажмите "Сохранить" или "Сохранить и еще", чтобы сразу внести следующую машину.',
           ]),
           note('Вносите чистое рабочее время. Обед повторно не вычитается.'),
         ],
@@ -132,7 +132,7 @@ export const work: GuideArticle = {
         heading: 'Как вносить быстрее',
         blocks: [
           list([
-            'На экране дня "Повторить предыдущий день" копирует записи последнего дня с работой в пустой день. После этого вы меняете только то, что отличается.',
+            'В виде "День" кнопка "Повторить предыдущий день" копирует записи последнего дня с работой в пустой день. После этого вы меняете только то, что отличается.',
             'Когда выбран заказ, его место подставляется само.',
             'У одной машины не может быть двух записей в одно время в один день: Tonlog предупреждает о пересечении.',
           ]),
@@ -141,7 +141,7 @@ export const work: GuideArticle = {
       {
         heading: 'Когда что-то непонятно',
         blocks: [
-          text('Включите "Уточнить" и сохраните. Запись сохранится, но не будет считаться в итогах и не будет предлагаться к начислению. Ее ячейка в таблице желтая, и "Главная" о ней напоминает.'),
+          text('Включите "Уточнить" и сохраните. Запись сохранится, но не будет считаться в итогах и не будет предлагаться к начислению. Она показана желтым, и "Главная" о ней напоминает.'),
         ],
       },
       {

@@ -34,7 +34,7 @@ export const payroll: GuideArticle = {
         heading: 'Confirm',
         blocks: [
           steps([
-            'Check the week. Grey days are not confirmed yet and are not counted anywhere.',
+            'Check the week. Days with a dashed frame are not confirmed yet and are not counted anywhere.',
             'Tap "Confirm the week". Every day up to today is confirmed with its amount.',
             'From this moment the days are counted in the salary and in what the company owes the worker.',
           ]),
@@ -85,7 +85,7 @@ export const payroll: GuideArticle = {
         heading: 'ยืนยัน',
         blocks: [
           steps([
-            'ตรวจสัปดาห์ วันที่เป็นสีเทายังไม่ได้ยืนยันและยังไม่ถูกนับที่ไหนเลย',
+            'ตรวจสัปดาห์ วันที่มีกรอบเส้นประยังไม่ได้ยืนยันและยังไม่ถูกนับที่ไหนเลย',
             'แตะ "ยืนยันทั้งสัปดาห์" ทุกวันจนถึงวันนี้จะถูกยืนยันพร้อมยอดเงินของวันนั้น',
             'ตั้งแต่ตอนนี้ วันเหล่านั้นจะถูกนับในค่าแรงและในยอดที่บริษัทค้างพนักงาน',
           ]),
@@ -136,7 +136,7 @@ export const payroll: GuideArticle = {
         heading: 'Подтвердить',
         blocks: [
           steps([
-            'Проверьте неделю. Серые дни еще не подтверждены и нигде не считаются.',
+            'Проверьте неделю. Дни с пунктирной рамкой еще не подтверждены и нигде не считаются.',
             'Нажмите "Подтвердить неделю". Каждый день до сегодняшнего подтверждается со своей суммой.',
             'С этого момента дни считаются в зарплате и в том, что компания должна работнику.',
           ]),

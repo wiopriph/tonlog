@@ -37,6 +37,7 @@ export const team: GuideArticle = {
           list([
             'The name, the currency and the time zone. The currency is locked after the first expense or payment.',
             '"Start of tracking": the day from which money and debts are counted, and the money the company had that morning.',
+            'One "Save" button at the bottom saves the whole screen, the profile included.',
           ]),
           links(['getting-started']),
         ],
@@ -81,6 +82,7 @@ export const team: GuideArticle = {
           list([
             'ชื่อ สกุลเงิน และเขตเวลา สกุลเงินจะถูกล็อกหลังจากมีค่าใช้จ่ายหรือรายการเงินรายการแรก',
             '"วันเริ่มบันทึกบัญชี": วันที่เริ่มนับเงินและยอดค้าง และเงินที่บริษัทมีในเช้าวันนั้น',
+            'ปุ่ม "บันทึก" ปุ่มเดียวด้านล่างบันทึกทั้งหน้าจอ รวมถึงโปรไฟล์ด้วย',
           ]),
           links(['getting-started']),
         ],
@@ -125,6 +127,7 @@ export const team: GuideArticle = {
           list([
             'Название, валюта и часовой пояс. Валюта закрывается от изменений после первого расхода или платежа.',
             '"Начало учета": день, с которого считаются деньги и долги, и деньги, которые были у компании в то утро.',
+            'Одна кнопка "Сохранить" внизу сохраняет весь экран, включая профиль.',
           ]),
           links(['getting-started']),
         ],

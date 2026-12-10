@@ -15,11 +15,10 @@ export const money: GuideArticle = {
         blocks: [
           steps([
             'Open "Money" and add a payment.',
-            'Choose "Received" or "Paid" and enter the date the money moved.',
-            'Choose from whom or to whom: a contact or an employee.',
-            'Enter the amount.',
+            'Choose "Received" or "Paid", enter the amount and the date the money moved.',
+            'Choose from whom or to whom: a contact or an employee. Their debt is shown under the name.',
             'If you like, name the order the client paid for, or the purchase you paid. Without them the payment still reduces the debt.',
-            'The note is a good place for the transfer number.',
+            'The transfer number has its own field, "Transfer no.".',
           ]),
         ],
       },
@@ -46,8 +45,8 @@ export const money: GuideArticle = {
         heading: 'The screen of a period',
         blocks: [
           list([
-            'The money at the start of the week or the month, the change, and the list of payments.',
-            'Filters: contact, and received or paid.',
+            'Four numbers for the week or the month: at the start, received, paid and the change. Below them is the list of payments.',
+            'Filters: "To clarify", received or paid, and contact.',
             'A payment marked "To clarify" is saved but not counted in the money and the debts.',
             'The "Debts" button opens the list of who owes whom.',
           ]),
@@ -65,11 +64,10 @@ export const money: GuideArticle = {
         blocks: [
           steps([
             'เปิด "เงิน" แล้วเพิ่มรายการ',
-            'เลือก "รับเงิน" หรือ "จ่ายเงิน" แล้วใส่วันที่เงินเคลื่อนไหว',
-            'เลือกว่ารับจากใครหรือจ่ายให้ใคร: ผู้ติดต่อหรือพนักงาน',
-            'ใส่ยอดเงิน',
+            'เลือก "รับเงิน" หรือ "จ่ายเงิน" แล้วใส่ยอดเงินและวันที่เงินเคลื่อนไหว',
+            'เลือกว่ารับจากใครหรือจ่ายให้ใคร: ผู้ติดต่อหรือพนักงาน ยอดค้างจะแสดงอยู่ใต้ชื่อ',
             'ถ้าต้องการ ระบุออเดอร์ที่ลูกค้าจ่าย หรือการซื้อที่คุณจ่าย ถ้าไม่ระบุ รายการเงินก็ยังลดยอดค้างอยู่ดี',
-            'หมายเหตุเหมาะสำหรับใส่เลขที่โอนเงิน',
+            'เลขที่โอนเงินมีช่องของตัวเอง คือ "เลขที่โอน"',
           ]),
         ],
       },
@@ -96,8 +94,8 @@ export const money: GuideArticle = {
         heading: 'หน้าจอของช่วงเวลา',
         blocks: [
           list([
-            'เงินตอนต้นสัปดาห์หรือต้นเดือน การเปลี่ยนแปลง และรายการเงิน',
-            'ตัวกรอง: ผู้ติดต่อ และรับเงินหรือจ่ายเงิน',
+            'ตัวเลขสี่ตัวของสัปดาห์หรือเดือน: ต้นช่วง รับเงิน จ่ายเงิน และการเปลี่ยนแปลง ด้านล่างคือรายการเงิน',
+            'ตัวกรอง: "ต้องตรวจสอบ" รับเงินหรือจ่ายเงิน และผู้ติดต่อ',
             'รายการเงินที่มีเครื่องหมาย "ต้องตรวจสอบ" ถูกบันทึกไว้ แต่ไม่นับในเงินและยอดค้าง',
             'ปุ่ม "ยอดค้าง" เปิดรายการว่าใครค้างใคร',
           ]),
@@ -115,11 +113,10 @@ export const money: GuideArticle = {
         blocks: [
           steps([
             'Откройте "Деньги" и добавьте платеж.',
-            'Выберите "Получено" или "Выплачено" и укажите дату движения денег.',
-            'Выберите, от кого или кому: контакт или сотрудник.',
-            'Введите сумму.',
+            'Выберите "Получено" или "Выплачено", введите сумму и дату движения денег.',
+            'Выберите, от кого или кому: контакт или сотрудник. Под именем показан его долг.',
             'Если хотите, укажите заказ, за который заплатил клиент, или покупку, которую оплатили вы. Без них платеж все равно уменьшит долг.',
-            'Заметка подходит для номера перевода.',
+            'Для номера перевода есть свое поле "Перевод №".',
           ]),
         ],
       },
@@ -146,8 +143,8 @@ export const money: GuideArticle = {
         heading: 'Экран периода',
         blocks: [
           list([
-            'Деньги на начало недели или месяца, изменение и список платежей.',
-            'Фильтры: контакт, получено или выплачено.',
+            'Четыре числа за неделю или месяц: на начало, получено, выплачено и изменение. Ниже список платежей.',
+            'Фильтры: "Уточнить", получено или выплачено, контакт.',
             'Платеж с отметкой "Уточнить" сохраняется, но не считается в деньгах и долгах.',
             'Кнопка "Долги" открывает список, кто кому должен.',
           ]),

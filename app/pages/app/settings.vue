@@ -132,7 +132,7 @@ onMounted(async () => {
         <AppFieldRow :label="t('currency')" name="currencyCode">
           <AppPicker v-model="state.currencyCode" :items="currencyItems" :title="t('currency')" :is-disabled="isCurrencyLocked" />
         </AppFieldRow>
-        <AppFieldRow :label="t('timeZone')" name="timeZone">
+        <AppFieldRow :label="t('timeZoneLabel')" name="timeZone">
           <AppPicker v-model="state.timeZone" :items="timeZoneItems" :title="t('timeZone')" />
         </AppFieldRow>
       </div>
@@ -213,7 +213,8 @@ onMounted(async () => {
     "name": "Name",
     "currency": "Currency",
     "timeZone": "Time zone",
-    "notSet": "Not set"
+    "notSet": "Not set",
+    "timeZoneLabel": "Time zone"
   },
   "th": {
     "title": "การตั้งค่า",
@@ -232,7 +233,8 @@ onMounted(async () => {
     "name": "ชื่อบริษัท",
     "currency": "สกุลเงิน",
     "timeZone": "เขตเวลา",
-    "notSet": "ยังไม่ได้กำหนด"
+    "notSet": "ยังไม่ได้กำหนด",
+    "timeZoneLabel": "เขตเวลา"
   },
   "ru": {
     "title": "Настройки",
@@ -251,7 +253,8 @@ onMounted(async () => {
     "name": "Название",
     "currency": "Валюта",
     "timeZone": "Часовой пояс",
-    "notSet": "Не указана"
+    "notSet": "Не указана",
+    "timeZoneLabel": "Пояс"
   }
 }
 </i18n>
