@@ -4,6 +4,14 @@
 @theme { --font-sans: 'Arial', 'Helvetica Neue', sans-serif; }
 
 :root { --paper: #f6f5f0; --ink: #272d27; --muted: #777c71; --line: #dddfd5; --yellow: #edc544; }
+/* The cabinet theme (docs/design-system.md); the public site keeps the :root values. */
+html.app-ui {
+  --card: #fff; --muted: #666b60; --faint: #a7ab9f; --fill: #e6e9df; --danger: #a3392b;
+  --review: #edc544; --review-bg: #fbf3d3; --review-line: #e6c551; --review-ink: #7a5c00;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+  --ui-primary: var(--ink); --ui-radius: 0.3125rem;
+}
+html.app-ui body { font-family: var(--font-sans); }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, 'Helvetica Neue', sans-serif; -webkit-font-smoothing: antialiased; }
 ::selection { background: #edc54480; }

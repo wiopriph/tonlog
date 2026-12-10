@@ -2,27 +2,34 @@
 definePageMeta({ layout: 'app' })
 
 const { t } = useI18n({ useScope: 'local' })
-const { email, signOut } = useAccount()
-const { moreLinks } = useAppMenu()
+const { company, email, signOut } = useAccount()
+const { moreGroups } = useAppMenu()
 
 useHead({ title: () => t('title') })
 </script>
 
 <template>
-  <div class="space-y-4">
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+  <div>
+    <AppTopBar :title="t('title')" />
 
-    <nav class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-      <NuxtLink v-for="link in moreLinks" :key="link.to" :to="link.to" class="flex items-center gap-3 px-4 py-3.5 text-[var(--ink)]">
-        <UIcon :name="link.icon" class="size-5 text-[var(--muted)]" />
-        <span class="flex-1">{{ link.label }}</span>
-        <UIcon name="i-lucide-chevron-right" class="size-4 text-[var(--muted)]" />
-      </NuxtLink>
-    </nav>
+    <div class="px-1 pb-3">
+      <p class="truncate text-lg font-semibold">{{ company?.name }}</p>
+      <p class="truncate text-[13px] text-[var(--muted)]">{{ email }}</p>
+    </div>
 
     <div class="space-y-2">
-      <p class="truncate text-sm text-[var(--muted)]">{{ email }}</p>
-      <UButton color="neutral" variant="outline" icon="i-lucide-log-out" @click="signOut">{{ t('common.signOut') }}</UButton>
+      <nav v-for="(group, groupIndex) in moreGroups" :key="groupIndex" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <NuxtLink v-for="link in group" :key="link.to" :to="link.to" class="flex min-h-12 items-center gap-3 px-3 text-[var(--ink)]">
+          <UIcon :name="link.icon" class="size-5 shrink-0 text-[var(--muted)]" />
+          <span class="min-w-0 flex-1 truncate">{{ link.label }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--muted)]" />
+        </NuxtLink>
+      </nav>
+
+      <button type="button" class="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border border-[var(--line)] bg-white font-semibold" @click="signOut">
+        <UIcon name="i-lucide-log-out" class="size-5" />
+        {{ t('common.signOut') }}
+      </button>
     </div>
   </div>
 </template>

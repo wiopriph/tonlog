@@ -4,6 +4,10 @@ const { locale, locales, setLocale } = useI18n({ useScope: 'global' })
 const { profile, company, email, signOut } = useAccount()
 const { moreLinks } = useAppMenu()
 const route = useRoute()
+const { isShown: hasActionBar } = useActionBar()
+
+// The class carries the cabinet theme to windows that open outside the layout.
+useHead({ htmlAttrs: { class: 'app-ui' } })
 
 const mainItems = computed(() => [
   { to: '/app', label: t('home'), icon: 'i-lucide-house' },
@@ -46,33 +50,29 @@ watch(() => profile.value?.ui_locale, (code) => {
 <template>
   <!-- Bottom bar on a phone, side menu on a computer. -->
   <div class="flex min-h-svh flex-col lg:pl-56">
-    <header class="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--paper)]">
-      <div class="mx-auto flex h-14 w-full max-w-2xl items-center px-4">
-        <span class="truncate text-base font-semibold">{{ company?.name }}</span>
-      </div>
-    </header>
-
-    <main class="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-28 lg:pb-10">
+    <main class="mx-auto w-full max-w-2xl flex-1 px-3 pt-1 pb-36 lg:pt-4 lg:pb-10">
       <slot />
     </main>
 
-    <nav class="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--line)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <!-- A screen with a save bar is one task: the bar takes the place of the menu. -->
+    <nav v-if="!hasActionBar" class="fixed inset-x-0 bottom-0 z-10 border-t border-[var(--line)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div class="mx-auto flex w-full max-w-2xl">
         <NuxtLink
           v-for="item in barItems"
           :key="item.to"
           :to="item.to"
-          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs"
+          class="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight"
           :class="item.to === barActive ? 'font-semibold text-[var(--ink)]' : 'text-[var(--muted)]'"
           :aria-current="item.to === barActive ? 'page' : undefined"
         >
-          <UIcon :name="item.icon" class="size-5" />
+          <UIcon :name="item.icon" class="size-[22px]" />
           {{ item.label }}
         </NuxtLink>
       </div>
     </nav>
 
     <aside class="fixed inset-y-0 left-0 z-10 hidden w-56 flex-col border-r border-[var(--line)] bg-white lg:flex">
+      <p class="truncate px-6 pt-5 pb-2 font-semibold">{{ company?.name }}</p>
       <nav class="flex-1 overflow-y-auto p-3">
         <div v-for="(group, groupIndex) in [mainItems, moreLinks]" :key="groupIndex" class="space-y-1" :class="groupIndex > 0 ? 'mt-3 border-t border-[var(--line)] pt-3' : ''">
           <NuxtLink

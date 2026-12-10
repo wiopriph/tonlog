@@ -17,12 +17,14 @@ export function usePeriod() {
   const to = computed(() => mode.value === 'month' ? monthEnd(from.value) : addDays(from.value, 6))
   const isCurrent = computed(() => today.value >= from.value && today.value <= to.value)
 
+  // The year is shown only when it is not the current one: the period row must fit a phone in all three languages.
   const label = computed(() => {
+    const year = from.value.slice(0, 4) === today.value.slice(0, 4) ? undefined : 'numeric'
     if (mode.value === 'month') {
-      return formatWorkDate(from.value, { month: 'long', year: 'numeric' })
+      return formatWorkDate(from.value, { month: 'long', year })
     }
     const firstDay = formatWorkDate(from.value, { day: 'numeric', month: 'short' })
-    const lastDay = formatWorkDate(to.value, { day: 'numeric', month: 'short', year: 'numeric' })
+    const lastDay = formatWorkDate(to.value, { day: 'numeric', month: 'short', year })
     return `${firstDay} - ${lastDay}`
   })
 
