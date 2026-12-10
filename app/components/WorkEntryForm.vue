@@ -13,7 +13,6 @@ const { t } = useI18n({ useScope: 'local' })
 const supabase = useSupabaseClient()
 const toast = useToast()
 const { company } = useAccount()
-const { formatWorkDate } = useLocaleDate()
 const { formatDuration } = useWorkFormat()
 
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
@@ -33,7 +32,7 @@ function initialIntervals() {
 const manualMinutes = props.entry?.manual_minutes ?? 0
 const state = reactive({
   workDate: props.entry?.work_date ?? props.initialDate ?? today.value,
-  equipmentId: props.entry?.equipment_id ?? props.initialEquipmentId,
+  equipmentId: (props.entry?.equipment_id ?? props.initialEquipmentId) as string | undefined | null,
   orderId: (props.entry?.order_id ?? props.initialOrderId) as string | undefined | null,
   mode: initialMode(),
   intervals: initialIntervals(),
@@ -56,7 +55,7 @@ const shouldAddAnother = ref(false)
 const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
 
-const modeItems = computed(() => [
+const modeItems = computed<{ label: string, value: EntryMode }[]>(() => [
   { label: t('modeIntervals'), value: 'intervals' },
   { label: t('modeTotal'), value: 'total' },
   { label: t('modeTrips'), value: 'trips' },
@@ -302,7 +301,7 @@ onMounted(() => {
     :actions="[{ label: t('addMachine'), to: '/app/equipment/new' }]"
   />
 
-  <UForm v-else ref="form" :state="state" :validate="validate" class="space-y-4" @submit="save">
+  <UForm v-else ref="form" :state="state" :validate="validate" class="space-y-2" @submit="save">
     <UAlert
       v-if="entry?.charge_id"
       color="neutral"
@@ -313,104 +312,109 @@ onMounted(() => {
       :actions="[{ label: t('openCharge'), to: `/app/charges/${entry.charge_id}` }]"
     />
 
-    <UFormField :label="t('date')" :help="isIsoDate(state.workDate) ? formatWorkDate(state.workDate) : undefined" name="workDate">
-      <UInput v-model="state.workDate" type="date" :max="today" size="lg" class="w-full" />
-    </UFormField>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('date')" name="workDate">
+        <AppDateField v-model="state.workDate" :max="today" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('machine')" name="equipmentId">
+        <AppPicker v-model="state.equipmentId" :items="machineItems" :title="t('machine')" :placeholder="t('chooseMachine')" recent-key="machine" />
+      </AppFieldRow>
+      <AppFieldRow v-if="orderItems.length > 0" :label="t('order')" name="orderId">
+        <AppPicker
+          v-model="state.orderId"
+          :items="orderItems"
+          :title="t('order')"
+          :placeholder="t('orders.noOrder')"
+          recent-key="order"
+          is-clearable
+          :is-disabled="Boolean(entry?.charge_id)"
+        />
+      </AppFieldRow>
+    </div>
 
-    <UFormField :label="t('machine')" name="equipmentId">
-      <USelectMenu
-        v-model="state.equipmentId"
-        :items="machineItems"
-        value-key="value"
-        :filter-fields="['label', 'searchText']"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('chooseMachine')"
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
+    <div class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <div class="p-2">
+        <AppSegmented v-model="state.mode" :items="modeItems" is-full />
+      </div>
 
-    <UFormField v-if="orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
-      <USelectMenu
-        v-model="state.orderId"
-        :items="orderItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('orders.noOrder')"
-        :disabled="Boolean(entry?.charge_id)"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UTabs v-model="state.mode" :items="modeItems" :content="false" class="w-full" />
-
-    <UFormField v-if="state.mode === 'intervals'" :label="t('intervals')" name="intervals">
-      <div class="space-y-2">
-        <div v-for="(row, index) in state.intervals" :key="index" class="flex items-center gap-2">
-          <TimeField v-model="row.start" placeholder="08:40" :aria-label="t('start')" />
-          <span class="text-[var(--muted)]">-</span>
-          <TimeField v-model="row.end" is-end placeholder="11:30" :aria-label="t('end')" />
-          <UButton
-            v-if="state.intervals.length > 1"
-            icon="i-lucide-x"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('removeInterval')"
-            @click="state.intervals.splice(index, 1)"
-          />
+      <AppFieldRow v-if="state.mode === 'intervals'" :label="t('intervals')" name="intervals" is-stacked>
+        <div class="space-y-2">
+          <div v-for="(row, index) in state.intervals" :key="index" class="flex items-center gap-2">
+            <TimeField v-model="row.start" placeholder="08:40" :aria-label="t('start')" />
+            <span class="text-[var(--muted)]">-</span>
+            <TimeField v-model="row.end" is-end placeholder="11:30" :aria-label="t('end')" />
+            <button
+              v-if="state.intervals.length > 1"
+              type="button"
+              class="flex size-10 items-center justify-center text-[var(--muted)]"
+              :aria-label="t('removeInterval')"
+              @click="state.intervals.splice(index, 1)"
+            >
+              <UIcon name="i-lucide-x" class="size-5" />
+            </button>
+          </div>
+          <div class="flex min-h-9 items-center gap-2">
+            <button type="button" class="flex h-9 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm" @click="state.intervals.push({ start: '', end: '' })">
+              <UIcon name="i-lucide-plus" class="size-4" />
+              {{ t('addInterval') }}
+            </button>
+            <p v-if="previewMinutes > 0" class="min-w-0 flex-1 text-right text-sm font-medium tabular-nums">{{ t('netTime', { amount: formatDuration(previewMinutes) }) }}</p>
+          </div>
         </div>
-        <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-plus" @click="state.intervals.push({ start: '', end: '' })">
-          {{ t('addInterval') }}
-        </UButton>
-      </div>
-    </UFormField>
+      </AppFieldRow>
 
-    <UFormField v-else-if="state.mode === 'total'" :label="t('totalTime')" :help="t('totalHelp')" name="total">
-      <div class="flex items-center gap-2">
-        <UInput v-model="state.hours" inputmode="numeric" maxlength="2" size="lg" class="w-20" :aria-label="t('hours')" />
-        <span class="text-sm text-[var(--muted)]">{{ t('hours') }}</span>
-        <UInput v-model="state.minutes" inputmode="numeric" maxlength="2" size="lg" class="w-20" :aria-label="t('minutes')" />
-        <span class="text-sm text-[var(--muted)]">{{ t('minutes') }}</span>
-      </div>
-    </UFormField>
+      <template v-else-if="state.mode === 'total'">
+        <AppFieldRow :label="t('totalTime')" name="total">
+          <div class="flex items-center gap-2">
+            <UInput v-model="state.hours" inputmode="numeric" maxlength="2" size="lg" class="w-16" :ui="SHORT_INPUT_UI" :aria-label="t('hours')" />
+            <span class="text-sm text-[var(--muted)]">{{ t('hours') }}</span>
+            <UInput v-model="state.minutes" inputmode="numeric" maxlength="2" size="lg" class="w-16" :ui="SHORT_INPUT_UI" :aria-label="t('minutes')" />
+            <span class="text-sm text-[var(--muted)]">{{ t('minutes') }}</span>
+          </div>
+        </AppFieldRow>
+        <p class="px-3 pb-2 text-[13px] text-[var(--muted)]">{{ t('totalHelp') }}</p>
+      </template>
 
-    <UFormField v-else :label="t('trips')" :help="t('tripsHelp')" name="tripCount">
-      <UInput v-model="state.tripCount" inputmode="numeric" maxlength="3" size="lg" class="w-28" />
-    </UFormField>
-
-    <p v-if="state.mode !== 'trips' && previewMinutes > 0" class="text-sm font-medium">
-      {{ t('netTime', { amount: formatDuration(previewMinutes) }) }}
-    </p>
+      <AppFieldRow v-else :label="t('trips')" name="tripCount">
+        <div class="flex items-center gap-2">
+          <UInput v-model="state.tripCount" inputmode="numeric" maxlength="3" size="lg" class="w-16" :ui="SHORT_INPUT_UI" />
+          <span class="text-sm text-[var(--muted)]">{{ t('tripsSuffix') }}</span>
+        </div>
+      </AppFieldRow>
+    </div>
 
     <UAlert v-if="hasOtherOverlap" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="t('overlapWarning')" />
 
-    <UFormField :label="t('place')" name="place">
-      <UInput v-model="state.place" maxlength="120" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('description')" name="description">
-      <UInput v-model="state.description" maxlength="2000" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('sourceText')" :help="t('sourceTextHelp')" name="sourceText">
-      <UTextarea v-model="state.sourceText" :rows="2" :maxlength="4000" autoresize size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="space-y-1">
-      <UButton
-        icon="i-lucide-pencil"
-        :color="state.needsReview ? 'warning' : 'neutral'"
-        :variant="state.needsReview ? 'soft' : 'outline'"
-        :aria-pressed="state.needsReview"
-        @click="state.needsReview = !state.needsReview"
-      >
-        {{ t('needsReview') }}
-      </UButton>
-      <p class="text-sm text-[var(--muted)]">{{ state.needsReview ? t('needsReviewOn') : t('needsReviewOff') }}</p>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('place')" name="place">
+        <UInput v-model="state.place" maxlength="120" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('description')" name="description">
+        <UInput v-model="state.description" maxlength="2000" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppCollapseRow :label="t('sourceText')" :has-value="Boolean(state.sourceText)">
+        <UTextarea
+          v-model="state.sourceText"
+          :rows="2"
+          :maxlength="4000"
+          autoresize
+          variant="none"
+          class="w-full"
+          :ui="PLAIN_TEXTAREA_UI"
+          :placeholder="t('sourceTextHelp')"
+          :aria-label="t('sourceText')"
+        />
+      </AppCollapseRow>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-2">
-      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    <AppReviewSwitch v-model="state.needsReview" :hint="state.needsReview ? t('needsReviewOn') : t('needsReviewOff')" />
+
+    <button v-if="entry" type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+      <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+      {{ t('common.delete') }}
+    </button>
+
+    <AppActionBar>
       <UButton
         v-if="!entry"
         type="submit"
@@ -421,10 +425,8 @@ onMounted(() => {
       >
         {{ t('saveAndAdd') }}
       </UButton>
-      <UButton v-if="entry" color="error" variant="soft" icon="i-lucide-trash-2" class="ml-auto" @click="isDeleteOpen = true">
-        {{ t('common.delete') }}
-      </UButton>
-    </div>
+      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    </AppActionBar>
 
     <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
       <template #footer>
@@ -442,7 +444,6 @@ onMounted(() => {
     "machine": "Machine",
     "chooseMachine": "Choose a machine",
     "order": "Order",
-    "orderHelp": "Optional. You can also set it later, when you charge the client.",
     "chargedTitle": "This work is charged to the client",
     "chargedText": "The machine, the date, the amount of work and the order stay as they are. To change them, take the entry out of the charge first.",
     "openCharge": "Open the charge",
@@ -462,18 +463,17 @@ onMounted(() => {
     "totalHelp": "Net working time. Lunch is not subtracted again.",
     "hours": "h",
     "minutes": "min",
-    "trips": "Trips for the day",
-    "tripsHelp": "The total number for this day.",
+    "trips": "Trips",
+    "tripsSuffix": "for the day",
     "netTime": "Net time: {amount}",
     "overlapWarning": "This machine already has work at this time on this day.",
     "place": "Place",
     "description": "Description",
     "sourceText": "Original message",
     "sourceTextHelp": "Paste the message as it is.",
-    "needsReview": "To clarify",
     "needsReviewOn": "Saved, but not counted in totals until you clarify it.",
     "needsReviewOff": "Use it when something is missing or unclear.",
-    "saveAndAdd": "Save and add another",
+    "saveAndAdd": "Save and add",
     "deleteTitle": "Delete this entry?",
     "deleteText": "It will be removed from the totals. This cannot be undone."
   },
@@ -482,7 +482,6 @@ onMounted(() => {
     "machine": "เครื่องจักร",
     "chooseMachine": "เลือกเครื่องจักร",
     "order": "ออเดอร์",
-    "orderHelp": "ไม่บังคับ กำหนดทีหลังตอนเรียกเก็บจากลูกค้าก็ได้",
     "chargedTitle": "งานนี้เรียกเก็บจากลูกค้าแล้ว",
     "chargedText": "เครื่องจักร วันที่ ปริมาณงาน และออเดอร์จะแก้ไขไม่ได้ ถ้าต้องการแก้ ให้นำรายการออกจากรายการเรียกเก็บก่อน",
     "openCharge": "เปิดรายการเรียกเก็บ",
@@ -502,18 +501,17 @@ onMounted(() => {
     "totalHelp": "เวลาทำงานสุทธิ ไม่หักพักเที่ยงซ้ำ",
     "hours": "ชม.",
     "minutes": "นาที",
-    "trips": "จำนวนเที่ยวของวัน",
-    "tripsHelp": "จำนวนรวมของวันนี้",
+    "trips": "จำนวนเที่ยว",
+    "tripsSuffix": "ของวัน",
     "netTime": "เวลาสุทธิ: {amount}",
     "overlapWarning": "เครื่องจักรนี้มีงานในช่วงเวลานี้ของวันนี้อยู่แล้ว",
     "place": "หน้างาน",
     "description": "รายละเอียด",
     "sourceText": "ข้อความต้นฉบับ",
     "sourceTextHelp": "วางข้อความตามเดิม",
-    "needsReview": "ต้องตรวจสอบ",
     "needsReviewOn": "บันทึกแล้ว แต่ยังไม่นับรวมจนกว่าจะตรวจสอบ",
     "needsReviewOff": "ใช้เมื่อข้อมูลไม่ครบหรือไม่ชัดเจน",
-    "saveAndAdd": "บันทึกและเพิ่มอีก",
+    "saveAndAdd": "บันทึกและเพิ่ม",
     "deleteTitle": "ลบรายการนี้?",
     "deleteText": "รายการจะถูกลบออกจากยอดรวม และไม่สามารถกู้คืนได้"
   },
@@ -522,7 +520,6 @@ onMounted(() => {
     "machine": "Машина",
     "chooseMachine": "Выберите машину",
     "order": "Заказ",
-    "orderHelp": "Необязательно. Можно указать и позже, когда будете начислять клиенту.",
     "chargedTitle": "Эта работа начислена клиенту",
     "chargedText": "Машина, дата, объем работы и заказ остаются как есть. Чтобы изменить их, сначала уберите запись из начисления.",
     "openCharge": "Открыть начисление",
@@ -542,18 +539,17 @@ onMounted(() => {
     "totalHelp": "Чистое рабочее время. Обед повторно не вычитается.",
     "hours": "ч",
     "minutes": "мин",
-    "trips": "Рейсов за день",
-    "tripsHelp": "Общее число за этот день.",
+    "trips": "Рейсов",
+    "tripsSuffix": "за день",
     "netTime": "Чистое время: {amount}",
     "overlapWarning": "У этой машины уже есть работа в это время в этот день.",
     "place": "Место",
     "description": "Описание",
     "sourceText": "Исходное сообщение",
     "sourceTextHelp": "Вставьте сообщение как есть.",
-    "needsReview": "Уточнить",
     "needsReviewOn": "Сохранено, но не считается в итогах, пока вы не уточните.",
     "needsReviewOff": "Включите, если чего-то не хватает или что-то непонятно.",
-    "saveAndAdd": "Сохранить и добавить еще",
+    "saveAndAdd": "Сохранить и еще",
     "deleteTitle": "Удалить эту запись?",
     "deleteText": "Она будет убрана из итогов. Это нельзя отменить."
   }

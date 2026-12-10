@@ -13,11 +13,15 @@ useHead({ title: () => t('title') })
 const entry = ref<WorkEntry | null>(null)
 const hasLoaded = ref(false)
 
-const backTo = computed(() => entry.value ? `/app/work/day/${entry.value.work_date}` : '/app/work')
+function dayLink(workDate: string) {
+  return { path: '/app/work', query: { date: workDate } }
+}
+
+const backTo = computed(() => entry.value ? dayLink(entry.value.work_date) : '/app/work')
 
 function onDeleted(deleted: WorkEntry) {
   toast.add({ title: t('deletedToast'), color: 'success' })
-  navigateTo(`/app/work/day/${deleted.work_date}`)
+  navigateTo(dayLink(deleted.work_date))
 }
 
 onMounted(async () => {
@@ -32,13 +36,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="backTo" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <p v-if="hasLoaded && !entry" class="text-[var(--muted)]">{{ t('notFound') }}</p>
-    <section v-else-if="entry" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <WorkEntryForm :entry="entry" @saved="saved => navigateTo(`/app/work/day/${saved.work_date}`)" @deleted="onDeleted" />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="backTo" />
+    <p v-if="hasLoaded && !entry" class="px-1 text-[var(--muted)]">{{ t('notFound') }}</p>
+    <WorkEntryForm v-else-if="entry" :entry="entry" @saved="saved => navigateTo(dayLink(saved.work_date))" @deleted="onDeleted" />
   </div>
 </template>
 

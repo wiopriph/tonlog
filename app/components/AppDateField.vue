@@ -8,6 +8,7 @@ const { company } = useAccount()
 const { formatWorkDate } = useLocaleDate()
 
 const picker = useTemplateRef('picker')
+const { emitFormChange } = useFormField(undefined, { bind: false })
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 const isValid = computed(() => isIsoDate(date.value))
 
@@ -25,6 +26,8 @@ const label = computed(() => {
 
 const canGoBack = computed(() => isValid.value && (!props.min || date.value > props.min))
 const canGoForward = computed(() => isValid.value && (!props.max || date.value < props.max))
+
+watch(date, () => emitFormChange())
 
 function shift(days: number) {
   date.value = addDays(date.value, days)

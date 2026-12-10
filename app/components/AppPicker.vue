@@ -20,6 +20,8 @@ const emit = defineEmits<{ create: [name: string] }>()
 const value = defineModel<string | null | undefined>({ required: true })
 
 const { t } = useI18n({ useScope: 'local' })
+// The form checks the field again after a choice, so an error under it goes away.
+const { emitFormChange } = useFormField(undefined, { bind: false })
 
 // A short list is seen at a glance and needs neither the search nor the recent ones.
 const LONG_LIST = 8
@@ -74,6 +76,7 @@ function choose(chosen: string | null) {
     remember(chosen)
   }
   isOpen.value = false
+  emitFormChange()
 }
 
 function create() {
