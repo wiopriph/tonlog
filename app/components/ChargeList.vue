@@ -35,19 +35,25 @@ function details(charge: Charge): string {
 </script>
 
 <template>
-  <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+  <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
     <li v-for="charge in charges" :key="charge.id">
-      <NuxtLink :to="`/app/charges/${charge.id}`" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
+      <NuxtLink
+        :to="`/app/charges/${charge.id}`"
+        class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]"
+        :class="charge.needs_review ? 'bg-[var(--review-bg)]' : ''"
+      >
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium">{{ title(charge) }}</p>
-          <p class="text-sm text-[var(--muted)]">{{ details(charge) }}</p>
-          <p v-if="charge.reason" class="text-sm text-[var(--muted)]">{{ t('byHand', { reason: charge.reason }) }}</p>
+          <p class="truncate text-[13px] text-[var(--muted)]">{{ details(charge) }}</p>
+          <p v-if="charge.reason" class="truncate text-[13px] text-[var(--muted)]">{{ t('byHand', { reason: charge.reason }) }}</p>
         </div>
-        <div class="flex shrink-0 flex-col items-end gap-1">
+        <div class="flex shrink-0 flex-col items-end">
           <span class="font-medium tabular-nums">{{ formatMoney(charge.amount_minor) }}</span>
-          <UBadge v-if="charge.needs_review" color="warning" variant="subtle" icon="i-lucide-pencil">{{ t('common.needsReview') }}</UBadge>
+          <span v-if="charge.needs_review" class="flex items-center gap-1 text-[13px] text-[var(--review-ink)]">
+            <UIcon name="i-lucide-pencil" class="size-3.5" />
+            {{ t('common.needsReview') }}
+          </span>
         </div>
-        <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
       </NuxtLink>
     </li>
   </ul>

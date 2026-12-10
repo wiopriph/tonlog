@@ -17,12 +17,9 @@ function onSaved(order: Order) {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="origin" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <OrderForm :initial-contact-id="initialContactId" @saved="onSaved" />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="origin" />
+    <OrderForm :initial-contact-id="initialContactId" @saved="onSaved" />
   </div>
 </template>
 

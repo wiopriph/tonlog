@@ -67,12 +67,12 @@ async function onSubmit() {
 
       <UForm :state="state" :validate="validate" class="space-y-4" @submit="onSubmit">
         <UFormField v-if="hasSession" :label="t('newPassword')" name="password" :hint="t('passwordHint')">
-          <UInput v-model="state.password" type="password" autocomplete="new-password" size="lg" class="w-full" />
+          <UInput v-model="state.password" type="password" autocomplete="new-password" class="w-full" :ui="AUTH_INPUT_UI" />
         </UFormField>
         <UFormField v-else :label="t('common.email')" name="email">
-          <UInput v-model="state.email" type="email" autocomplete="email" inputmode="email" size="lg" class="w-full" />
+          <UInput v-model="state.email" type="email" autocomplete="email" inputmode="email" class="w-full" :ui="AUTH_INPUT_UI" />
         </UFormField>
-        <UButton type="submit" block size="lg" :loading="isSubmitting">
+        <UButton type="submit" block class="h-12 rounded-[10px] text-base font-semibold" :loading="isSubmitting">
           {{ hasSession ? t('savePassword') : t('sendLink') }}
         </UButton>
       </UForm>

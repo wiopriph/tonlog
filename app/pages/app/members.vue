@@ -36,6 +36,21 @@ const isRevokeOpen = computed({
   },
 })
 
+function statusText(member: MemberRow): string {
+  if (member.status === 'invited') {
+    return t('statusInvited')
+  }
+  if (member.status === 'revoked') {
+    return t('statusRevoked')
+  }
+  return member.role === 'owner' ? t('roleOwner') : t('roleManager')
+}
+
+function details(member: MemberRow): string {
+  const email = member.invited_email && member.profile?.display_name ? member.invited_email : null
+  return [email, t('since', { date: formatDate(member.created_at) })].filter(Boolean).join(' · ')
+}
+
 function memberName(member: MemberRow): string {
   return member.profile?.display_name || member.invited_email || ''
 }
@@ -117,54 +132,49 @@ onMounted(loadMembers)
 </script>
 
 <template>
-  <div class="space-y-6">
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more" />
 
-    <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-      <li v-for="member in members" :key="member.id" class="space-y-2 px-4 py-3.5">
-        <div class="flex items-start gap-3">
+    <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <li v-for="member in members" :key="member.id" class="px-3 py-2">
+        <div class="flex min-h-9 items-center gap-3">
           <div class="min-w-0 flex-1">
             <p class="truncate font-medium">
               {{ memberName(member) }}
               <span v-if="member.user_id === profile?.id" class="font-normal text-[var(--muted)]">({{ t('you') }})</span>
             </p>
-            <p v-if="member.invited_email && member.profile?.display_name" class="truncate text-sm text-[var(--muted)]">{{ member.invited_email }}</p>
-            <p class="text-sm text-[var(--muted)]">{{ t('since', { date: formatDate(member.created_at) }) }}</p>
+            <p class="truncate text-[13px] text-[var(--muted)]">{{ details(member) }}</p>
           </div>
-          <UBadge v-if="member.status === 'invited'" color="warning" variant="subtle">{{ t('statusInvited') }}</UBadge>
-          <UBadge v-else-if="member.status === 'revoked'" color="neutral" variant="subtle">{{ t('statusRevoked') }}</UBadge>
-          <UBadge v-else color="neutral" variant="outline">
-            {{ member.role === 'owner' ? t('roleOwner') : t('roleManager') }}
-          </UBadge>
+          <span class="shrink-0 text-[13px] text-[var(--muted)]">{{ statusText(member) }}</span>
         </div>
-        <div v-if="member.role !== 'owner' && member.status !== 'revoked'" class="flex gap-2">
+        <div v-if="member.role !== 'owner' && member.status !== 'revoked'" class="flex items-center gap-2 pt-1">
           <UButton
             v-if="member.status === 'invited'"
-            size="sm"
             color="neutral"
             variant="outline"
+            class="h-9"
             :loading="resendingId === member.id"
             @click="resend(member)"
           >
             {{ t('resend') }}
           </UButton>
-          <UButton size="sm" color="error" variant="soft" @click="memberToRevoke = member">{{ t('revoke') }}</UButton>
+          <button type="button" class="flex h-9 items-center px-2 text-sm text-[var(--danger)]" @click="memberToRevoke = member">{{ t('revoke') }}</button>
         </div>
       </li>
     </ul>
 
-    <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
-      <div class="space-y-1">
-        <h2 class="font-semibold">{{ t('inviteTitle') }}</h2>
-        <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('inviteText') }}</p>
+    <h2 class="px-1 pt-4 pb-1 text-xs text-[var(--muted)]">{{ t('inviteTitle') }}</h2>
+    <UForm :state="inviteState" :validate="validateInvite" class="space-y-2" @submit="onInvite">
+      <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppFieldRow :label="t('common.email')" name="email">
+          <UInput v-model="inviteState.email" type="email" autocomplete="off" inputmode="email" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
       </div>
-      <UForm :state="inviteState" :validate="validateInvite" class="space-y-4" @submit="onInvite">
-        <UFormField :label="t('common.email')" name="email">
-          <UInput v-model="inviteState.email" type="email" autocomplete="off" inputmode="email" size="lg" class="w-full" />
-        </UFormField>
-        <UButton type="submit" icon="i-lucide-send" :loading="isInviting">{{ t('invite') }}</UButton>
-      </UForm>
-    </section>
+      <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('inviteText') }}</p>
+      <UButton type="submit" icon="i-lucide-send" class="h-12 w-full justify-center rounded-[10px] text-base font-semibold lg:w-auto lg:px-6" :loading="isInviting">
+        {{ t('invite') }}
+      </UButton>
+    </UForm>
 
     <UModal
       v-model:open="isRevokeOpen"

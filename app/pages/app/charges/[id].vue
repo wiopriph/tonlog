@@ -38,21 +38,18 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="backTo" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="backTo" />
 
-    <p v-if="hasLoaded && (!charge || !order)" class="text-[var(--muted)]">{{ t('errors.charge_not_found') }}</p>
+    <p v-if="hasLoaded && (!charge || !order)" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.charge_not_found') }}</p>
 
     <template v-else-if="charge && order">
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-        <p class="text-sm text-[var(--muted)]">
-          <NuxtLink :to="backTo" class="underline">{{ order.title }}</NuxtLink>
-        </p>
-      </div>
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <ChargeForm :order="order" :charge="charge" :machines="machines" @saved="navigateTo(backTo)" @deleted="navigateTo(backTo)" />
-      </section>
+      <NuxtLink :to="`/app/orders/${order.id}`" class="mb-2 flex min-h-12 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-white px-3 text-[var(--ink)]">
+        <span class="w-[92px] shrink-0 text-sm text-[var(--muted)]">{{ t('order') }}</span>
+        <span class="min-w-0 flex-1 truncate">{{ order.title }}</span>
+        <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
+      </NuxtLink>
+      <ChargeForm :order="order" :charge="charge" :machines="machines" @saved="navigateTo(backTo)" @deleted="navigateTo(backTo)" />
     </template>
   </div>
 </template>
@@ -60,13 +57,16 @@ onMounted(async () => {
 <i18n lang="json">
 {
   "en": {
-    "title": "Charge"
+    "title": "Charge",
+    "order": "Order"
   },
   "th": {
-    "title": "รายการเรียกเก็บ"
+    "title": "รายการเรียกเก็บ",
+    "order": "ออเดอร์"
   },
   "ru": {
-    "title": "Начисление"
+    "title": "Начисление",
+    "order": "Заказ"
   }
 }
 </i18n>

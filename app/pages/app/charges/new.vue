@@ -105,45 +105,44 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="backTo" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="backTo" />
 
     <template v-if="hasLoaded && draft">
-      <p class="text-sm text-[var(--muted)]">
-        <NuxtLink :to="`/app/orders/${draft.order.id}`" class="underline">{{ draft.order.title }}</NuxtLink>
-      </p>
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <ChargeForm
-          :key="draft.order.id"
-          :order="draft.order"
-          :machines="machines"
-          :initial-equipment-id="draft.equipmentId"
-          :initial-from="draft.from"
-          :initial-to="draft.to"
-          :initial-amount-minor="draft.amountMinor"
-          @saved="navigateTo(backTo)"
-        />
-      </section>
+      <NuxtLink :to="`/app/orders/${draft.order.id}`" class="mb-2 flex min-h-12 items-center gap-2 rounded-[10px] border border-[var(--line)] bg-white px-3 text-[var(--ink)]">
+        <span class="w-[92px] shrink-0 text-sm text-[var(--muted)]">{{ t('order') }}</span>
+        <span class="min-w-0 flex-1 truncate">{{ draft.order.title }}</span>
+        <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
+      </NuxtLink>
+      <ChargeForm
+        :key="draft.order.id"
+        :order="draft.order"
+        :machines="machines"
+        :initial-equipment-id="draft.equipmentId"
+        :initial-from="draft.from"
+        :initial-to="draft.to"
+        :initial-amount-minor="draft.amountMinor"
+        @saved="navigateTo(backTo)"
+      />
     </template>
 
-    <p v-else-if="hasLoaded && orderId" class="text-[var(--muted)]">{{ t('errors.order_not_found') }}</p>
+    <p v-else-if="hasLoaded && orderId" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.order_not_found') }}</p>
 
-    <template v-else-if="hasLoaded">
-      <p class="text-sm text-[var(--muted)]">{{ t('chooseOrder') }}</p>
-      <ul v-if="activeOrders.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+    <div v-else-if="hasLoaded" class="space-y-2">
+      <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('chooseOrder') }}</p>
+      <ul v-if="activeOrders.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
         <li v-for="order in activeOrders" :key="order.id">
-          <NuxtLink :to="{ query: { order: order.id } }" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+          <NuxtLink :to="{ query: { order: order.id } }" class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]">
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ order.title }}</p>
-              <p class="truncate text-sm text-[var(--muted)]">{{ orderSummary(order) }}</p>
+              <p class="truncate text-[13px] text-[var(--muted)]">{{ orderSummary(order) }}</p>
             </div>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+            <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
           </NuxtLink>
         </li>
       </ul>
-      <UButton v-else to="/app/orders/new" icon="i-lucide-plus">{{ t('addOrder') }}</UButton>
-    </template>
+      <UButton v-else to="/app/orders/new" icon="i-lucide-plus" class="h-12 w-full justify-center rounded-[10px] text-base font-semibold">{{ t('addOrder') }}</UButton>
+    </div>
   </div>
 </template>
 
@@ -152,17 +151,20 @@ onMounted(async () => {
   "en": {
     "title": "New charge",
     "chooseOrder": "Choose the order to charge.",
-    "addOrder": "Add an order"
+    "addOrder": "Add an order",
+    "order": "Order"
   },
   "th": {
     "title": "รายการเรียกเก็บใหม่",
     "chooseOrder": "เลือกออเดอร์ที่จะเรียกเก็บ",
-    "addOrder": "เพิ่มออเดอร์"
+    "addOrder": "เพิ่มออเดอร์",
+    "order": "ออเดอร์"
   },
   "ru": {
     "title": "Новое начисление",
     "chooseOrder": "Выберите заказ, по которому начислить.",
-    "addOrder": "Добавить заказ"
+    "addOrder": "Добавить заказ",
+    "order": "Заказ"
   }
 }
 </i18n>

@@ -66,7 +66,7 @@ onMounted(async () => {
   <div v-if="hasFailed" class="space-y-4">
     <h1 class="text-xl font-semibold">{{ t('failedTitle') }}</h1>
     <p class="text-sm leading-relaxed">{{ t('failedText') }}</p>
-    <UButton block size="lg" to="/auth/login">{{ t('backToLogin') }}</UButton>
+    <UButton block class="h-12 rounded-[10px] text-base font-semibold" to="/auth/login">{{ t('backToLogin') }}</UButton>
   </div>
   <div v-else class="flex items-center justify-center gap-3 py-6 text-sm text-[var(--muted)]">
     <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin" />

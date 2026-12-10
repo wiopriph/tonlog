@@ -48,18 +48,18 @@ async function onSubmit() {
 
     <UAlert v-if="errorMessage" color="error" variant="soft" :title="errorMessage" />
     <div v-if="isUnconfirmed" class="space-y-3">
-      <UAlert color="warning" variant="soft" :title="t('notConfirmed')" />
+      <UAlert color="neutral" variant="subtle" :title="t('notConfirmed')" />
       <ResendConfirmation :email="state.email.trim()" />
     </div>
 
     <UForm :state="state" :validate="validate" class="space-y-4" @submit="onSubmit">
       <UFormField :label="t('common.email')" name="email">
-        <UInput v-model="state.email" type="email" autocomplete="email" inputmode="email" size="lg" class="w-full" />
+        <UInput v-model="state.email" type="email" autocomplete="email" inputmode="email" class="w-full" :ui="AUTH_INPUT_UI" />
       </UFormField>
       <UFormField :label="t('common.password')" name="password">
-        <UInput v-model="state.password" type="password" autocomplete="current-password" size="lg" class="w-full" />
+        <UInput v-model="state.password" type="password" autocomplete="current-password" class="w-full" :ui="AUTH_INPUT_UI" />
       </UFormField>
-      <UButton type="submit" block size="lg" :loading="isSubmitting">{{ t('signIn') }}</UButton>
+      <UButton type="submit" block class="h-12 rounded-[10px] text-base font-semibold" :loading="isSubmitting">{{ t('signIn') }}</UButton>
     </UForm>
 
     <USeparator :label="t('common.or')" />

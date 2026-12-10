@@ -35,6 +35,12 @@ const visibleContacts = computed(() => {
   })
 })
 
+const filterItems = computed(() => [
+  { label: t('common.all'), value: 'all' as const },
+  { label: t('clients'), value: 'clients' as const },
+  { label: t('suppliers'), value: 'suppliers' as const },
+])
+
 function summary(contact: Contact): string {
   return [contact.contact_name, contact.phone].filter(Boolean).join(' · ')
 }
@@ -57,51 +63,34 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/more" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/contacts/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more" add-to="/app/contacts/new"></AppTopBar>
 
-    <section v-if="hasLoaded && contacts.length === 0" class="rounded-lg border border-[var(--line)] bg-white p-4">
+    <section v-if="hasLoaded && contacts.length === 0" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
       <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
       <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
     </section>
 
-    <template v-else-if="hasLoaded">
-      <UInput v-model="search" icon="i-lucide-search" :placeholder="t('searchPlaceholder')" size="lg" class="w-full" />
-      <div class="flex gap-2">
-        <UButton
-          v-for="option in (['all', 'clients', 'suppliers'] as const)"
-          :key="option"
-          size="sm"
-          :color="filter === option ? 'primary' : 'neutral'"
-          :variant="filter === option ? 'solid' : 'outline'"
-          :aria-pressed="filter === option"
-          @click="filter = option"
-        >
-          {{ option === 'all' ? t('common.all') : t(option) }}
-        </UButton>
-      </div>
-
-      <ul v-if="visibleContacts.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+    <div v-else-if="hasLoaded" class="space-y-2">
+      <AppSearchField v-model="search" :placeholder="t('searchPlaceholder')" />
+      <AppSegmented v-model="filter" :items="filterItems" is-full />
+      <ul v-if="visibleContacts.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
         <li v-for="contact in visibleContacts" :key="contact.id">
-          <NuxtLink :to="`/app/contacts/${contact.id}`" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+          <NuxtLink :to="`/app/contacts/${contact.id}`" class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]">
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ contact.name }}</p>
-              <p v-if="summary(contact)" class="truncate text-sm text-[var(--muted)]">{{ summary(contact) }}</p>
+              <p v-if="summary(contact)" class="truncate text-[13px] text-[var(--muted)]">{{ summary(contact) }}</p>
             </div>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+            <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
           </NuxtLink>
         </li>
       </ul>
-      <p v-else class="text-sm text-[var(--muted)]">{{ t('nothingFound') }}</p>
+      <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('nothingFound') }}</p>
 
-      <UButton v-if="archivedCount > 0 || isArchiveShown" color="neutral" variant="link" class="px-0" @click="isArchiveShown = !isArchiveShown">
+      <button v-if="archivedCount > 0 || isArchiveShown" type="button" class="flex h-10 items-center px-1 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4" @click="isArchiveShown = !isArchiveShown">
         {{ isArchiveShown ? t('showActive') : t('showArchived', { count: archivedCount }) }}
-      </UButton>
-    </template>
+      </button>
+    </div>
   </div>
 </template>
 

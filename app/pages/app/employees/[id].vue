@@ -23,6 +23,31 @@ const isArchiving = ref(false)
 
 useHead({ title: () => employee.value?.name ?? t('title') })
 
+// The card is for reading; the fields are changed on the same address with ?edit=1.
+const isEditing = computed(() => route.query.edit === '1')
+const cardLink = computed(() => ({ path: route.path }))
+const editLink = { query: { edit: '1' } }
+
+const fields = computed(() => {
+  const current = employee.value
+  if (!current) {
+    return []
+  }
+  const opening = current.opening_balance_minor
+    ? [formatMoney(current.opening_balance_minor), current.opening_balance_note].filter(Boolean).join(' · ')
+    : null
+  return [
+    { label: t('dailyRate'), value: current.daily_rate_minor ? t('perDay', { amount: formatMoney(current.daily_rate_minor) }) : null },
+    { label: t('phone'), value: current.phone },
+    { label: t('notes'), value: current.notes, isQuiet: true },
+    { label: t('openingBalance'), value: opening, isQuiet: true },
+  ]
+})
+
+function dayLink(day: TimesheetDay) {
+  return { path: '/app/payroll', query: { employee: day.employee_id, day: day.work_date } }
+}
+
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 const monthFrom = computed(() => monthStart(today.value))
 const monthPay = computed(() => sumConfirmedPay(days.value))
@@ -53,6 +78,7 @@ async function loadBalance(employeeId: string) {
 async function onSaved(saved: Employee) {
   employee.value = saved
   await loadBalance(saved.id)
+  await navigateTo(cardLink.value, { replace: true })
 }
 
 async function setArchived(shouldArchive: boolean) {
@@ -73,6 +99,7 @@ async function setArchived(shouldArchive: boolean) {
   }
   employee.value = data
   toast.add({ title: t('common.saved'), color: 'success' })
+  await navigateTo(cardLink.value, { replace: true })
 }
 
 onMounted(async () => {
@@ -111,91 +138,70 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/employees" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
+  <div>
+    <p v-if="hasLoaded && !employee" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.employee_not_found') }}</p>
 
-    <p v-if="hasLoaded && !employee" class="text-[var(--muted)]">{{ t('errors.employee_not_found') }}</p>
+    <template v-else-if="employee && isEditing">
+      <AppTopBar :title="t('editTitle')" :back-to="cardLink" />
+      <EmployeeForm :employee="employee" @saved="onSaved">
+        <AppArchiveRow :is-archived="Boolean(employee.archived_at)" :is-loading="isArchiving" :help="t('archiveHelp')" @toggle="setArchived" />
+      </EmployeeForm>
+    </template>
 
     <template v-else-if="employee">
-      <h1 class="text-2xl font-semibold">{{ employee.name }}</h1>
+      <AppTopBar :title="employee.name" back-to="/app/employees">
+        <NuxtLink :to="editLink" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('common.edit') }}</NuxtLink>
+      </AppTopBar>
 
-      <UAlert
-        v-if="employee.archived_at"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-archive"
-        :title="t('archivedTitle', { date: formatDate(employee.archived_at) })"
-        :description="t('archivedText')"
-      />
+      <div class="space-y-2">
+        <AppArchivedNote v-if="employee.archived_at" :title="t('archivedTitle', { date: formatDate(employee.archived_at) })" :text="t('archivedText')" />
 
-      <section v-if="balance" class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm text-[var(--muted)]">{{ balance.balance_minor < 0 ? t('advance') : t('weOwe') }}</p>
-            <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(Math.abs(balance.balance_minor)) }}</p>
+        <div v-if="balance" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
+          <div class="flex items-center gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] text-[var(--muted)]">{{ balance.balance_minor < 0 ? t('advance') : t('weOwe') }}</p>
+              <p class="text-[28px] leading-9 font-semibold tabular-nums" :class="balance.balance_minor > 0 ? 'text-[var(--danger)]' : ''">
+                {{ formatMoney(Math.abs(balance.balance_minor)) }}
+              </p>
+            </div>
+            <UButton :to="payLink" class="h-10 shrink-0 rounded-[10px] px-4 font-semibold">{{ t('pay') }}</UButton>
           </div>
-          <UButton :to="payLink" icon="i-lucide-arrow-up-right">{{ t('pay') }}</UButton>
+          <p class="mt-1 text-[13px] text-[var(--muted)]">
+            {{ t('balanceParts', { opening: formatMoney(balance.opening_balance_minor), accrued: formatMoney(balance.accrued_minor), paid: formatMoney(balance.paid_minor) }) }}
+          </p>
         </div>
-        <p class="text-sm text-[var(--muted)]">
-          {{ t('balanceParts', { opening: formatMoney(balance.opening_balance_minor), accrued: formatMoney(balance.accrued_minor), paid: formatMoney(balance.paid_minor) }) }}
-        </p>
-      </section>
 
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <EmployeeForm :employee="employee" @saved="onSaved" />
-      </section>
+        <AppCardFields :rows="fields" :edit-to="editLink" />
 
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">{{ t('daysTitle', { month: formatWorkDate(monthFrom, { month: 'long', year: 'numeric' }) }) }}</h2>
-          <UButton to="/app/payroll" size="sm" color="neutral" variant="outline" icon="i-lucide-calendar-check">{{ t('timesheet') }}</UButton>
-        </div>
+        <AppSectionHead :title="t('daysTitle', { month: formatWorkDate(monthFrom, { month: 'long', year: 'numeric' }) })">
+          <NuxtLink to="/app/payroll" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('timesheet') }}</NuxtLink>
+        </AppSectionHead>
         <template v-if="days.length > 0">
-          <p class="text-sm text-[var(--muted)]">{{ t('monthPay', { amount: formatMoney(monthPay) }) }}</p>
-          <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+          <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
             <li v-for="day in days" :key="day.id">
-              <NuxtLink :to="`/app/payroll/${employee.id}/${day.work_date}`" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
-                <UIcon :name="TIMESHEET_STATUS_ICONS[day.status as TimesheetStatus]" class="mt-0.5 size-4 shrink-0 text-[var(--muted)]" />
+              <NuxtLink :to="dayLink(day)" class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]">
+                <UIcon :name="TIMESHEET_STATUS_ICONS[day.status as TimesheetStatus]" class="size-[18px] shrink-0 text-[var(--muted)]" />
                 <div class="min-w-0 flex-1">
-                  <p class="font-medium">{{ formatWorkDate(day.work_date, { weekday: 'short', day: 'numeric', month: 'short' }) }}</p>
-                  <p class="text-sm text-[var(--muted)]">{{ dayDetails(day) }}</p>
+                  <p class="truncate font-medium">{{ formatWorkDate(day.work_date, { weekday: 'short', day: 'numeric', month: 'short' }) }}</p>
+                  <p class="truncate text-[13px] text-[var(--muted)]">{{ dayDetails(day) }}</p>
                 </div>
-                <div class="flex shrink-0 flex-col items-end gap-1">
+                <div class="flex shrink-0 flex-col items-end">
                   <span class="font-medium tabular-nums">{{ formatMoney(dayPay(day, employee.daily_rate_minor)) }}</span>
-                  <UBadge v-if="!day.is_confirmed" color="warning" variant="subtle">{{ t('notConfirmed') }}</UBadge>
+                  <span v-if="!day.is_confirmed" class="text-[13px] text-[var(--muted)]">{{ t('notConfirmed') }}</span>
                 </div>
-                <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
               </NuxtLink>
             </li>
           </ul>
+          <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('monthPay', { amount: formatMoney(monthPay) }) }}</p>
         </template>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noDays') }}</p>
-      </section>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noDays') }}</p>
 
-      <section class="space-y-3">
-        <h2 class="font-semibold">{{ t('paymentsTitle') }}</h2>
+        <AppSectionHead :title="t('paymentsTitle')" />
         <template v-if="payments.length > 0">
           <PaymentList :payments="recentPayments" is-party-hidden />
-          <p v-if="payments.length > RECENT_LIMIT" class="text-sm text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
+          <p v-if="payments.length > RECENT_LIMIT" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
         </template>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noPayments') }}</p>
-      </section>
-
-      <UButton
-        v-if="employee.archived_at"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-archive-restore"
-        :loading="isArchiving"
-        @click="setArchived(false)"
-      >
-        {{ t('common.restore') }}
-      </UButton>
-      <div v-else class="space-y-1">
-        <UButton color="neutral" variant="outline" icon="i-lucide-archive" :loading="isArchiving" @click="setArchived(true)">
-          {{ t('common.archive') }}
-        </UButton>
-        <p class="text-sm text-[var(--muted)]">{{ t('archiveHelp') }}</p>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noPayments') }}</p>
       </div>
     </template>
   </div>
@@ -220,7 +226,13 @@ onMounted(async () => {
     "noPayments": "No payments to this employee yet.",
     "archiveHelp": "An archived employee is not offered in the timesheet. The history and the debt stay.",
     "archivedTitle": "Archived on {date}",
-    "archivedText": "Not offered in the timesheet. The history and the debt stay."
+    "archivedText": "Not offered in the timesheet. The history and the debt stay.",
+    "editTitle": "Edit employee",
+    "dailyRate": "Rate",
+    "perDay": "{amount} per day",
+    "phone": "Phone",
+    "notes": "Notes",
+    "openingBalance": "Old debt"
   },
   "th": {
     "title": "พนักงาน",
@@ -239,7 +251,13 @@ onMounted(async () => {
     "noPayments": "ยังไม่มีรายการเงินกับพนักงานคนนี้",
     "archiveHelp": "พนักงานที่เก็บถาวรจะไม่แสดงในตารางลงเวลา ประวัติและยอดค้างยังคงอยู่",
     "archivedTitle": "เก็บถาวรเมื่อ {date}",
-    "archivedText": "ไม่แสดงในตารางลงเวลา ประวัติและยอดค้างยังคงอยู่"
+    "archivedText": "ไม่แสดงในตารางลงเวลา ประวัติและยอดค้างยังคงอยู่",
+    "editTitle": "แก้ไขพนักงาน",
+    "dailyRate": "ค่าแรง",
+    "perDay": "{amount} ต่อวัน",
+    "phone": "โทรศัพท์",
+    "notes": "หมายเหตุ",
+    "openingBalance": "ยอดค้างเก่า"
   },
   "ru": {
     "title": "Сотрудник",
@@ -258,7 +276,13 @@ onMounted(async () => {
     "noPayments": "Этому сотруднику пока ничего не выплачивали.",
     "archiveHelp": "Сотрудник в архиве не предлагается в табеле. История и долг остаются.",
     "archivedTitle": "В архиве с {date}",
-    "archivedText": "Не предлагается в табеле. История и долг остаются."
+    "archivedText": "Не предлагается в табеле. История и долг остаются.",
+    "editTitle": "Изменить сотрудника",
+    "dailyRate": "Ставка",
+    "perDay": "{amount} в день",
+    "phone": "Телефон",
+    "notes": "Заметки",
+    "openingBalance": "Старый долг"
   }
 }
 </i18n>

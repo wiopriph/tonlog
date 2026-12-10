@@ -9,34 +9,36 @@ const { locale, locales, setLocale } = useI18n({ useScope: 'global' })
 const supabase = useSupabaseClient()
 const toast = useToast()
 const { profile, company, isOwner, load } = useAccount()
+const { formatWorkDate } = useLocaleDate()
 
 useHead({ title: () => t('title') })
 
-const companyState = reactive<CompanyFormState>({
-  name: company.value?.name ?? '',
-  currencyCode: company.value?.currency_code ?? '',
-  timeZone: company.value?.time_zone ?? '',
-})
-const profileState = reactive({
-  displayName: profile.value?.display_name ?? '',
-  locale: locale.value,
-})
 const { minorUnit } = useMoney()
-const startState = reactive({
+// One form and one save for the company, the start of tracking and the profile.
+const state = reactive({
+  name: company.value?.name ?? '',
+  currencyCode: company.value?.currency_code as string | null | undefined,
+  timeZone: company.value?.time_zone as string | null | undefined,
   startDate: company.value?.tracking_start_on ?? '',
   openingCash: signedAmountInputText(company.value?.opening_cash_minor, minorUnit.value),
   note: company.value?.opening_cash_note ?? '',
+  displayName: profile.value?.display_name ?? '',
+  locale: locale.value as typeof locale.value | null | undefined,
 })
-const isSavingCompany = ref(false)
-const isSavingProfile = ref(false)
-const isSavingStart = ref(false)
+const isSaving = ref(false)
 const isCurrencyLocked = ref(false)
 
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 
 const localeItems = computed(() => locales.value.map(option => ({ label: option.name ?? option.code, value: option.code })))
+const currencyItems = CURRENCIES.map(currency => ({ label: currency.code, value: currency.code }))
+const timeZoneItems = Intl.supportedValuesOf('timeZone').map(zone => ({ label: zone, value: zone }))
 
-function validateProfile(values: Partial<typeof profileState>): FormError[] {
+function companyValues(values: Partial<typeof state>): CompanyFormState {
+  return { name: values.name ?? '', currencyCode: values.currencyCode ?? '', timeZone: values.timeZone ?? '' }
+}
+
+function validateProfile(values: Partial<typeof state>): FormError[] {
   const name = (values.displayName ?? '').trim()
   if (!name) {
     return [{ name: 'displayName', message: t('validation.required') }]
@@ -44,7 +46,7 @@ function validateProfile(values: Partial<typeof profileState>): FormError[] {
   return name.length > 80 ? [{ name: 'displayName', message: t('validation.tooLong') }] : []
 }
 
-function validateStart(values: Partial<typeof startState>): FormError[] {
+function validateStart(values: Partial<typeof state>): FormError[] {
   const errors: FormError[] = []
   const startDate = values.startDate ?? ''
   const openingCash = (values.openingCash ?? '').trim()
@@ -63,76 +65,48 @@ function validateStart(values: Partial<typeof startState>): FormError[] {
   return errors
 }
 
-function notifyError(error: unknown) {
-  toast.add({ title: t(errorKey(error)), color: 'error' })
+// A manager sees the company as it is and changes only the profile.
+function validate(values: Partial<typeof state>): FormError[] {
+  const companyErrors = isOwner.value ? [...validateCompanyForm(companyValues(values), t), ...validateStart(values)] : []
+  return [...companyErrors, ...validateProfile(values)]
 }
 
-async function saveCompany() {
-  if (!company.value) {
-    return
-  }
-  isSavingCompany.value = true
-  const { error } = await supabase
+async function saveCompany(companyId: string) {
+  const values = companyValues(state)
+  const openingCash = state.openingCash.trim()
+  return supabase
     .from('companies')
     .update({
-      name: companyState.name.trim(),
-      currency_code: companyState.currencyCode,
-      currency_minor_unit: findCurrency(companyState.currencyCode)?.minorUnit ?? 2,
-      time_zone: companyState.timeZone,
-    })
-    .eq('id', company.value.id)
-  if (error) {
-    isSavingCompany.value = false
-    notifyError(error)
-    return
-  }
-  await load({ shouldForce: true })
-  isSavingCompany.value = false
-  toast.add({ title: t('common.saved'), color: 'success' })
-}
-
-async function saveStart() {
-  if (!company.value) {
-    return
-  }
-  isSavingStart.value = true
-  const openingCash = startState.openingCash.trim()
-  const { error } = await supabase
-    .from('companies')
-    .update({
-      tracking_start_on: startState.startDate || null,
+      name: values.name.trim(),
+      currency_code: values.currencyCode,
+      currency_minor_unit: findCurrency(values.currencyCode)?.minorUnit ?? 2,
+      time_zone: values.timeZone,
+      tracking_start_on: state.startDate || null,
       // Empty means the amount is unknown, which is not the same as zero.
       opening_cash_minor: openingCash ? parseSignedAmountInput(openingCash, minorUnit.value) : null,
-      opening_cash_note: startState.note,
+      opening_cash_note: state.note,
     })
-    .eq('id', company.value.id)
-  if (error) {
-    isSavingStart.value = false
-    notifyError(error)
-    return
-  }
-  await load({ shouldForce: true })
-  isSavingStart.value = false
-  toast.add({ title: t('common.saved'), color: 'success' })
+    .eq('id', companyId)
 }
 
-async function saveProfile() {
-  if (!profile.value) {
+async function save() {
+  if (!company.value || !profile.value) {
     return
   }
-  isSavingProfile.value = true
-  const { error } = await supabase
-    .from('profiles')
-    .update({ display_name: profileState.displayName.trim(), ui_locale: profileState.locale })
-    .eq('id', profile.value.id)
-  if (error) {
-    isSavingProfile.value = false
-    notifyError(error)
+  isSaving.value = true
+  const chosenLocale = state.locale ?? locale.value
+  const companyError = isOwner.value ? (await saveCompany(company.value.id)).error : null
+  const profileError = companyError
+    ? null
+    : (await supabase.from('profiles').update({ display_name: state.displayName.trim(), ui_locale: chosenLocale }).eq('id', profile.value.id)).error
+  if (companyError || profileError) {
+    isSaving.value = false
+    toast.add({ title: t(errorKey(companyError ?? profileError)), color: 'error' })
     return
   }
-  await setLocale(profileState.locale)
+  await setLocale(chosenLocale)
   await load({ shouldForce: true })
-  isSavingProfile.value = false
+  isSaving.value = false
   toast.add({ title: t('common.saved'), color: 'success' })
 }
 
@@ -147,55 +121,76 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-
-    <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
-      <h2 class="font-semibold">{{ t('company') }}</h2>
-      <p v-if="!isOwner" class="text-sm text-[var(--muted)]">{{ t('readOnly') }}</p>
-      <UForm :state="companyState" :validate="values => validateCompanyForm(values, t)" class="space-y-4" @submit="saveCompany">
-        <CompanyFields v-model="companyState" :is-disabled="!isOwner" :is-currency-locked="isCurrencyLocked" />
-        <UButton v-if="isOwner" type="submit" :loading="isSavingCompany">{{ t('common.save') }}</UButton>
-      </UForm>
-    </section>
-
-    <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
-      <div>
-        <h2 class="font-semibold">{{ t('start') }}</h2>
-        <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('startHelp') }}</p>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more" />
+    <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+      <h2 class="px-1 pt-0 text-xs text-[var(--muted)]">{{ t('company') }}</h2>
+      <div v-if="isOwner" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppFieldRow :label="t('name')" name="name">
+          <UInput v-model="state.name" autocomplete="organization" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
+        <AppFieldRow :label="t('currency')" name="currencyCode">
+          <AppPicker v-model="state.currencyCode" :items="currencyItems" :title="t('currency')" :is-disabled="isCurrencyLocked" />
+        </AppFieldRow>
+        <AppFieldRow :label="t('timeZone')" name="timeZone">
+          <AppPicker v-model="state.timeZone" :items="timeZoneItems" :title="t('timeZone')" />
+        </AppFieldRow>
       </div>
-      <UForm :state="startState" :validate="validateStart" class="space-y-4" @submit="saveStart">
-        <UFormField :label="t('startDate')" :help="t('startDateHelp')" name="startDate">
-          <UInput v-model="startState.startDate" type="date" :max="today" :disabled="!isOwner" size="lg" class="w-full" />
-        </UFormField>
-        <UFormField :label="t('openingCash', { currency: company?.currency_code })" :help="t('openingCashHelp')" name="openingCash">
-          <UInput v-model="startState.openingCash" inputmode="text" :disabled="!isOwner" size="lg" class="w-full" />
-        </UFormField>
-        <UFormField :label="t('startNote')" name="note">
-          <UInput v-model="startState.note" maxlength="500" :disabled="!isOwner" size="lg" class="w-full" />
-        </UFormField>
-        <UButton v-if="isOwner" type="submit" :loading="isSavingStart">{{ t('common.save') }}</UButton>
-      </UForm>
-    </section>
+      <dl v-else class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <div v-for="row in [{ label: t('name'), value: state.name }, { label: t('currency'), value: state.currencyCode }, { label: t('timeZone'), value: state.timeZone }]" :key="row.label" class="flex min-h-12 items-center gap-2 px-3 py-1">
+          <dt class="w-[92px] shrink-0 text-sm text-[var(--muted)]">{{ row.label }}</dt>
+          <dd class="min-w-0 flex-1 truncate text-[var(--muted)]">{{ row.value }}</dd>
+        </div>
+      </dl>
+      <p v-if="!isOwner" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('readOnly') }}</p>
+      <p v-else-if="isCurrencyLocked" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('errors.currency_locked') }}</p>
 
-    <section v-if="isOwner" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <h2 class="font-semibold">{{ t('inviteTitle') }}</h2>
-      <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('inviteText') }}</p>
-      <UButton to="/app/members" class="mt-3" color="neutral" variant="outline" icon="i-lucide-user-plus">{{ t('inviteAction') }}</UButton>
-    </section>
+      <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('start') }}</h2>
+      <div v-if="isOwner" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppFieldRow :label="t('startDate')" name="startDate">
+          <AppDateField v-model="state.startDate" :max="today" :placeholder="t('notSet')" is-clearable />
+        </AppFieldRow>
+        <AppFieldRow :label="t('openingCash', { currency: company?.currency_code })" name="openingCash" is-stacked>
+          <UInput v-model="state.openingCash" inputmode="text" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
+        <AppFieldRow :label="t('startNote')" name="note">
+          <UInput v-model="state.note" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
+      </div>
+      <dl v-else class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <div class="flex min-h-12 items-center gap-2 px-3 py-1">
+          <dt class="w-[92px] shrink-0 text-sm text-[var(--muted)]">{{ t('startDate') }}</dt>
+          <dd class="min-w-0 flex-1 truncate text-[var(--muted)]">
+            {{ state.startDate ? formatWorkDate(state.startDate, { day: 'numeric', month: 'short', year: 'numeric' }) : t('notSet') }}
+          </dd>
+        </div>
+      </dl>
+      <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('startHelp') }}</p>
+      <p v-if="isOwner" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('openingCashHelp') }}</p>
 
-    <section class="space-y-4 rounded-lg border border-[var(--line)] bg-white p-4">
-      <h2 class="font-semibold">{{ t('profile') }}</h2>
-      <UForm :state="profileState" :validate="validateProfile" class="space-y-4" @submit="saveProfile">
-        <UFormField :label="t('common.name')" name="displayName">
-          <UInput v-model="profileState.displayName" autocomplete="name" size="lg" class="w-full" />
-        </UFormField>
-        <UFormField :label="t('language')" name="locale">
-          <USelect v-model="profileState.locale" :items="localeItems" size="lg" class="w-full" />
-        </UFormField>
-        <UButton type="submit" :loading="isSavingProfile">{{ t('common.save') }}</UButton>
-      </UForm>
-    </section>
+      <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('profile') }}</h2>
+      <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <AppFieldRow :label="t('common.name')" name="displayName">
+          <UInput v-model="state.displayName" autocomplete="name" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
+        <AppFieldRow :label="t('language')" name="locale">
+          <AppPicker v-model="state.locale" :items="localeItems" :title="t('language')" />
+        </AppFieldRow>
+      </div>
+
+      <NuxtLink v-if="isOwner" to="/app/members" class="flex min-h-14 items-center gap-3 rounded-[10px] border border-[var(--line)] bg-white px-3 py-2 text-[var(--ink)]">
+        <UIcon name="i-lucide-user-plus" class="size-5 shrink-0 text-[var(--muted)]" />
+        <span class="min-w-0 flex-1">
+          <span class="block">{{ t('inviteAction') }}</span>
+          <span class="block text-[13px] text-[var(--muted)]">{{ t('inviteText') }}</span>
+        </span>
+        <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
+      </NuxtLink>
+
+      <AppActionBar>
+        <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+      </AppActionBar>
+    </UForm>
   </div>
 </template>
 
@@ -203,54 +198,60 @@ onMounted(async () => {
 {
   "en": {
     "title": "Settings",
-    "inviteTitle": "Work together",
     "inviteText": "Invite your partner so you both see the same numbers.",
     "inviteAction": "Invite partner",
     "company": "Company",
     "start": "Start of tracking",
-    "startHelp": "Money and debts are counted from this day. Earlier expenses stay in the history of the machines, but not in money and debts: the opening amounts already contain them.",
+    "startHelp": "Money and debts are counted from this day. Payments earlier than this date cannot be entered.",
     "startDate": "Start date",
-    "startDateHelp": "Payments earlier than this date cannot be entered.",
     "openingCash": "Company money that morning, {currency}",
     "openingCashHelp": "Cash plus bank accounts, one number. Leave empty if you cannot name it yet.",
     "startNote": "Note",
     "profile": "Profile",
     "language": "Language",
-    "readOnly": "Only the owner can change company settings."
+    "readOnly": "Only the owner can change company settings.",
+    "name": "Name",
+    "currency": "Currency",
+    "timeZone": "Time zone",
+    "notSet": "Not set"
   },
   "th": {
     "title": "การตั้งค่า",
-    "inviteTitle": "ทำงานร่วมกัน",
     "inviteText": "เชิญหุ้นส่วนของคุณ เพื่อให้ทั้งสองคนเห็นตัวเลขเดียวกัน",
     "inviteAction": "เชิญหุ้นส่วน",
     "company": "บริษัท",
     "start": "วันเริ่มบันทึกบัญชี",
-    "startHelp": "เงินและยอดค้างนับตั้งแต่วันนี้ ค่าใช้จ่ายก่อนหน้านั้นยังอยู่ในประวัติของเครื่องจักร แต่ไม่นับในเงินและยอดค้าง เพราะรวมอยู่ในยอดเริ่มต้นแล้ว",
+    "startHelp": "เงินและยอดค้างนับตั้งแต่วันนี้ ไม่สามารถบันทึกรายการเงินก่อนวันที่นี้",
     "startDate": "วันเริ่มต้น",
-    "startDateHelp": "ไม่สามารถบันทึกรายการเงินก่อนวันที่นี้",
     "openingCash": "เงินของบริษัทในเช้าวันนั้น {currency}",
     "openingCashHelp": "เงินสดรวมกับเงินในบัญชีธนาคาร เป็นตัวเลขเดียว เว้นว่างถ้ายังบอกไม่ได้",
     "startNote": "หมายเหตุ",
     "profile": "โปรไฟล์",
     "language": "ภาษา",
-    "readOnly": "เฉพาะเจ้าของเท่านั้นที่เปลี่ยนการตั้งค่าบริษัทได้"
+    "readOnly": "เฉพาะเจ้าของเท่านั้นที่เปลี่ยนการตั้งค่าบริษัทได้",
+    "name": "ชื่อบริษัท",
+    "currency": "สกุลเงิน",
+    "timeZone": "เขตเวลา",
+    "notSet": "ยังไม่ได้กำหนด"
   },
   "ru": {
     "title": "Настройки",
-    "inviteTitle": "Работайте вместе",
     "inviteText": "Пригласите партнера, чтобы вы оба видели одни и те же цифры.",
     "inviteAction": "Пригласить партнера",
     "company": "Компания",
     "start": "Начало учета",
-    "startHelp": "Деньги и долги считаются с этого дня. Более ранние расходы остаются в истории техники, но не в деньгах и долгах: суммы на начало их уже содержат.",
+    "startHelp": "Деньги и долги считаются с этого дня. Платежи раньше этой даты внести нельзя.",
     "startDate": "Дата начала",
-    "startDateHelp": "Платежи раньше этой даты внести нельзя.",
     "openingCash": "Деньги компании в то утро, {currency}",
     "openingCashHelp": "Наличные плюс счета в банке, одним числом. Оставьте пустым, если пока не можете назвать.",
     "startNote": "Заметка",
     "profile": "Профиль",
     "language": "Язык",
-    "readOnly": "Настройки компании может менять только владелец."
+    "readOnly": "Настройки компании может менять только владелец.",
+    "name": "Название",
+    "currency": "Валюта",
+    "timeZone": "Часовой пояс",
+    "notSet": "Не указана"
   }
 }
 </i18n>

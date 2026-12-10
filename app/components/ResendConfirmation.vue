@@ -22,10 +22,10 @@ async function resend() {
 
 <template>
   <div class="space-y-2">
-    <UButton block color="neutral" variant="outline" :loading="isPending" :disabled="wasSent" @click="resend">
+    <UButton block class="h-11 rounded-[10px] text-base" color="neutral" variant="outline" :loading="isPending" :disabled="wasSent" @click="resend">
       {{ wasSent ? t('resent') : t('resend') }}
     </UButton>
-    <p v-if="errorMessage" class="text-sm text-error">{{ errorMessage }}</p>
+    <p v-if="errorMessage" class="text-[13px] text-[var(--danger)]">{{ errorMessage }}</p>
   </div>
 </template>
 

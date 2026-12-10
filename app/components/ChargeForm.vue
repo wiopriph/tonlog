@@ -66,7 +66,17 @@ const quantity = computed(() => parseQuantityInput(state.quantity))
 const amountMinor = computed(() => parseAmountInput(state.amount, minorUnit.value))
 const isPeriodValid = computed(() => isIsoDate(state.periodFrom) && isIsoDate(state.periodTo) && state.periodFrom <= state.periodTo)
 
-const methodItems = computed(() => PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method as string })))
+const methodItems = computed(() => PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method })))
+
+// The picker may hand back an empty choice; the method itself is never empty.
+const methodModel = computed<PricingMethod | null | undefined>({
+  get: () => state.method,
+  set: (method) => {
+    if (method) {
+      state.method = method
+    }
+  },
+})
 
 // Archived machines are not offered, except the one this charge already belongs to.
 const machineItems = computed(() => props.machines
@@ -262,118 +272,105 @@ onMounted(loadEntries)
 </script>
 
 <template>
-  <UForm :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('machine')" :help="isFixed ? t('machineOptional') : undefined" name="equipmentId">
-      <USelectMenu
-        v-model="state.equipmentId"
-        :items="machineItems"
-        value-key="value"
-        :filter-fields="['label', 'searchText']"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('chooseMachine')"
-        :clear="isFixed"
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('periodFrom')" name="periodFrom">
-        <UInput v-model="state.periodFrom" type="date" :max="state.periodTo || undefined" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('periodTo')" name="periodTo">
-        <UInput v-model="state.periodTo" type="date" :min="state.periodFrom || undefined" size="lg" class="w-full" />
-      </UFormField>
+  <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('machine')" name="equipmentId">
+        <AppPicker
+          v-model="state.equipmentId"
+          :items="machineItems"
+          :title="t('machine')"
+          :placeholder="t('chooseMachine')"
+          recent-key="machine"
+          :is-clearable="isFixed"
+        />
+      </AppFieldRow>
+      <AppFieldRow :label="t('periodFrom')" name="periodFrom">
+        <AppDateField v-model="state.periodFrom" :max="state.periodTo || undefined" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('periodTo')" name="periodTo">
+        <AppDateField v-model="state.periodTo" :min="state.periodFrom || undefined" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('method')" name="method">
+        <AppPicker v-model="methodModel" :items="methodItems" :title="t('methodTitle')" />
+      </AppFieldRow>
     </div>
+    <p v-if="isFixed" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('machineOptional') }}</p>
 
-    <UFormField :label="t('method')" name="method">
-      <USelect v-model="state.method" :items="methodItems" value-key="value" size="lg" class="w-full" />
-    </UFormField>
-
-    <div v-if="state.equipmentId && isPeriodValid && hasLoadedEntries" class="space-y-2">
-      <p class="text-sm font-medium">{{ t('workTitle') }}</p>
-      <ul v-if="candidates.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
-        <li v-for="entry in candidates" :key="entry.id" class="px-3 py-2.5">
-          <UCheckbox
-            :model-value="selectedIds.includes(entry.id)"
-            :label="formatWorkDate(entry.work_date, { weekday: 'short', day: 'numeric', month: 'short' })"
-            :description="entryDetails(entry)"
-            @update:model-value="toggleEntry(entry.id, $event === true)"
-          />
+    <template v-if="state.equipmentId && isPeriodValid && hasLoadedEntries">
+      <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('workTitle') }}</h2>
+      <ul v-if="candidates.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+        <li v-for="entry in candidates" :key="entry.id">
+          <label class="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2">
+            <UCheckbox
+              :model-value="selectedIds.includes(entry.id)"
+              size="lg"
+              :aria-label="formatWorkDate(entry.work_date, { weekday: 'short', day: 'numeric', month: 'short' })"
+              @update:model-value="toggleEntry(entry.id, $event === true)"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium">{{ formatWorkDate(entry.work_date, { weekday: 'short', day: 'numeric', month: 'short' }) }}</span>
+              <span class="block truncate text-[13px] text-[var(--muted)]">{{ entryDetails(entry) }}</span>
+            </span>
+          </label>
         </li>
       </ul>
-      <p v-else class="text-sm text-[var(--muted)]">{{ t('noWork') }}</p>
-      <p v-if="reviewCount > 0" class="text-sm text-[var(--muted)]">{{ t('reviewSkipped', { count: reviewCount }) }}</p>
-    </div>
-
-    <template v-if="!isFixed">
-      <div class="grid grid-cols-2 gap-3">
-        <UFormField :label="t('quantity')" name="quantity">
-          <UInput v-model="state.quantity" inputmode="decimal" size="lg" class="w-full" @update:model-value="isQuantityManual = true" />
-        </UFormField>
-        <UFormField :label="t(`rateLabels.${state.method}`, { currency: company?.currency_code })" name="unitPrice">
-          <UInput v-model="state.unitPrice" inputmode="decimal" size="lg" class="w-full" />
-        </UFormField>
-      </div>
-      <p v-if="selectedEntries.length > 0 && unitPriceMinor" class="text-sm text-[var(--muted)]">
-        {{ t('calculated', { quantity: formatQuantity(state.method, calculation.quantity), amount: formatMoney(calculation.amountMinor) }) }}
-      </p>
+      <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noWork') }}</p>
+      <p v-if="reviewCount > 0" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('reviewSkipped', { count: reviewCount }) }}</p>
     </template>
 
-    <UFormField :label="t('amount', { currency: company?.currency_code })" name="amount">
-      <UInput v-model="state.amount" inputmode="decimal" size="lg" class="w-full" @update:model-value="isAmountManual = true" />
-    </UFormField>
-
-    <div v-if="isByHand" class="space-y-2">
-      <UFormField :label="t('reason')" :help="t('reasonHelp')" name="reason">
-        <UInput v-model="state.reason" maxlength="500" size="lg" class="w-full" />
-      </UFormField>
-      <UButton
-        v-if="calculation.amountMinor > 0"
-        size="sm"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-rotate-ccw"
-        @click="backToCalculation"
-      >
-        {{ t('backToCalculation') }}
-      </UButton>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <template v-if="!isFixed">
+        <AppFieldRow :label="t('quantity')" name="quantity">
+          <UInput v-model="state.quantity" inputmode="decimal" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" @update:model-value="isQuantityManual = true" />
+        </AppFieldRow>
+        <AppFieldRow :label="t(`rateLabels.${state.method}`)" name="unitPrice">
+          <div class="flex items-center gap-2">
+            <UInput v-model="state.unitPrice" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+            <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
+          </div>
+        </AppFieldRow>
+      </template>
+      <AppFieldRow :label="t('amount', { currency: company?.currency_code })" name="amount" is-stacked>
+        <UInput v-model="state.amount" inputmode="decimal" variant="none" class="w-full" :ui="AMOUNT_INPUT_UI" @update:model-value="isAmountManual = true" />
+      </AppFieldRow>
+      <template v-if="isByHand">
+        <AppFieldRow :label="t('reason')" name="reason" is-stacked>
+          <UInput v-model="state.reason" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+        </AppFieldRow>
+        <button v-if="calculation.amountMinor > 0" type="button" class="flex min-h-12 w-full items-center gap-2 px-3 text-sm text-[var(--ink)]" @click="backToCalculation">
+          <UIcon name="i-lucide-rotate-ccw" class="size-4 shrink-0 text-[var(--muted)]" />
+          {{ t('backToCalculation') }}
+        </button>
+      </template>
     </div>
+    <p v-if="!isFixed && selectedEntries.length > 0 && unitPriceMinor" class="px-1 text-[13px] leading-snug text-[var(--muted)]">
+      {{ t('calculated', { quantity: formatQuantity(state.method, calculation.quantity), amount: formatMoney(calculation.amountMinor) }) }}
+    </p>
+    <p v-if="isByHand" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('reasonHelp') }}</p>
 
-    <UFormField :label="t('chargeDate')" :help="t('chargeDateHelp')" name="chargeDate">
-      <UInput v-model="state.chargeDate" type="date" :max="today" size="lg" class="w-full" @update:model-value="isChargeDateManual = true" />
-    </UFormField>
-    <UAlert
-      v-if="startDate && isIsoDate(state.chargeDate) && state.chargeDate < startDate"
-      color="warning"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      :title="t('beforeStart', { date: formatWorkDate(startDate) })"
-    />
-
-    <UFormField :label="t('description')" name="description">
-      <UInput v-model="state.description" maxlength="500" size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="space-y-1">
-      <UButton
-        icon="i-lucide-pencil"
-        :color="state.needsReview ? 'warning' : 'neutral'"
-        :variant="state.needsReview ? 'soft' : 'outline'"
-        :aria-pressed="state.needsReview"
-        @click="state.needsReview = !state.needsReview"
-      >
-        {{ t('common.needsReview') }}
-      </UButton>
-      <p class="text-sm text-[var(--muted)]">{{ state.needsReview ? t('needsReviewOn') : t('needsReviewOff') }}</p>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('chargeDate')" name="chargeDate">
+        <AppDateField v-model="state.chargeDate" :max="today" @update:model-value="isChargeDateManual = true" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('description')" name="description">
+        <UInput v-model="state.description" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
     </div>
+    <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('chargeDateHelp') }}</p>
+    <p v-if="startDate && isIsoDate(state.chargeDate) && state.chargeDate < startDate" class="px-1 text-[13px] leading-snug text-[var(--danger)]">
+      {{ t('beforeStart', { date: formatWorkDate(startDate) }) }}
+    </p>
 
-    <div class="flex flex-wrap gap-2 pt-2">
+    <AppReviewSwitch v-model="state.needsReview" :hint="state.needsReview ? t('needsReviewOn') : t('needsReviewOff')" />
+
+    <button v-if="charge" type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+      <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+      {{ t('common.delete') }}
+    </button>
+
+    <AppActionBar>
       <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
-      <UButton v-if="charge" color="error" variant="soft" icon="i-lucide-trash-2" class="ml-auto" @click="isDeleteOpen = true">
-        {{ t('common.delete') }}
-      </UButton>
-    </div>
+    </AppActionBar>
 
     <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
       <template #footer>
@@ -392,31 +389,32 @@ onMounted(loadEntries)
     "chooseMachine": "Choose a machine",
     "periodFrom": "Work from",
     "periodTo": "Work to",
-    "method": "How it is charged",
+    "method": "Method",
     "workTitle": "Work in this charge",
     "noWork": "This machine has no uncharged work in the period.",
     "reviewSkipped": "Entries marked \"To clarify\" are not offered: {count}. Clarify them first.",
     "quantity": "Quantity",
     "rateLabels": {
-      "hourly": "Per hour, {currency}",
-      "daily": "Per day, {currency}",
-      "weekly": "Per week, {currency}",
-      "per_trip": "Per trip, {currency}",
-      "fixed": "Rate, {currency}"
+      "hourly": "Per hour",
+      "daily": "Per day",
+      "weekly": "Per week",
+      "per_trip": "Per trip",
+      "fixed": "Rate"
     },
     "calculated": "By the work entries: {quantity}, {amount}",
     "amount": "Amount to pay, {currency}",
     "reason": "Why it differs from the calculation",
     "reasonHelp": "For example: agreed a discount, minimum call-out, downtime at the client's fault.",
     "backToCalculation": "Back to the calculation",
-    "chargeDate": "Date of the charge",
+    "chargeDate": "Date",
     "chargeDateHelp": "From this date the client owes the amount.",
     "beforeStart": "Earlier than the start of tracking ({date}): this charge will not be counted in debts.",
     "description": "Note",
     "needsReviewOn": "Saved, but not counted in debts until you clarify it.",
     "needsReviewOff": "Use it when the amount or the terms are still being agreed.",
     "deleteTitle": "Delete this charge?",
-    "deleteText": "Its work entries become not charged again and the client's debt is recalculated."
+    "deleteText": "Its work entries become not charged again and the client's debt is recalculated.",
+    "methodTitle": "How it is charged"
   },
   "th": {
     "machine": "เครื่องจักร",
@@ -424,31 +422,32 @@ onMounted(loadEntries)
     "chooseMachine": "เลือกเครื่องจักร",
     "periodFrom": "งานตั้งแต่",
     "periodTo": "งานถึง",
-    "method": "คิดเงินแบบไหน",
+    "method": "วิธีคิด",
     "workTitle": "งานในรายการเรียกเก็บนี้",
     "noWork": "เครื่องจักรนี้ไม่มีงานที่ยังไม่เรียกเก็บในช่วงนี้",
     "reviewSkipped": "รายการที่ \"ต้องตรวจสอบ\" จะไม่แสดงให้เลือก: {count} ตรวจสอบให้เรียบร้อยก่อน",
     "quantity": "จำนวน",
     "rateLabels": {
-      "hourly": "ต่อชั่วโมง {currency}",
-      "daily": "ต่อวัน {currency}",
-      "weekly": "ต่อสัปดาห์ {currency}",
-      "per_trip": "ต่อเที่ยว {currency}",
-      "fixed": "ราคา {currency}"
+      "hourly": "ต่อชั่วโมง",
+      "daily": "ต่อวัน",
+      "weekly": "ต่อสัปดาห์",
+      "per_trip": "ต่อเที่ยว",
+      "fixed": "ราคา"
     },
     "calculated": "ตามรายการงาน: {quantity} {amount}",
     "amount": "ยอดที่ต้องจ่าย {currency}",
     "reason": "ทำไมไม่ตรงกับที่คำนวณ",
     "reasonHelp": "เช่น ตกลงส่วนลด ขั้นต่ำต่อครั้ง หรือเครื่องจอดรอเพราะลูกค้า",
     "backToCalculation": "กลับไปใช้ยอดที่คำนวณ",
-    "chargeDate": "วันที่เรียกเก็บ",
+    "chargeDate": "วันที่",
     "chargeDateHelp": "ลูกค้าค้างยอดนี้ตั้งแต่วันที่นี้",
     "beforeStart": "ก่อนวันเริ่มบันทึก ({date}): รายการนี้จะไม่นับรวมในยอดค้าง",
     "description": "หมายเหตุ",
     "needsReviewOn": "บันทึกแล้ว แต่ยังไม่นับรวมในยอดค้างจนกว่าจะตรวจสอบ",
     "needsReviewOff": "ใช้เมื่อยอดเงินหรือเงื่อนไขยังตกลงกันไม่เสร็จ",
     "deleteTitle": "ลบรายการเรียกเก็บนี้?",
-    "deleteText": "รายการงานจะกลับเป็นยังไม่เรียกเก็บ และยอดค้างของลูกค้าจะคำนวณใหม่"
+    "deleteText": "รายการงานจะกลับเป็นยังไม่เรียกเก็บ และยอดค้างของลูกค้าจะคำนวณใหม่",
+    "methodTitle": "คิดเงินแบบไหน"
   },
   "ru": {
     "machine": "Машина",
@@ -456,31 +455,32 @@ onMounted(loadEntries)
     "chooseMachine": "Выберите машину",
     "periodFrom": "Работа с",
     "periodTo": "Работа по",
-    "method": "Как начисляется",
+    "method": "Способ",
     "workTitle": "Работа в этом начислении",
     "noWork": "У этой машины нет неначисленной работы за период.",
     "reviewSkipped": "Записи с отметкой \"Уточнить\" не предлагаются: {count}. Сначала уточните их.",
     "quantity": "Количество",
     "rateLabels": {
-      "hourly": "За час, {currency}",
-      "daily": "За день, {currency}",
-      "weekly": "За неделю, {currency}",
-      "per_trip": "За рейс, {currency}",
-      "fixed": "Ставка, {currency}"
+      "hourly": "За час",
+      "daily": "За день",
+      "weekly": "За неделю",
+      "per_trip": "За рейс",
+      "fixed": "Ставка"
     },
     "calculated": "По записям о работе: {quantity}, {amount}",
     "amount": "Сумма к оплате, {currency}",
     "reason": "Почему отличается от расчета",
     "reasonHelp": "Например: договорились о скидке, минимальный выезд, простой по вине клиента.",
     "backToCalculation": "Вернуть расчет",
-    "chargeDate": "Дата начисления",
+    "chargeDate": "Дата",
     "chargeDateHelp": "С этой даты клиент должен эту сумму.",
     "beforeStart": "Раньше начала учета ({date}): это начисление не попадет в долги.",
     "description": "Заметка",
     "needsReviewOn": "Сохранено, но не считается в долгах, пока вы не уточните.",
     "needsReviewOff": "Включите, если сумма или условия еще согласуются.",
     "deleteTitle": "Удалить это начисление?",
-    "deleteText": "Его записи о работе снова станут неначисленными, а долг клиента пересчитается."
+    "deleteText": "Его записи о работе снова станут неначисленными, а долг клиента пересчитается.",
+    "methodTitle": "Как начисляется"
   }
 }
 </i18n>

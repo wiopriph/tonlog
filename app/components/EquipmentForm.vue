@@ -11,7 +11,7 @@ const toast = useToast()
 
 const state = reactive({
   name: props.equipment?.name ?? '',
-  type: (props.equipment?.type ?? 'excavator') as EquipmentType,
+  type: (props.equipment?.type ?? 'excavator') as EquipmentType | null | undefined,
   isExternal: props.equipment?.is_external ?? false,
   aliases: [...(props.equipment?.aliases ?? [])],
   brand: props.equipment?.brand ?? '',
@@ -43,7 +43,7 @@ async function save() {
   isSaving.value = true
   const values = {
     name: state.name,
-    type: state.type,
+    type: state.type ?? 'excavator',
     is_external: state.isExternal,
     aliases: state.aliases,
     brand: state.brand,
@@ -66,34 +66,44 @@ async function save() {
 </script>
 
 <template>
-  <UForm :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('name')" :help="t('nameHelp')" name="name">
-      <UInput v-model="state.name" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('type')" name="type">
-      <USelect v-model="state.type" :items="typeItems" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('aliases')" :help="t('aliasesHelp')" name="aliases">
-      <UInputTags v-model="state.aliases" add-on-blur add-on-paste size="lg" class="w-full" />
-    </UFormField>
-    <UFormField name="isExternal">
-      <USwitch v-model="state.isExternal" :label="t('isExternal')" :description="t('isExternalHelp')" />
-    </UFormField>
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('brand')" name="brand">
-        <UInput v-model="state.brand" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('model')" name="model">
-        <UInput v-model="state.model" size="lg" class="w-full" />
-      </UFormField>
+  <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('name')" name="name">
+        <UInput v-model="state.name" maxlength="80" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" :placeholder="t('nameHelp')" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('type')" name="type">
+        <AppPicker v-model="state.type" :items="typeItems" :title="t('type')" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('aliasesHelp')" name="aliases" is-stacked>
+        <UInputTags v-model="state.aliases" add-on-blur add-on-paste variant="none" class="w-full" :ui="TAGS_INPUT_UI" :placeholder="t('aliasesAdd')" />
+      </AppFieldRow>
     </div>
-    <UFormField :label="t('plateNumber')" name="plateNumber">
-      <UInput v-model="state.plateNumber" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('notes')" name="notes">
-      <UTextarea v-model="state.notes" :rows="2" autoresize size="lg" class="w-full" />
-    </UFormField>
-    <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+
+    <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('passport') }}</h2>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('brand')" name="brand">
+        <UInput v-model="state.brand" maxlength="80" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('model')" name="model">
+        <UInput v-model="state.model" maxlength="80" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('plateNumber')" name="plateNumber">
+        <UInput v-model="state.plateNumber" maxlength="40" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+    </div>
+
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppSwitchRow v-model="state.isExternal" :label="t('isExternal')" :hint="t('isExternalHelp')" />
+      <AppCollapseRow :label="t('notes')" :has-value="Boolean(state.notes)">
+        <UTextarea v-model="state.notes" :rows="2" :maxlength="2000" autoresize variant="none" class="w-full" :ui="PLAIN_TEXTAREA_UI" :aria-label="t('notes')" />
+      </AppCollapseRow>
+    </div>
+
+    <slot />
+
+    <AppActionBar>
+      <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+    </AppActionBar>
   </UForm>
 </template>
 
@@ -101,42 +111,45 @@ async function save() {
 {
   "en": {
     "name": "Name",
-    "nameHelp": "The nickname your team uses for this machine.",
+    "nameHelp": "what the team calls it",
     "type": "Type",
-    "aliases": "Other names",
-    "aliasesHelp": "Every other way this machine is called or written. Used for search.",
+    "aliasesHelp": "Other names, for search",
     "isExternal": "Hired from someone else",
     "isExternalHelp": "Not your own machine.",
     "brand": "Brand",
     "model": "Model",
     "plateNumber": "Plate number",
-    "notes": "Notes"
+    "notes": "Notes",
+    "aliasesAdd": "add",
+    "passport": "Machine papers, optional"
   },
   "th": {
     "name": "ชื่อ",
-    "nameHelp": "ชื่อเล่นที่ทีมของคุณใช้เรียกเครื่องจักรนี้",
+    "nameHelp": "ชื่อที่ทีมใช้เรียก",
     "type": "ประเภท",
-    "aliases": "ชื่อเรียกอื่น",
-    "aliasesHelp": "ทุกแบบอื่นที่ใช้เรียกหรือเขียนถึงเครื่องจักรนี้ ใช้สำหรับค้นหา",
+    "aliasesHelp": "ชื่อเรียกอื่น สำหรับค้นหา",
     "isExternal": "เช่าจากผู้อื่น",
     "isExternalHelp": "ไม่ใช่เครื่องจักรของคุณเอง",
     "brand": "ยี่ห้อ",
     "model": "รุ่น",
     "plateNumber": "ทะเบียน",
-    "notes": "หมายเหตุ"
+    "notes": "หมายเหตุ",
+    "aliasesAdd": "เพิ่ม",
+    "passport": "ข้อมูลเครื่องจักร ไม่บังคับ"
   },
   "ru": {
     "name": "Название",
-    "nameHelp": "Как эту машину называет ваша команда.",
+    "nameHelp": "как машину зовет команда",
     "type": "Тип",
-    "aliases": "Другие названия",
-    "aliasesHelp": "Все остальные варианты, как эту машину называют и пишут. Используется для поиска.",
+    "aliasesHelp": "Другие названия, для поиска",
     "isExternal": "Арендована у других",
     "isExternalHelp": "Не ваша собственная машина.",
     "brand": "Марка",
     "model": "Модель",
     "plateNumber": "Госномер",
-    "notes": "Заметки"
+    "notes": "Заметки",
+    "aliasesAdd": "добавить",
+    "passport": "Паспорт машины, необязательно"
   }
 }
 </i18n>

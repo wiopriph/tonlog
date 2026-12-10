@@ -27,6 +27,13 @@ const listLink = computed(() => ({
   query: { equipment: props.machine.id, period: route.query.period, from: route.query.from },
 }))
 
+const cells = computed(() => [
+  { key: 'expenses', text: formatMoney(total.value) },
+  { key: 'perWorkDay', text: workDays.value > 0 ? formatMoney(Math.round(total.value / workDays.value)) : '-' },
+  { key: 'repairsPart', text: formatMoney(repairsTotal.value) },
+  { key: 'fuelPart', text: [formatMoney(fuelTotal.value), fuelLiters.value > 0 ? formatLiters(fuelLiters.value) : null].filter(Boolean).join(' · ') },
+])
+
 async function loadPeriod() {
   const [expensesResult, workResult] = await Promise.all([
     supabase.from('expenses').select('*').eq('equipment_id', props.machine.id).gte('expense_date', from.value).lte('expense_date', to.value),
@@ -69,49 +76,30 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="space-y-3">
-    <h2 class="font-semibold">{{ t('title') }}</h2>
-    <PeriodNav />
-    <div class="grid grid-cols-2 gap-3">
-      <div class="rounded-lg border border-[var(--line)] bg-white p-3">
-        <p class="text-sm text-[var(--muted)]">{{ t('expenses') }}</p>
-        <p class="text-lg font-semibold tabular-nums">{{ formatMoney(total) }}</p>
-      </div>
-      <div class="rounded-lg border border-[var(--line)] bg-white p-3">
-        <p class="text-sm text-[var(--muted)]">{{ t('perWorkDay') }}</p>
-        <p class="text-lg font-semibold tabular-nums">{{ workDays > 0 ? formatMoney(Math.round(total / workDays)) : '-' }}</p>
-        <p class="text-sm text-[var(--muted)]">{{ t('workDays', { count: workDays }) }}</p>
-      </div>
-      <div class="rounded-lg border border-[var(--line)] bg-white p-3">
-        <p class="text-sm text-[var(--muted)]">{{ t('repairsPart') }}</p>
-        <p class="text-lg font-semibold tabular-nums">{{ formatMoney(repairsTotal) }}</p>
-      </div>
-      <div class="rounded-lg border border-[var(--line)] bg-white p-3">
-        <p class="text-sm text-[var(--muted)]">{{ t('fuelPart') }}</p>
-        <p class="text-lg font-semibold tabular-nums">{{ formatMoney(fuelTotal) }}</p>
-        <p v-if="fuelLiters > 0" class="text-sm text-[var(--muted)]">{{ formatLiters(fuelLiters) }}</p>
-      </div>
+  <AppSectionHead :title="t('title')" />
+  <PeriodNav />
+  <dl class="grid grid-cols-2 overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+    <div
+      v-for="(cell, index) in cells"
+      :key="cell.key"
+      class="border-[var(--line)] px-3 py-2"
+      :class="[index % 2 === 0 ? 'border-r' : '', index < 2 ? 'border-b' : '']"
+    >
+      <dt class="text-[13px] text-[var(--muted)]">{{ t(cell.key) }}</dt>
+      <dd class="font-medium tabular-nums">{{ cell.text }}</dd>
     </div>
-    <UButton v-if="expenses.length > 0" :to="listLink" color="neutral" variant="link" class="px-0">{{ t('showExpenses') }}</UButton>
-  </section>
+  </dl>
+  <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">
+    {{ t('workDays', { count: workDays }) }}
+    <template v-if="expenses.length > 0">
+      ·
+      <NuxtLink :to="listLink" class="text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('showExpenses') }}</NuxtLink>
+    </template>
+  </p>
 
-  <section class="space-y-3">
-    <div class="flex items-center justify-between gap-3">
-      <h2 class="font-semibold">{{ t('repairs') }}</h2>
-      <UButton
-        v-if="!machine.archived_at"
-        :to="{ path: '/app/repairs/new', query: { equipment: machine.id } }"
-        size="sm"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-plus"
-      >
-        {{ t('addRepair') }}
-      </UButton>
-    </div>
-    <RepairList v-if="repairs.length > 0" :repairs="repairs" :costs="repairCosts" />
-    <p v-else class="text-sm text-[var(--muted)]">{{ t('noRepairs') }}</p>
-  </section>
+  <AppSectionHead :title="t('repairs')" :add-to="machine.archived_at ? undefined : { path: '/app/repairs/new', query: { equipment: machine.id } }" />
+  <RepairList v-if="repairs.length > 0" :repairs="repairs" :costs="repairCosts" />
+  <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noRepairs') }}</p>
 </template>
 
 <i18n lang="json">
@@ -125,7 +113,6 @@ onMounted(() => {
     "fuelPart": "Of that, fuel",
     "showExpenses": "Show these expenses",
     "repairs": "Repairs",
-    "addRepair": "Add repair",
     "noRepairs": "No repairs recorded."
   },
   "th": {
@@ -137,7 +124,6 @@ onMounted(() => {
     "fuelPart": "ในจำนวนนี้เป็นค่าน้ำมัน",
     "showExpenses": "ดูค่าใช้จ่ายเหล่านี้",
     "repairs": "งานซ่อม",
-    "addRepair": "เพิ่มงานซ่อม",
     "noRepairs": "ยังไม่มีงานซ่อม"
   },
   "ru": {
@@ -149,7 +135,6 @@ onMounted(() => {
     "fuelPart": "Из них топливо",
     "showExpenses": "Показать эти расходы",
     "repairs": "Ремонты",
-    "addRepair": "Добавить ремонт",
     "noRepairs": "Ремонтов пока нет."
   }
 }

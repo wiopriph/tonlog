@@ -70,37 +70,45 @@ async function save() {
 </script>
 
 <template>
-  <UForm :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('name')" name="name">
-      <UInput v-model="state.name" maxlength="120" size="lg" class="w-full" />
-    </UFormField>
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('dailyRate', { currency: company?.currency_code })" name="dailyRate">
-        <UInput v-model="state.dailyRate" inputmode="decimal" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('phone')" name="phone">
-        <UInput v-model="state.phone" type="tel" maxlength="40" size="lg" class="w-full" />
-      </UFormField>
+  <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('name')" name="name">
+        <UInput v-model="state.name" maxlength="120" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('dailyRate')" name="dailyRate">
+        <div class="flex items-center gap-2">
+          <UInput v-model="state.dailyRate" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+          <span class="shrink-0 text-sm text-[var(--muted)]">{{ t('perDay', { currency: company?.currency_code }) }}</span>
+        </div>
+      </AppFieldRow>
+      <AppFieldRow :label="t('phone')" name="phone">
+        <UInput v-model="state.phone" type="tel" maxlength="40" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppCollapseRow :label="t('notes')" :has-value="Boolean(state.notes)">
+        <UTextarea v-model="state.notes" :rows="2" :maxlength="2000" autoresize variant="none" class="w-full" :ui="PLAIN_TEXTAREA_UI" :aria-label="t('notes')" />
+      </AppCollapseRow>
     </div>
-    <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('dailyRateHelp') }}</p>
-    <UFormField :label="t('notes')" name="notes">
-      <UTextarea v-model="state.notes" :rows="2" :maxlength="2000" autoresize size="lg" class="w-full" />
-    </UFormField>
+    <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('dailyRateHelp') }}</p>
 
-    <div class="space-y-3 border-t border-[var(--line)] pt-4">
-      <div>
-        <h3 class="text-sm font-medium">{{ t('openingTitle') }}</h3>
-        <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('openingHelp') }}</p>
-      </div>
-      <UFormField :label="t('openingBalance', { currency: company?.currency_code })" name="openingBalance">
-        <UInput v-model="state.openingBalance" inputmode="text" placeholder="0" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('openingNote')" name="openingNote">
-        <UInput v-model="state.openingNote" maxlength="500" size="lg" class="w-full" />
-      </UFormField>
+    <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('openingTitle') }}</h2>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('openingBalance')" name="openingBalance">
+        <div class="flex items-center gap-2">
+          <UInput v-model="state.openingBalance" inputmode="text" placeholder="0" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+          <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
+        </div>
+      </AppFieldRow>
+      <AppFieldRow :label="t('openingNote')" name="openingNote">
+        <UInput v-model="state.openingNote" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
     </div>
+    <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('openingHelp') }}</p>
 
-    <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+    <slot />
+
+    <AppActionBar>
+      <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+    </AppActionBar>
   </UForm>
 </template>
 
@@ -108,36 +116,39 @@ async function save() {
 {
   "en": {
     "name": "Name",
-    "dailyRate": "Daily rate, {currency}",
+    "dailyRate": "Rate",
     "dailyRateHelp": "A new rate applies to days that are not confirmed yet. Confirmed days keep the amount they were confirmed with.",
     "phone": "Phone",
     "notes": "Notes",
     "openingTitle": "Old debt at the start of tracking",
     "openingHelp": "What the company owed this employee on the day you started keeping the books here. Leave empty if nothing. A negative number is an advance.",
-    "openingBalance": "We owed, {currency}",
-    "openingNote": "What the old debt is for"
+    "openingBalance": "We owed",
+    "openingNote": "For what",
+    "perDay": "{currency} per day"
   },
   "th": {
     "name": "ชื่อ",
-    "dailyRate": "ค่าแรงรายวัน {currency}",
+    "dailyRate": "ค่าแรง",
     "dailyRateHelp": "ค่าแรงใหม่ใช้กับวันที่ยังไม่ได้ยืนยัน วันที่ยืนยันแล้วคงจำนวนเงินเดิมไว้",
     "phone": "โทรศัพท์",
     "notes": "หมายเหตุ",
     "openingTitle": "ยอดค้างเก่า ณ วันเริ่มบันทึกบัญชี",
     "openingHelp": "ยอดที่บริษัทค้างจ่ายพนักงานคนนี้ในวันที่เริ่มบันทึกบัญชีที่นี่ เว้นว่างถ้าไม่มี ตัวเลขติดลบคือเงินเบิกล่วงหน้า",
-    "openingBalance": "เราค้างเขา {currency}",
-    "openingNote": "ยอดค้างเก่านี้คือค่าอะไร"
+    "openingBalance": "เราค้างเขา",
+    "openingNote": "ค่าอะไร",
+    "perDay": "{currency} ต่อวัน"
   },
   "ru": {
     "name": "Имя",
-    "dailyRate": "Дневная ставка, {currency}",
+    "dailyRate": "Ставка",
     "dailyRateHelp": "Новая ставка действует на дни, которые еще не подтверждены. Подтвержденные дни сохраняют сумму, с которой их подтвердили.",
     "phone": "Телефон",
     "notes": "Заметки",
     "openingTitle": "Старый долг на начало учета",
     "openingHelp": "Сколько компания была должна этому сотруднику в день, когда вы начали вести учет здесь. Оставьте пустым, если ничего. Отрицательное число - это аванс.",
-    "openingBalance": "Были должны мы, {currency}",
-    "openingNote": "За что старый долг"
+    "openingBalance": "Были должны",
+    "openingNote": "За что",
+    "perDay": "{currency} в день"
   }
 }
 </i18n>

@@ -20,7 +20,7 @@ const visibleMachines = computed(() => machines.value.filter((machine) => {
 }))
 
 function summary(machine: Equipment): string {
-  return [t(`equipmentTypes.${machine.type}`), machine.model, ...machine.aliases].filter(Boolean).join(' · ')
+  return [t(`equipmentTypes.${machine.type}`), machine.is_external ? t('external') : null, machine.model, machine.aliases.join(', ')].filter(Boolean).join(' · ')
 }
 
 onMounted(async () => {
@@ -35,41 +35,33 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/more" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/equipment/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more" add-to="/app/equipment/new"></AppTopBar>
 
-    <template v-if="hasLoaded && machines.length === 0">
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
-        <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
-      </section>
-    </template>
+    <section v-if="hasLoaded && machines.length === 0" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
+      <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
+      <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
+    </section>
 
-    <template v-else-if="hasLoaded">
-      <UInput v-model="search" icon="i-lucide-search" :placeholder="t('searchPlaceholder')" size="lg" class="w-full" />
-
-      <ul v-if="visibleMachines.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+    <div v-else-if="hasLoaded" class="space-y-2">
+      <AppSearchField v-model="search" :placeholder="t('searchPlaceholder')" />
+      <ul v-if="visibleMachines.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
         <li v-for="machine in visibleMachines" :key="machine.id">
-          <NuxtLink :to="`/app/equipment/${machine.id}`" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+          <NuxtLink :to="`/app/equipment/${machine.id}`" class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]">
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ machine.name }}</p>
-              <p class="truncate text-sm text-[var(--muted)]">{{ summary(machine) }}</p>
+              <p v-if="summary(machine)" class="truncate text-[13px] text-[var(--muted)]">{{ summary(machine) }}</p>
             </div>
-            <UBadge v-if="machine.is_external" color="neutral" variant="outline">{{ t('external') }}</UBadge>
-            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+            <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
           </NuxtLink>
         </li>
       </ul>
-      <p v-else class="text-sm text-[var(--muted)]">{{ t('nothingFound') }}</p>
+      <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('nothingFound') }}</p>
 
-      <UButton v-if="archivedCount > 0 || isArchiveShown" color="neutral" variant="link" class="px-0" @click="isArchiveShown = !isArchiveShown">
+      <button v-if="archivedCount > 0 || isArchiveShown" type="button" class="flex h-10 items-center px-1 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4" @click="isArchiveShown = !isArchiveShown">
         {{ isArchiveShown ? t('showActive') : t('showArchived', { count: archivedCount }) }}
-      </UButton>
-    </template>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -81,7 +73,7 @@ onMounted(async () => {
     "emptyText": "Add each machine with the nickname your team uses. Then you can enter its work.",
     "searchPlaceholder": "Name or other name",
     "nothingFound": "Nothing found.",
-    "external": "Hired",
+    "external": "hired",
     "showArchived": "Show archived ({count})",
     "showActive": "Show active"
   },
@@ -101,7 +93,7 @@ onMounted(async () => {
     "emptyText": "Добавьте каждую машину под названием, которым ее зовет команда. После этого можно вносить ее работу.",
     "searchPlaceholder": "Название или другое название",
     "nothingFound": "Ничего не найдено.",
-    "external": "Арендованная",
+    "external": "арендованная",
     "showArchived": "Показать архив ({count})",
     "showActive": "Показать активные"
   }

@@ -101,49 +101,60 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/orders" color="neutral" variant="outline" icon="i-lucide-clipboard-list">{{ t('orders') }}</UButton>
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/more" add-to="/app/charges/new">
+      <NuxtLink to="/app/orders" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('orders') }}</NuxtLink>
+    </AppTopBar>
 
-    <div class="flex flex-wrap gap-2">
-      <UButton to="/app/charges/week" icon="i-lucide-receipt-text">{{ t('chargeWeek') }}</UButton>
-      <UButton to="/app/charges/new" color="neutral" variant="outline" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
-    </div>
-
-    <PeriodNav v-if="!isReviewOnly" />
-    <p v-else class="text-sm text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
-
-    <div class="grid grid-cols-2 gap-2">
-      <USelectMenu v-model="equipmentFilter" :items="machineItems" value-key="value" :placeholder="t('anyMachine')" clear class="w-full" />
-      <USelectMenu v-if="contactItems.length > 0" v-model="contactFilter" :items="contactItems" value-key="value" :placeholder="t('anyClient')" clear class="w-full" />
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <UButton
-        :to="reviewLink"
-        replace
-        size="sm"
-        icon="i-lucide-pencil"
-        :color="isReviewOnly ? 'warning' : 'neutral'"
-        :variant="isReviewOnly ? 'soft' : 'outline'"
-        :aria-pressed="isReviewOnly"
-      >
-        {{ t('common.needsReview') }}
+    <div class="space-y-2">
+      <UButton to="/app/charges/week" color="neutral" variant="outline" icon="i-lucide-receipt-text" class="h-11 w-full justify-center rounded-[10px] text-base">
+        {{ t('chargeWeek') }}
       </UButton>
-      <UButton v-if="hasFilters" :to="clearLink" replace size="sm" color="neutral" variant="link">{{ t('clearFilters') }}</UButton>
+
+      <PeriodNav v-if="!isReviewOnly" />
+      <p v-else class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
+
+      <div class="-mx-3 flex gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none]">
+        <NuxtLink
+          :to="reviewLink"
+          replace
+          class="flex h-[34px] shrink-0 items-center gap-1 rounded-full border px-3 text-sm"
+          :class="isReviewOnly ? 'border-[var(--review-line)] bg-[var(--review-bg)] text-[var(--review-ink)]' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+          :aria-current="isReviewOnly ? 'true' : undefined"
+        >
+          <UIcon name="i-lucide-pencil" class="size-3.5" />
+          {{ t('common.needsReview') }}
+        </NuxtLink>
+        <AppPicker v-model="equipmentFilter" :items="machineItems" :title="t('anyMachine')" :placeholder="t('common.all')" recent-key="machine" is-clearable is-chip />
+        <AppPicker
+          v-if="contactItems.length > 0"
+          v-model="contactFilter"
+          :items="contactItems"
+          :title="t('anyClient')"
+          :placeholder="t('common.all')"
+          recent-key="contact"
+          is-clearable
+          is-chip
+        />
+        <NuxtLink v-if="hasFilters" :to="clearLink" replace class="flex h-[34px] shrink-0 items-center gap-1 px-2 text-sm text-[var(--muted)]">
+          <UIcon name="i-lucide-x" class="size-4" />
+          {{ t('clearFilters') }}
+        </NuxtLink>
+      </div>
+
+      <template v-if="hasLoaded">
+        <div v-if="!isReviewOnly" class="rounded-[10px] border border-[var(--line)] bg-white px-3 py-2">
+          <div class="flex items-baseline gap-3">
+            <span class="min-w-0 flex-1 text-sm text-[var(--muted)]">{{ t('total') }}</span>
+            <span class="text-xl font-semibold tabular-nums">{{ formatMoney(total) }}</span>
+          </div>
+          <p v-if="reviewCount > 0" class="text-[13px] text-[var(--muted)]">{{ t('reviewNote', { count: reviewCount }) }}</p>
+        </div>
+
+        <ChargeList v-if="charges.length > 0" :charges="charges" :machines="machines" :orders="orders" />
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
+      </template>
     </div>
-
-    <template v-if="hasLoaded">
-      <section v-if="!isReviewOnly" class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <p class="text-sm text-[var(--muted)]">{{ t('total') }}</p>
-        <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(total) }}</p>
-        <p v-if="reviewCount > 0" class="mt-1 text-sm text-[var(--muted)]">{{ t('reviewNote', { count: reviewCount }) }}</p>
-      </section>
-
-      <ChargeList v-if="charges.length > 0" :charges="charges" :machines="machines" :orders="orders" />
-      <p v-else class="text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
-    </template>
   </div>
 </template>
 
@@ -156,7 +167,7 @@ onMounted(async () => {
     "anyMachine": "Machine",
     "noMachine": "No machine",
     "anyClient": "Client",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Clear",
     "reviewAllDates": "Charges to clarify for all dates.",
     "total": "Charged for the period",
     "reviewNote": "To clarify and not counted: {count}",
@@ -170,7 +181,7 @@ onMounted(async () => {
     "anyMachine": "เครื่องจักร",
     "noMachine": "ไม่ระบุเครื่องจักร",
     "anyClient": "ลูกค้า",
-    "clearFilters": "ล้างตัวกรอง",
+    "clearFilters": "ล้าง",
     "reviewAllDates": "รายการเรียกเก็บที่ต้องตรวจสอบ ทุกวันที่",
     "total": "เรียกเก็บในช่วงนี้",
     "reviewNote": "ต้องตรวจสอบและยังไม่นับ: {count}",
@@ -184,7 +195,7 @@ onMounted(async () => {
     "anyMachine": "Машина",
     "noMachine": "Без машины",
     "anyClient": "Клиент",
-    "clearFilters": "Сбросить фильтры",
+    "clearFilters": "Сбросить",
     "reviewAllDates": "Начисления на уточнение за все даты.",
     "total": "Начислено за период",
     "reviewNote": "На уточнении и не считается: {count}",

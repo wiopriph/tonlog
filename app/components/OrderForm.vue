@@ -15,12 +15,13 @@ const { minorUnit } = useMoney()
 const { list, removeStored } = useAttachments()
 
 const state = reactive({
-  contactId: (props.order?.contact_id ?? props.initialContactId) as string | undefined,
+  contactId: (props.order?.contact_id ?? props.initialContactId) as string | null | undefined,
   title: props.order?.title ?? '',
   place: props.order?.place ?? '',
-  pricingMethod: (props.order?.pricing_method ?? 'hourly') as PricingMethod,
+  pricingMethod: (props.order?.pricing_method ?? 'hourly') as PricingMethod | null | undefined,
   unitPrice: amountInputText(props.order?.unit_price_minor, minorUnit.value),
-  roundingStep: props.order?.rounding_step_minutes ?? DEFAULT_ROUNDING_STEP,
+  // The picker works with text values.
+  roundingStep: String(props.order?.rounding_step_minutes ?? DEFAULT_ROUNDING_STEP) as string | null | undefined,
   terms: props.order?.terms_text ?? '',
   startsOn: props.order?.starts_on ?? '',
   endsOn: props.order?.ends_on ?? '',
@@ -28,7 +29,6 @@ const state = reactive({
 
 const contacts = ref<Contact[]>([])
 const isSaving = ref(false)
-const isCreatingContact = ref(false)
 const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
 
@@ -36,10 +36,10 @@ const contactItems = computed(() => contacts.value
   .filter(contact => !contact.archived_at || contact.id === state.contactId)
   .map(contact => ({ label: contact.name, value: contact.id, description: contact.contact_name ?? undefined })))
 
-const methodItems = computed(() => PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method as string })))
+const methodItems = computed(() => PRICING_METHODS.map(method => ({ label: t(`pricingMethods.${method}`), value: method })))
 const roundingItems = computed(() => ROUNDING_STEPS.map(step => ({
   label: step === 0 ? t('noRounding') : t('units.minutes', { count: step }),
-  value: step as number,
+  value: String(step),
 })))
 
 // What the database puts in when the title is left empty.
@@ -73,9 +73,7 @@ async function createContact(name: string) {
     state.contactId = existing.id
     return
   }
-  isCreatingContact.value = true
   const { data, error } = await supabase.from('contacts').insert({ name: trimmed }).select().single()
-  isCreatingContact.value = false
   if (error) {
     toast.add({ title: t(errorKey(error)), color: 'error' })
     return
@@ -93,9 +91,9 @@ async function save() {
     contact_id: state.contactId,
     title: state.title,
     place: state.place,
-    pricing_method: state.pricingMethod,
+    pricing_method: state.pricingMethod ?? 'hourly',
     unit_price_minor: state.unitPrice.trim() ? parseAmountInput(state.unitPrice, minorUnit.value) : null,
-    rounding_step_minutes: state.roundingStep,
+    rounding_step_minutes: Number(state.roundingStep ?? DEFAULT_ROUNDING_STEP),
     terms_text: state.terms,
     starts_on: state.startsOn || null,
     ends_on: state.endsOn || null,
@@ -149,64 +147,72 @@ onMounted(async () => {
 </script>
 
 <template>
-  <UForm :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('client')" :help="t('clientHelp')" name="contactId">
-      <USelectMenu
-        v-model="state.contactId"
-        :items="contactItems"
-        value-key="value"
-        :search-input="{ placeholder: t('clientSearch') }"
-        :placeholder="t('chooseClient')"
-        :loading="isCreatingContact"
-        create-item
-        size="lg"
-        class="w-full"
-        @create="createContact"
-      />
-    </UFormField>
-
-    <UFormField :label="t('place')" name="place">
-      <UInput v-model="state.place" maxlength="120" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('title')" :help="t('titleHelp')" name="title">
-      <UInput v-model="state.title" maxlength="160" :placeholder="suggestedTitle" size="lg" class="w-full" />
-    </UFormField>
-
-    <UFormField :label="t('method')" name="pricingMethod">
-      <USelect v-model="state.pricingMethod" :items="methodItems" value-key="value" size="lg" class="w-full" />
-    </UFormField>
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField
-        :label="state.pricingMethod === 'fixed' ? t('contractAmount', { currency: company?.currency_code }) : t('rate', { currency: company?.currency_code })"
-        name="unitPrice"
-      >
-        <UInput v-model="state.unitPrice" inputmode="decimal" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField v-if="state.pricingMethod === 'hourly'" :label="t('rounding')" name="roundingStep">
-        <USelect v-model="state.roundingStep" :items="roundingItems" value-key="value" size="lg" class="w-full" />
-      </UFormField>
-    </div>
-    <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t(`methodHelp.${state.pricingMethod}`) }}</p>
-
-    <UFormField :label="t('terms')" :help="t('termsHelp')" name="terms">
-      <UTextarea v-model="state.terms" :rows="3" :maxlength="4000" autoresize size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('startsOn')" name="startsOn">
-        <UInput v-model="state.startsOn" type="date" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('endsOn')" name="endsOn">
-        <UInput v-model="state.endsOn" type="date" :min="state.startsOn || undefined" size="lg" class="w-full" />
-      </UFormField>
+  <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('client')" name="contactId">
+        <AppPicker
+          v-model="state.contactId"
+          :items="contactItems"
+          :title="t('client')"
+          :placeholder="t('chooseClient')"
+          recent-key="contact"
+          can-create
+          @create="createContact"
+        />
+      </AppFieldRow>
+      <AppFieldRow :label="t('place')" name="place">
+        <UInput v-model="state.place" maxlength="120" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('title')" name="title">
+        <UInput v-model="state.title" maxlength="160" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" :placeholder="suggestedTitle || t('titleHelp')" />
+      </AppFieldRow>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-2">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('method')" name="pricingMethod">
+        <AppPicker v-model="state.pricingMethod" :items="methodItems" :title="t('method')" />
+      </AppFieldRow>
+      <AppFieldRow :label="state.pricingMethod === 'fixed' ? t('contractAmount') : t('rate')" name="unitPrice">
+        <div class="flex items-center gap-2">
+          <UInput v-model="state.unitPrice" inputmode="decimal" variant="none" class="min-w-0 flex-1" :ui="PLAIN_INPUT_UI" />
+          <span class="shrink-0 text-sm text-[var(--muted)]">{{ company?.currency_code }}</span>
+        </div>
+      </AppFieldRow>
+      <AppFieldRow v-if="state.pricingMethod === 'hourly'" :label="t('rounding')" name="roundingStep">
+        <AppPicker v-model="state.roundingStep" :items="roundingItems" :title="t('roundingTitle')" />
+      </AppFieldRow>
+    </div>
+    <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t(`methodHelp.${state.pricingMethod ?? 'hourly'}`) }}</p>
+
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('terms')" name="terms" is-stacked>
+        <UTextarea
+          v-model="state.terms"
+          :rows="2"
+          :maxlength="4000"
+          autoresize
+          variant="none"
+          class="w-full"
+          :ui="PLAIN_TEXTAREA_UI"
+          :placeholder="t('termsHelp')"
+        />
+      </AppFieldRow>
+      <AppFieldRow :label="t('startsOn')" name="startsOn">
+        <AppDateField v-model="state.startsOn" :placeholder="t('notSet')" is-clearable />
+      </AppFieldRow>
+      <AppFieldRow :label="t('endsOn')" name="endsOn">
+        <AppDateField v-model="state.endsOn" :min="state.startsOn || undefined" :placeholder="t('notSet')" is-clearable />
+      </AppFieldRow>
+    </div>
+
+    <button v-if="order" type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+      <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+      {{ t('common.delete') }}
+    </button>
+
+    <AppActionBar>
       <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
-      <UButton v-if="order" color="error" variant="soft" icon="i-lucide-trash-2" class="ml-auto" @click="isDeleteOpen = true">
-        {{ t('common.delete') }}
-      </UButton>
-    </div>
+    </AppActionBar>
 
     <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
       <template #footer>
@@ -221,16 +227,14 @@ onMounted(async () => {
 {
   "en": {
     "client": "Client",
-    "clientHelp": "Any contact can be a client. Type a new name to add it.",
-    "clientSearch": "Find or type a new name",
     "chooseClient": "Choose a client",
     "place": "Place",
-    "title": "Order name",
-    "titleHelp": "Leave empty to name it by the client and the place.",
-    "method": "How the client pays",
-    "rate": "Rate, {currency}",
-    "contractAmount": "Agreed total, {currency}",
-    "rounding": "Round a day up to",
+    "title": "Name",
+    "titleHelp": "by client and place",
+    "method": "Pricing",
+    "rate": "Rate",
+    "contractAmount": "Total",
+    "rounding": "Rounding",
     "noRounding": "No rounding",
     "methodHelp": {
       "hourly": "The working minutes of a day are added up and rounded up once, then multiplied by the rate.",
@@ -244,20 +248,20 @@ onMounted(async () => {
     "startsOn": "Start",
     "endsOn": "End",
     "deleteTitle": "Delete this order?",
-    "deleteText": "Its work entries stay and lose the order, its files are deleted. An order with charges or payments cannot be deleted: mark it completed."
+    "deleteText": "Its work entries stay and lose the order, its files are deleted. An order with charges or payments cannot be deleted: mark it completed.",
+    "roundingTitle": "Round a day up to",
+    "notSet": "not set"
   },
   "th": {
     "client": "ลูกค้า",
-    "clientHelp": "ผู้ติดต่อคนใดก็เป็นลูกค้าได้ พิมพ์ชื่อใหม่เพื่อเพิ่ม",
-    "clientSearch": "ค้นหาหรือพิมพ์ชื่อใหม่",
     "chooseClient": "เลือกลูกค้า",
     "place": "หน้างาน",
-    "title": "ชื่อออเดอร์",
-    "titleHelp": "เว้นว่างไว้เพื่อตั้งชื่อตามลูกค้าและหน้างาน",
-    "method": "ลูกค้าจ่ายแบบไหน",
-    "rate": "ราคาต่อหน่วย {currency}",
-    "contractAmount": "ยอดที่ตกลงกัน {currency}",
-    "rounding": "ปัดเวลาของวันขึ้นเป็น",
+    "title": "ชื่อ",
+    "titleHelp": "ตามลูกค้าและหน้างาน",
+    "method": "คิดราคา",
+    "rate": "ราคา",
+    "contractAmount": "ยอดรวม",
+    "rounding": "ปัดเวลา",
     "noRounding": "ไม่ปัด",
     "methodHelp": {
       "hourly": "รวมนาทีทำงานของทั้งวัน ปัดขึ้นครั้งเดียว แล้วคูณราคาต่อชั่วโมง",
@@ -271,20 +275,20 @@ onMounted(async () => {
     "startsOn": "เริ่ม",
     "endsOn": "สิ้นสุด",
     "deleteTitle": "ลบออเดอร์นี้?",
-    "deleteText": "รายการงานยังอยู่แต่จะไม่ผูกกับออเดอร์ ไฟล์ของออเดอร์จะถูกลบ ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ให้เปลี่ยนเป็นเสร็จแล้ว"
+    "deleteText": "รายการงานยังอยู่แต่จะไม่ผูกกับออเดอร์ ไฟล์ของออเดอร์จะถูกลบ ออเดอร์ที่มีรายการเรียกเก็บหรือรายการเงินลบไม่ได้ ให้เปลี่ยนเป็นเสร็จแล้ว",
+    "roundingTitle": "ปัดเวลาของวันขึ้นเป็น",
+    "notSet": "ไม่ระบุ"
   },
   "ru": {
     "client": "Клиент",
-    "clientHelp": "Клиентом может быть любой контакт. Введите новое название, чтобы добавить.",
-    "clientSearch": "Найдите или введите новое название",
     "chooseClient": "Выберите клиента",
     "place": "Место",
-    "title": "Название заказа",
-    "titleHelp": "Оставьте пустым, чтобы назвать по клиенту и месту.",
-    "method": "Как платит клиент",
-    "rate": "Ставка, {currency}",
-    "contractAmount": "Согласованная сумма, {currency}",
-    "rounding": "Округлять день вверх до",
+    "title": "Название",
+    "titleHelp": "по клиенту и месту",
+    "method": "Как платит",
+    "rate": "Ставка",
+    "contractAmount": "Сумма",
+    "rounding": "Округление",
     "noRounding": "Без округления",
     "methodHelp": {
       "hourly": "Рабочие минуты за день складываются и один раз округляются вверх, потом умножаются на ставку.",
@@ -298,7 +302,9 @@ onMounted(async () => {
     "startsOn": "Начало",
     "endsOn": "Окончание",
     "deleteTitle": "Удалить этот заказ?",
-    "deleteText": "Его записи о работе останутся без заказа, его файлы будут удалены. Заказ с начислениями или платежами удалить нельзя: отметьте его завершенным."
+    "deleteText": "Его записи о работе останутся без заказа, его файлы будут удалены. Заказ с начислениями или платежами удалить нельзя: отметьте его завершенным.",
+    "roundingTitle": "Округлять день вверх до",
+    "notSet": "не указано"
   }
 }
 </i18n>

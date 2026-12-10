@@ -19,7 +19,7 @@ async function signIn() {
 </script>
 
 <template>
-  <UButton block size="lg" color="neutral" variant="outline" :loading="isPending" @click="signIn">
+  <UButton block class="h-12 rounded-[10px] text-base font-semibold" color="neutral" variant="outline" :loading="isPending" @click="signIn">
     <template #leading>
       <svg class="size-4" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z" />

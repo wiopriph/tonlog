@@ -266,163 +266,161 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/orders" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('toOrders') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/orders" />
 
-    <div class="flex items-center gap-2">
-      <UButton
-        :to="{ query: { week: addDays(monday, -7) } }"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-left"
-        :aria-label="t('period.previous')"
-      />
-      <p class="flex-1 text-center font-medium">{{ weekLabel }}</p>
-      <UButton
-        :to="{ query: { week: addDays(monday, 7) } }"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-chevron-right"
-        :disabled="isCurrentWeek"
-        :aria-label="t('period.next')"
-      />
+    <div class="flex h-10 items-center gap-1">
+      <p class="min-w-0 flex-1 truncate px-1 text-[15px] font-medium">{{ weekLabel }}</p>
+      <NuxtLink v-if="!isCurrentWeek" :to="{ query: {} }" replace class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('period.thisWeek') }}</NuxtLink>
+      <NuxtLink :to="{ query: { week: addDays(monday, -7) } }" replace class="flex size-9 shrink-0 items-center justify-center text-[var(--ink)]" :aria-label="t('period.previous')">
+        <UIcon name="i-lucide-chevron-left" class="size-5" />
+      </NuxtLink>
+      <NuxtLink v-if="!isCurrentWeek" :to="{ query: { week: addDays(monday, 7) } }" replace class="flex size-9 shrink-0 items-center justify-center text-[var(--ink)]" :aria-label="t('period.next')">
+        <UIcon name="i-lucide-chevron-right" class="size-5" />
+      </NuxtLink>
+      <span v-else class="flex size-9 shrink-0 items-center justify-center text-[var(--faint)]">
+        <UIcon name="i-lucide-chevron-right" class="size-5" />
+      </span>
     </div>
-    <UButton v-if="!isCurrentWeek" :to="{ query: {} }" color="neutral" variant="link" class="px-0">{{ t('period.thisWeek') }}</UButton>
 
-    <template v-if="hasLoaded">
-      <UAlert
-        v-if="startDate && chargeDate < startDate"
-        color="warning"
-        variant="subtle"
-        icon="i-lucide-triangle-alert"
-        :title="t('beforeStart', { date: formatWorkDate(startDate) })"
-      />
+    <div v-if="hasLoaded" class="space-y-2">
+      <p v-if="startDate && chargeDate < startDate" class="px-1 text-[13px] leading-snug text-[var(--danger)]">
+        {{ t('beforeStart', { date: formatWorkDate(startDate) }) }}
+      </p>
 
-      <section v-if="isEmpty" class="rounded-lg border border-[var(--line)] bg-white p-4">
+      <section v-if="isEmpty" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
         <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
         <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
       </section>
 
-      <section v-if="proposals.length > 0" class="space-y-3">
-        <h2 class="font-semibold">{{ t('proposalsTitle') }}</h2>
-        <ul class="space-y-3">
-          <li v-for="proposal in proposals" :key="proposal.id" class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
-            <UCheckbox
-              v-model="proposal.isSelected"
-              :label="proposal.order.title"
-              :description="[machineName(proposal.equipmentId), t(`pricingMethods.${proposal.order.pricing_method}`)].filter(Boolean).join(' · ')"
-            />
-            <ul class="space-y-0.5 text-sm text-[var(--muted)]">
-              <li v-for="entry in proposal.entries" :key="entry.id" class="flex justify-between gap-3">
-                <NuxtLink :to="`/app/work/${entry.id}`" class="underline">
+      <template v-if="proposals.length > 0">
+        <h2 class="px-1 pt-1 text-xs text-[var(--muted)]">{{ t('proposalsTitle') }}</h2>
+        <div v-for="proposal in proposals" :key="proposal.id" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <label class="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2">
+            <UCheckbox v-model="proposal.isSelected" size="lg" :aria-label="proposal.order.title" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ proposal.order.title }}</span>
+              <span class="block truncate text-[13px] text-[var(--muted)]">
+                {{ [machineName(proposal.equipmentId), t(`pricingMethods.${proposal.order.pricing_method}`)].filter(Boolean).join(' · ') }}
+              </span>
+            </span>
+          </label>
+          <div class="px-3 py-2">
+            <ul class="text-sm">
+              <li v-for="entry in proposal.entries" :key="entry.id" class="flex min-h-7 items-center justify-between gap-3">
+                <NuxtLink :to="`/app/work/${entry.id}`" class="text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
                   {{ formatWorkDate(entry.work_date, { weekday: 'short', day: 'numeric', month: 'short' }) }}
                 </NuxtLink>
-                <span class="tabular-nums">{{ formatAmount(entry) }}</span>
+                <span class="text-[var(--muted)] tabular-nums">{{ formatAmount(entry) }}</span>
               </li>
             </ul>
-
-            <p v-if="calculationOf(proposal).amountMinor > 0" class="text-sm text-[var(--muted)]">
-              {{ t('calculated', { quantity: formatQuantity(proposal.order.pricing_method, calculationOf(proposal).quantity), amount: formatMoney(calculationOf(proposal).amountMinor) }) }}
+            <p class="pt-1 text-[13px] text-[var(--muted)]">
+              {{ calculationOf(proposal).amountMinor > 0
+                ? t('calculated', { quantity: formatQuantity(proposal.order.pricing_method, calculationOf(proposal).quantity), amount: formatMoney(calculationOf(proposal).amountMinor) })
+                : t('noRate') }}
             </p>
-            <p v-else class="text-sm text-[var(--muted)]">{{ t('noRate') }}</p>
-            <div class="grid grid-cols-2 gap-3">
-              <UFormField :label="t('quantity')">
-                <UInput v-model="proposal.quantity" inputmode="decimal" size="lg" class="w-full" @update:model-value="onQuantityInput(proposal)" />
-              </UFormField>
-              <UFormField :label="t('rate', { currency: company?.currency_code })">
-                <UInput v-model="proposal.unitPrice" inputmode="decimal" size="lg" class="w-full" @update:model-value="refreshProposal(proposal)" />
-              </UFormField>
-            </div>
-            <UFormField :label="t('amount', { currency: company?.currency_code })">
-              <UInput v-model="proposal.amount" inputmode="decimal" size="lg" class="w-full" @update:model-value="proposal.isAmountManual = true" />
-            </UFormField>
-            <div v-if="isByHand(proposal)" class="space-y-2">
-              <UFormField :label="t('reason')">
-                <UInput v-model="proposal.reason" maxlength="500" size="lg" class="w-full" />
-              </UFormField>
-              <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-rotate-ccw" @click="resetProposal(proposal)">
-                {{ t('backToCalculation') }}
-              </UButton>
-            </div>
-            <p v-if="proposal.isSelected && problemOf(proposal)" class="text-sm text-red-700">{{ t(problemOf(proposal) ?? '') }}</p>
-          </li>
-        </ul>
-
-        <div class="space-y-2 rounded-lg border border-[var(--line)] bg-white p-4">
-          <div class="flex justify-between gap-3 font-medium">
-            <span>{{ t('selectedTotal', { count: selected.length }) }}</span>
-            <span class="tabular-nums">{{ formatMoney(selectedTotal) }}</span>
           </div>
-          <p class="text-sm text-[var(--muted)]">{{ t('chargeDateText', { date: formatWorkDate(chargeDate) }) }}</p>
-          <UButton block :loading="isSaving" :disabled="selected.length === 0 || hasErrors" icon="i-lucide-receipt-text" @click="chargeSelected">
-            {{ t('chargeSelected') }}
-          </UButton>
+          <div class="grid grid-cols-3 divide-x divide-[var(--line)]">
+            <label class="block min-w-0 px-3 py-2">
+              <span class="block truncate text-[13px] text-[var(--muted)]">{{ t('quantity') }}</span>
+              <UInput v-model="proposal.quantity" inputmode="decimal" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" @update:model-value="onQuantityInput(proposal)" />
+            </label>
+            <label class="block min-w-0 px-3 py-2">
+              <span class="block truncate text-[13px] text-[var(--muted)]">{{ t('rate') }}</span>
+              <UInput v-model="proposal.unitPrice" inputmode="decimal" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" @update:model-value="refreshProposal(proposal)" />
+            </label>
+            <label class="block min-w-0 px-3 py-2">
+              <span class="block truncate text-[13px] text-[var(--muted)]">{{ t('amount', { currency: company?.currency_code }) }}</span>
+              <UInput v-model="proposal.amount" inputmode="decimal" variant="none" class="w-full font-semibold" :ui="PLAIN_INPUT_UI" @update:model-value="proposal.isAmountManual = true" />
+            </label>
+          </div>
+          <div v-if="isByHand(proposal)" class="px-3 py-2">
+            <label class="block">
+              <span class="block truncate text-[13px] text-[var(--muted)]">{{ t('reason') }}</span>
+              <UInput v-model="proposal.reason" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+            </label>
+            <button type="button" class="flex h-9 items-center gap-1 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4" @click="resetProposal(proposal)">
+              {{ t('backToCalculation') }}
+            </button>
+          </div>
+          <p v-if="proposal.isSelected && problemOf(proposal)" class="px-3 py-2 text-[13px] text-[var(--danger)]">{{ t(problemOf(proposal) ?? '') }}</p>
         </div>
-      </section>
+      </template>
 
-      <section v-if="looseEntries.length > 0" class="space-y-3">
-        <div>
-          <h2 class="font-semibold">{{ t('looseTitle') }}</h2>
-          <p class="text-sm text-[var(--muted)]">{{ orderItems.length > 0 ? t('looseText') : t('looseNoOrders') }}</p>
-        </div>
-        <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <li v-for="entry in looseEntries" :key="entry.id" class="space-y-2 px-4 py-3">
-            <div class="flex justify-between gap-3">
-              <NuxtLink :to="`/app/work/${entry.id}`" class="min-w-0 text-[var(--ink)]">
+      <template v-if="looseEntries.length > 0">
+        <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('looseTitle') }}</h2>
+        <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <li v-for="entry in looseEntries" :key="entry.id" class="px-3 py-2">
+            <div class="flex items-center gap-3">
+              <NuxtLink :to="`/app/work/${entry.id}`" class="min-w-0 flex-1 text-[var(--ink)]">
                 <p class="truncate font-medium">{{ machineName(entry.equipment_id) }}</p>
-                <p class="text-sm text-[var(--muted)]">
+                <p class="truncate text-[13px] text-[var(--muted)]">
                   {{ [formatWorkDate(entry.work_date, { weekday: 'short', day: 'numeric', month: 'short' }), entry.place].filter(Boolean).join(' · ') }}
                 </p>
               </NuxtLink>
               <span class="shrink-0 font-medium tabular-nums">{{ formatAmount(entry) }}</span>
             </div>
-            <USelectMenu
-              v-if="orderItems.length > 0"
-              :items="orderItems"
-              value-key="value"
-              :search-input="{ placeholder: t('common.search') }"
-              :placeholder="t('chooseOrder')"
-              :aria-label="t('chooseOrder')"
-              :loading="assigningId === entry.id"
-              class="w-full"
-              @update:model-value="assignOrder(entry, String($event))"
-            />
+            <div v-if="orderItems.length > 0" class="flex pt-1.5 pb-0.5">
+              <AppPicker
+                :model-value="null"
+                :items="orderItems"
+                :title="t('chooseOrder')"
+                is-chip
+                @update:model-value="orderId => orderId && assignOrder(entry, orderId)"
+              />
+            </div>
           </li>
         </ul>
-        <UButton v-if="orderItems.length === 0" to="/app/orders/new" icon="i-lucide-plus">{{ t('addOrder') }}</UButton>
-      </section>
+        <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ orderItems.length > 0 ? t('looseText') : t('looseNoOrders') }}</p>
+        <UButton v-if="orderItems.length === 0" to="/app/orders/new" icon="i-lucide-plus" class="h-12 w-full justify-center rounded-[10px] text-base font-semibold">{{ t('addOrder') }}</UButton>
+      </template>
 
-      <section v-if="manualOrders.length > 0" class="space-y-3">
-        <div>
-          <h2 class="font-semibold">{{ t('manualTitle') }}</h2>
-          <p class="text-sm text-[var(--muted)]">{{ t('manualText') }}</p>
-        </div>
-        <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
-          <li v-for="item in manualOrders" :key="item.order.id" class="flex items-center gap-3 px-4 py-3">
+      <template v-if="manualOrders.length > 0">
+        <h2 class="px-1 pt-2 text-xs text-[var(--muted)]">{{ t('manualTitle') }}</h2>
+        <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <li v-for="item in manualOrders" :key="item.order.id" class="flex min-h-[52px] items-center gap-3 px-3 py-2">
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ item.order.title }}</p>
-              <p class="text-sm text-[var(--muted)]">
+              <p class="truncate text-[13px] text-[var(--muted)]">
                 {{ [
                   item.count > 0 ? t('orders.uncharged', { count: item.count }) : null,
                   contractLeft(item.order) !== null ? t('contractLeft', { left: formatMoney(Math.max(contractLeft(item.order) ?? 0, 0)) }) : null,
                 ].filter(Boolean).join(' · ') }}
               </p>
             </div>
-            <UButton :to="chargeLink(item.order)" size="sm" color="neutral" variant="outline">{{ t('charge') }}</UButton>
+            <NuxtLink :to="chargeLink(item.order)" class="flex h-9 shrink-0 items-center rounded-lg border border-[var(--line)] bg-white px-3 text-sm text-[var(--ink)]">
+              {{ t('charge') }}
+            </NuxtLink>
           </li>
         </ul>
-      </section>
+        <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('manualText') }}</p>
+      </template>
 
-      <UAlert
+      <NuxtLink
         v-if="reviewCount > 0"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-pencil"
-        :title="t('reviewSkipped', { count: reviewCount })"
-        :actions="[{ label: t('openReview'), to: { path: '/app/work', query: { week: monday } } }]"
-      />
-    </template>
+        :to="{ path: '/app/work', query: { week: monday } }"
+        class="flex min-h-[52px] items-center gap-3 rounded-[10px] border border-[var(--review-line)] bg-[var(--review-bg)] px-3 py-2 text-[var(--ink)]"
+      >
+        <UIcon name="i-lucide-pencil" class="size-[18px] shrink-0 text-[var(--review-ink)]" />
+        <span class="min-w-0 flex-1 text-sm">
+          {{ t('reviewSkipped', { count: reviewCount }) }}
+          <span class="block text-[13px] text-[var(--review-ink)]">{{ t('openReview') }}</span>
+        </span>
+        <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--review-ink)]" />
+      </NuxtLink>
+    </div>
+
+    <AppActionBar v-if="hasLoaded && proposals.length > 0">
+      <template #top>
+        <div class="flex items-baseline gap-3">
+          <span class="min-w-0 flex-1 truncate text-[13px] text-[var(--muted)]">
+            {{ t('selectedTotal', { count: selected.length }) }} · {{ t('chargeDateText', { date: formatWorkDate(chargeDate) }) }}
+          </span>
+          <span class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(selectedTotal) }}</span>
+        </div>
+      </template>
+      <UButton :loading="isSaving" :disabled="selected.length === 0 || hasErrors" @click="chargeSelected">{{ t('chargeSelected') }}</UButton>
+    </AppActionBar>
   </div>
 </template>
 
@@ -430,7 +428,6 @@ onMounted(async () => {
 {
   "en": {
     "title": "Charge the week",
-    "toOrders": "Orders",
     "beforeStart": "This week is earlier than the start of tracking ({date}): its charges will not be counted in debts.",
     "emptyTitle": "Nothing to charge",
     "emptyText": "All work of this week is charged, or there was no work.",
@@ -440,10 +437,10 @@ onMounted(async () => {
     "amount": "Amount, {currency}",
     "reason": "Why it differs from the calculation",
     "backToCalculation": "Back to the calculation",
-    "rate": "Rate, {currency}",
+    "rate": "Rate",
     "noRate": "The order has no rate yet: type the rate here.",
     "selectedTotal": "Chosen: {count}",
-    "chargeDateText": "The date of the charges: {date}.",
+    "chargeDateText": "charge date {date}",
     "chargeSelected": "Charge the chosen",
     "chargedToast": "Charged: {count}, {amount}",
     "looseTitle": "Work without an order",
@@ -460,7 +457,6 @@ onMounted(async () => {
   },
   "th": {
     "title": "เรียกเก็บประจำสัปดาห์",
-    "toOrders": "ออเดอร์",
     "beforeStart": "สัปดาห์นี้อยู่ก่อนวันเริ่มบันทึก ({date}): รายการเรียกเก็บจะไม่นับรวมในยอดค้าง",
     "emptyTitle": "ไม่มีอะไรต้องเรียกเก็บ",
     "emptyText": "งานของสัปดาห์นี้เรียกเก็บครบแล้ว หรือไม่มีงาน",
@@ -470,10 +466,10 @@ onMounted(async () => {
     "amount": "ยอดเงิน {currency}",
     "reason": "ทำไมไม่ตรงกับที่คำนวณ",
     "backToCalculation": "กลับไปใช้ยอดที่คำนวณ",
-    "rate": "ราคาต่อหน่วย {currency}",
+    "rate": "ราคา",
     "noRate": "ออเดอร์นี้ยังไม่มีราคา พิมพ์ราคาที่นี่",
     "selectedTotal": "เลือกแล้ว: {count}",
-    "chargeDateText": "วันที่ของรายการเรียกเก็บ: {date}",
+    "chargeDateText": "วันที่เรียกเก็บ {date}",
     "chargeSelected": "เรียกเก็บรายการที่เลือก",
     "chargedToast": "เรียกเก็บแล้ว: {count} รายการ {amount}",
     "looseTitle": "งานที่ไม่มีออเดอร์",
@@ -490,7 +486,6 @@ onMounted(async () => {
   },
   "ru": {
     "title": "Начислить за неделю",
-    "toOrders": "Заказы",
     "beforeStart": "Эта неделя раньше начала учета ({date}): ее начисления не попадут в долги.",
     "emptyTitle": "Начислять нечего",
     "emptyText": "Вся работа этой недели начислена, или работы не было.",
@@ -500,10 +495,10 @@ onMounted(async () => {
     "amount": "Сумма, {currency}",
     "reason": "Почему отличается от расчета",
     "backToCalculation": "Вернуть расчет",
-    "rate": "Ставка, {currency}",
+    "rate": "Ставка",
     "noRate": "У заказа пока нет ставки: введите ставку здесь.",
     "selectedTotal": "Выбрано: {count}",
-    "chargeDateText": "Дата начислений: {date}.",
+    "chargeDateText": "дата начисления {date}",
     "chargeSelected": "Начислить выбранное",
     "chargedToast": "Начислено: {count}, {amount}",
     "looseTitle": "Работа без заказа",

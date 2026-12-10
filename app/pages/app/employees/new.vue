@@ -7,12 +7,9 @@ useHead({ title: () => t('title') })
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/employees" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <EmployeeForm @saved="navigateTo('/app/employees')" />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/employees" />
+    <EmployeeForm @saved="employee => navigateTo(`/app/employees/${employee.id}`)" />
   </div>
 </template>
 

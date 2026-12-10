@@ -30,6 +30,29 @@ const isArchiving = ref(false)
 
 useHead({ title: () => contact.value?.name ?? t('title') })
 
+// The card is for reading; the fields are changed on the same address with ?edit=1.
+const isEditing = computed(() => route.query.edit === '1')
+const cardLink = computed(() => ({ path: route.path }))
+const editLink = { query: { edit: '1' } }
+
+const fields = computed(() => {
+  const current = contact.value
+  if (!current) {
+    return []
+  }
+  const oldDebts = [
+    current.opening_receivable_minor ? t('oldOwesUs', { amount: formatMoney(current.opening_receivable_minor) }) : null,
+    current.opening_payable_minor ? t('oldWeOwe', { amount: formatMoney(current.opening_payable_minor) }) : null,
+    current.opening_note,
+  ].filter(Boolean).join(' · ')
+  return [
+    { label: t('contactName'), value: current.contact_name },
+    { label: t('phone'), value: current.phone },
+    { label: t('notes'), value: current.notes, isQuiet: true },
+    { label: t('oldDebts'), value: oldDebts, isQuiet: true },
+  ]
+})
+
 const recentPurchases = computed(() => purchases.value.slice(0, RECENT_LIMIT))
 const purchasesTotal = computed(() => sumExpenses(purchases.value))
 const recentPayments = computed(() => payments.value.slice(0, RECENT_LIMIT))
@@ -46,13 +69,13 @@ const netLabel = computed(() => {
 })
 
 function orderDetails(order: Order): string {
-  const debt = orderBalances.value[order.id]?.balance_minor ?? 0
-  return [
-    formatRate(order.pricing_method, order.unit_price_minor),
-    order.status === 'completed' ? t('orders.completed') : null,
-    debt > 0 ? t('orderOwes', { amount: formatMoney(debt) }) : null,
-    debt < 0 ? t('orderAdvance', { amount: formatMoney(-debt) }) : null,
-  ].filter(Boolean).join(' · ')
+  return [formatRate(order.pricing_method, order.unit_price_minor), order.status === 'completed' ? t('orders.completed') : null]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function orderDebt(order: Order): number {
+  return orderBalances.value[order.id]?.balance_minor ?? 0
 }
 
 function paymentLink(direction: 'in' | 'out') {
@@ -67,6 +90,7 @@ async function loadBalance(contactId: string) {
 async function onSaved(saved: Contact) {
   contact.value = saved
   await loadBalance(saved.id)
+  await navigateTo(cardLink.value, { replace: true })
 }
 
 async function setArchived(shouldArchive: boolean) {
@@ -87,6 +111,7 @@ async function setArchived(shouldArchive: boolean) {
   }
   contact.value = data
   toast.add({ title: t('common.saved'), color: 'success' })
+  await navigateTo(cardLink.value, { replace: true })
 }
 
 onMounted(async () => {
@@ -140,138 +165,95 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/contacts" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
+  <div>
+    <p v-if="hasLoaded && !contact" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.contact_not_found') }}</p>
 
-    <p v-if="hasLoaded && !contact" class="text-[var(--muted)]">{{ t('errors.contact_not_found') }}</p>
+    <template v-else-if="contact && isEditing">
+      <AppTopBar :title="t('editTitle')" :back-to="cardLink" />
+      <ContactForm :contact="contact" @saved="onSaved">
+        <AppArchiveRow :is-archived="Boolean(contact.archived_at)" :is-loading="isArchiving" :help="t('archiveHelp')" @toggle="setArchived" />
+      </ContactForm>
+    </template>
 
     <template v-else-if="contact">
-      <h1 class="text-2xl font-semibold">{{ contact.name }}</h1>
+      <AppTopBar :title="contact.name" back-to="/app/contacts">
+        <NuxtLink :to="editLink" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('common.edit') }}</NuxtLink>
+      </AppTopBar>
 
-      <UAlert
-        v-if="contact.archived_at"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-archive"
-        :title="t('archivedTitle', { date: formatDate(contact.archived_at) })"
-        :description="t('archivedText')"
-      />
+      <div class="space-y-2">
+        <AppArchivedNote v-if="contact.archived_at" :title="t('archivedTitle', { date: formatDate(contact.archived_at) })" :text="t('archivedText')" />
 
-      <section v-if="balance" class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
-        <dl class="space-y-2">
-          <div>
-            <div class="flex justify-between gap-3 font-medium">
-              <dt>{{ balance.receivable_minor < 0 ? t('advanceFromContact') : t('owesUs') }}</dt>
-              <dd class="tabular-nums">{{ formatMoney(Math.abs(balance.receivable_minor)) }}</dd>
+        <dl v-if="balance" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+          <div class="px-3 py-2">
+            <div class="flex items-baseline gap-3">
+              <dt class="min-w-0 flex-1">{{ balance.receivable_minor < 0 ? t('advanceFromContact') : t('owesUs') }}</dt>
+              <dd class="text-lg font-semibold tabular-nums">{{ formatMoney(Math.abs(balance.receivable_minor)) }}</dd>
             </div>
-            <p class="text-sm text-[var(--muted)]">
+            <p class="text-[13px] text-[var(--muted)]">
               {{ t('receivableParts', { opening: formatMoney(balance.opening_receivable_minor), charged: formatMoney(balance.charged_minor), received: formatMoney(balance.received_minor) }) }}
             </p>
           </div>
-          <div>
-            <div class="flex justify-between gap-3 font-medium">
-              <dt>{{ balance.payable_minor < 0 ? t('ourAdvance') : t('weOwe') }}</dt>
-              <dd class="tabular-nums">{{ formatMoney(Math.abs(balance.payable_minor)) }}</dd>
+          <div class="px-3 py-2">
+            <div class="flex items-baseline gap-3">
+              <dt class="min-w-0 flex-1">{{ balance.payable_minor < 0 ? t('ourAdvance') : t('weOwe') }}</dt>
+              <dd class="text-lg font-semibold tabular-nums" :class="balance.payable_minor > 0 ? 'text-[var(--danger)]' : ''">{{ formatMoney(Math.abs(balance.payable_minor)) }}</dd>
             </div>
-            <p class="text-sm text-[var(--muted)]">
+            <p class="text-[13px] text-[var(--muted)]">
               {{ t('payableParts', { opening: formatMoney(balance.opening_payable_minor), purchased: formatMoney(balance.purchased_minor), paid: formatMoney(balance.paid_minor) }) }}
             </p>
           </div>
-          <div class="flex justify-between gap-3 border-t border-[var(--line)] pt-2 text-sm">
-            <dt class="text-[var(--muted)]">{{ netLabel }}</dt>
+          <div class="flex min-h-10 items-center gap-3 px-3 text-sm">
+            <dt class="min-w-0 flex-1 text-[var(--muted)]">{{ netLabel }}</dt>
             <dd class="tabular-nums">{{ formatMoney(Math.abs(net)) }}</dd>
           </div>
+          <div v-if="!contact.archived_at" class="flex gap-2 p-2">
+            <UButton :to="paymentLink('in')" color="neutral" variant="outline" class="h-10 min-w-0 flex-1 justify-center">{{ t('payments.in') }}</UButton>
+            <UButton :to="paymentLink('out')" color="neutral" variant="outline" class="h-10 min-w-0 flex-1 justify-center">{{ t('payments.out') }}</UButton>
+          </div>
         </dl>
-        <div v-if="!contact.archived_at" class="flex flex-wrap gap-2">
-          <UButton :to="paymentLink('in')" size="sm" color="neutral" variant="outline" icon="i-lucide-arrow-down-left">{{ t('payments.in') }}</UButton>
-          <UButton :to="paymentLink('out')" size="sm" color="neutral" variant="outline" icon="i-lucide-arrow-up-right">{{ t('payments.out') }}</UButton>
-        </div>
-      </section>
 
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <ContactForm :contact="contact" @saved="onSaved" />
-      </section>
+        <AppCardFields :rows="fields" :edit-to="editLink" />
 
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">{{ t('ordersTitle') }}</h2>
-          <UButton
-            v-if="!contact.archived_at"
-            :to="{ path: '/app/orders/new', query: { contact: contact.id } }"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-plus"
-          >
-            {{ t('addOrder') }}
-          </UButton>
-        </div>
-        <ul v-if="orders.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+        <AppSectionHead :title="t('ordersTitle')" :add-to="contact.archived_at ? undefined : { path: '/app/orders/new', query: { contact: contact.id } }" />
+        <ul v-if="orders.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
           <li v-for="order in orders" :key="order.id">
-            <NuxtLink :to="`/app/orders/${order.id}`" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
+            <NuxtLink :to="`/app/orders/${order.id}`" class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]">
               <div class="min-w-0 flex-1">
                 <p class="truncate font-medium">{{ order.title }}</p>
-                <p class="text-sm text-[var(--muted)]">{{ orderDetails(order) }}</p>
+                <p class="truncate text-[13px] text-[var(--muted)]">{{ orderDetails(order) }}</p>
               </div>
-              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+              <div v-if="orderDebt(order) !== 0" class="flex shrink-0 flex-col items-end">
+                <span class="font-medium tabular-nums">{{ formatMoney(Math.abs(orderDebt(order))) }}</span>
+                <span class="text-[13px] text-[var(--muted)]">{{ orderDebt(order) > 0 ? t('orderOwes') : t('orderAdvance') }}</span>
+              </div>
+              <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
             </NuxtLink>
           </li>
         </ul>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noOrders') }}</p>
-      </section>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noOrders') }}</p>
 
-      <section v-if="charges.length > 0" class="space-y-3">
-        <h2 class="font-semibold">{{ t('chargesTitle') }}</h2>
-        <ChargeList :charges="recentCharges" :machines="machines" :orders="orders" />
-        <p v-if="charges.length > RECENT_LIMIT" class="text-sm text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
-      </section>
-
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">{{ t('purchases') }}</h2>
-          <UButton
-            v-if="!contact.archived_at"
-            :to="{ path: '/app/expenses/new', query: { contact: contact.id } }"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-plus"
-          >
-            {{ t('addExpense') }}
-          </UButton>
-        </div>
-        <template v-if="purchases.length > 0">
-          <p class="text-sm text-[var(--muted)]">{{ t('purchasesTotal', { amount: formatMoney(purchasesTotal) }) }}</p>
-          <ExpenseList :expenses="recentPurchases" :machines="machines" />
-          <p v-if="purchases.length > RECENT_LIMIT" class="text-sm text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
+        <template v-if="charges.length > 0">
+          <AppSectionHead :title="t('chargesTitle')" />
+          <ChargeList :charges="recentCharges" :machines="machines" :orders="orders" />
+          <p v-if="charges.length > RECENT_LIMIT" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
         </template>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noPurchases') }}</p>
-      </section>
 
-      <section class="space-y-3">
-        <h2 class="font-semibold">{{ t('paymentsTitle') }}</h2>
+        <AppSectionHead :title="t('purchases')" :add-to="contact.archived_at ? undefined : { path: '/app/expenses/new', query: { contact: contact.id } }" />
+        <template v-if="purchases.length > 0">
+          <ExpenseList :expenses="recentPurchases" :machines="machines" />
+          <p class="px-1 text-[13px] leading-snug text-[var(--muted)]">
+            {{ t('purchasesTotal', { amount: formatMoney(purchasesTotal) }) }}
+            <template v-if="purchases.length > RECENT_LIMIT">· {{ t('recentOnly', { count: RECENT_LIMIT }) }}</template>
+          </p>
+        </template>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noPurchases') }}</p>
+
+        <AppSectionHead :title="t('paymentsTitle')" />
         <template v-if="payments.length > 0">
           <PaymentList :payments="recentPayments" :expense-descriptions="expenseDescriptions" is-party-hidden />
-          <p v-if="payments.length > RECENT_LIMIT" class="text-sm text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
+          <p v-if="payments.length > RECENT_LIMIT" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('recentOnly', { count: RECENT_LIMIT }) }}</p>
         </template>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noPayments') }}</p>
-      </section>
-
-      <UButton
-        v-if="contact.archived_at"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-archive-restore"
-        :loading="isArchiving"
-        @click="setArchived(false)"
-      >
-        {{ t('common.restore') }}
-      </UButton>
-      <div v-else class="space-y-1">
-        <UButton color="neutral" variant="outline" icon="i-lucide-archive" :loading="isArchiving" @click="setArchived(true)">
-          {{ t('common.archive') }}
-        </UButton>
-        <p class="text-sm text-[var(--muted)]">{{ t('archiveHelp') }}</p>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noPayments') }}</p>
       </div>
     </template>
   </div>
@@ -282,7 +264,6 @@ onMounted(async () => {
   "en": {
     "title": "Contact",
     "purchases": "Purchases",
-    "addExpense": "Add expense",
     "purchasesTotal": "Bought in total: {amount}",
     "owesUs": "Owes us",
     "advanceFromContact": "Advance from the contact",
@@ -290,10 +271,9 @@ onMounted(async () => {
     "ourAdvance": "Our advance",
     "receivableParts": "At the start {opening}, charged {charged}, received {received}",
     "ordersTitle": "Orders",
-    "addOrder": "Add order",
     "noOrders": "No orders for this contact yet.",
-    "orderOwes": "owes {amount}",
-    "orderAdvance": "advance {amount}",
+    "orderOwes": "owes",
+    "orderAdvance": "advance",
     "chargesTitle": "Charges",
     "payableParts": "At the start {opening}, bought {purchased}, paid {paid}",
     "netOurs": "Net, in our favour",
@@ -305,12 +285,18 @@ onMounted(async () => {
     "noPurchases": "No purchases from this contact yet.",
     "archiveHelp": "An archived contact is not offered in new entries. Its history stays.",
     "archivedTitle": "Archived on {date}",
-    "archivedText": "Not offered in new entries. The history still shows it."
+    "archivedText": "Not offered in new entries. The history still shows it.",
+    "editTitle": "Edit contact",
+    "contactName": "Contact person",
+    "phone": "Phone",
+    "notes": "Notes",
+    "oldDebts": "Old debts",
+    "oldOwesUs": "owed us {amount}",
+    "oldWeOwe": "we owed {amount}"
   },
   "th": {
     "title": "ผู้ติดต่อ",
     "purchases": "รายการซื้อ",
-    "addExpense": "เพิ่มค่าใช้จ่าย",
     "purchasesTotal": "ซื้อรวมทั้งหมด: {amount}",
     "owesUs": "เขาค้างเรา",
     "advanceFromContact": "เงินล่วงหน้าจากผู้ติดต่อ",
@@ -318,10 +304,9 @@ onMounted(async () => {
     "ourAdvance": "เงินล่วงหน้าของเรา",
     "receivableParts": "ยอดเริ่มต้น {opening} เรียกเก็บ {charged} รับแล้ว {received}",
     "ordersTitle": "ออเดอร์",
-    "addOrder": "เพิ่มออเดอร์",
     "noOrders": "ยังไม่มีออเดอร์ของผู้ติดต่อนี้",
-    "orderOwes": "ค้าง {amount}",
-    "orderAdvance": "รับล่วงหน้า {amount}",
+    "orderOwes": "ค้าง",
+    "orderAdvance": "รับล่วงหน้า",
     "chargesTitle": "รายการเรียกเก็บ",
     "payableParts": "ยอดเริ่มต้น {opening} ซื้อ {purchased} จ่ายแล้ว {paid}",
     "netOurs": "สุทธิ เขาค้างเรา",
@@ -333,12 +318,18 @@ onMounted(async () => {
     "noPurchases": "ยังไม่มีรายการซื้อจากผู้ติดต่อนี้",
     "archiveHelp": "ผู้ติดต่อที่เก็บถาวรจะไม่แสดงให้เลือกในรายการใหม่ ประวัติยังคงอยู่",
     "archivedTitle": "เก็บถาวรเมื่อ {date}",
-    "archivedText": "ไม่แสดงให้เลือกในรายการใหม่ ประวัติยังแสดงอยู่"
+    "archivedText": "ไม่แสดงให้เลือกในรายการใหม่ ประวัติยังแสดงอยู่",
+    "editTitle": "แก้ไขผู้ติดต่อ",
+    "contactName": "ผู้ติดต่อ",
+    "phone": "โทรศัพท์",
+    "notes": "หมายเหตุ",
+    "oldDebts": "ยอดค้างเก่า",
+    "oldOwesUs": "เขาค้างเรา {amount}",
+    "oldWeOwe": "เราค้างเขา {amount}"
   },
   "ru": {
     "title": "Контакт",
     "purchases": "Покупки",
-    "addExpense": "Добавить расход",
     "purchasesTotal": "Всего куплено: {amount}",
     "owesUs": "Должен нам",
     "advanceFromContact": "Аванс от контакта",
@@ -346,10 +337,9 @@ onMounted(async () => {
     "ourAdvance": "Наш аванс",
     "receivableParts": "На начало {opening}, начислено {charged}, получено {received}",
     "ordersTitle": "Заказы",
-    "addOrder": "Добавить заказ",
     "noOrders": "У этого контакта пока нет заказов.",
-    "orderOwes": "должен {amount}",
-    "orderAdvance": "аванс {amount}",
+    "orderOwes": "должен",
+    "orderAdvance": "аванс",
     "chargesTitle": "Начисления",
     "payableParts": "На начало {opening}, куплено {purchased}, оплачено {paid}",
     "netOurs": "Итого, в нашу пользу",
@@ -361,7 +351,14 @@ onMounted(async () => {
     "noPurchases": "У этого контакта пока нет покупок.",
     "archiveHelp": "Контакт в архиве не предлагается в новых записях. Его история остается.",
     "archivedTitle": "В архиве с {date}",
-    "archivedText": "Не предлагается в новых записях. История по-прежнему его показывает."
+    "archivedText": "Не предлагается в новых записях. История по-прежнему его показывает.",
+    "editTitle": "Изменить контакт",
+    "contactName": "Контактное лицо",
+    "phone": "Телефон",
+    "notes": "Заметки",
+    "oldDebts": "Старые долги",
+    "oldOwesUs": "были должны нам {amount}",
+    "oldWeOwe": "были должны мы {amount}"
   }
 }
 </i18n>

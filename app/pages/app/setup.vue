@@ -48,7 +48,7 @@ async function onSubmit() {
 
     <UForm :state="state" :validate="values => validateCompanyForm(values, t)" class="space-y-4" @submit="onSubmit">
       <CompanyFields v-model="state" />
-      <UButton type="submit" block size="lg" :loading="isSubmitting">{{ t('create') }}</UButton>
+      <UButton type="submit" block class="h-12 rounded-[10px] text-base font-semibold" :loading="isSubmitting">{{ t('create') }}</UButton>
     </UForm>
 
     <p class="text-center text-sm">

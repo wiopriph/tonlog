@@ -18,6 +18,31 @@ const isArchiving = ref(false)
 
 useHead({ title: () => machine.value?.name ?? t('title') })
 
+// The card is for reading; the fields are changed on the same address with ?edit=1.
+const isEditing = computed(() => route.query.edit === '1')
+const cardLink = computed(() => ({ path: route.path }))
+const editLink = { query: { edit: '1' } }
+
+const fields = computed(() => {
+  const current = machine.value
+  if (!current) {
+    return []
+  }
+  return [
+    { label: t('type'), value: [t(`equipmentTypes.${current.type}`), current.is_external ? t('external') : null].filter(Boolean).join(' · ') },
+    { label: t('aliases'), value: current.aliases.join(', ') },
+    { label: t('brand'), value: current.brand },
+    { label: t('model'), value: current.model },
+    { label: t('plateNumber'), value: current.plate_number },
+    { label: t('notes'), value: current.notes, isQuiet: true },
+  ]
+})
+
+function onSaved(saved: Equipment) {
+  machine.value = saved
+  navigateTo(cardLink.value, { replace: true })
+}
+
 async function setArchived(shouldArchive: boolean) {
   if (!machine.value) {
     return
@@ -36,6 +61,7 @@ async function setArchived(shouldArchive: boolean) {
   }
   machine.value = data
   toast.add({ title: shouldArchive ? t('archivedToast') : t('restoredToast'), color: 'success' })
+  await navigateTo(cardLink.value, { replace: true })
 }
 
 onMounted(async () => {
@@ -61,62 +87,31 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/equipment" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
+  <div>
+    <p v-if="hasLoaded && !machine" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.equipment_not_found') }}</p>
 
-    <p v-if="hasLoaded && !machine" class="text-[var(--muted)]">{{ t('errors.equipment_not_found') }}</p>
+    <template v-else-if="machine && isEditing">
+      <AppTopBar :title="t('editTitle')" :back-to="cardLink" />
+      <EquipmentForm :equipment="machine" @saved="onSaved">
+        <AppArchiveRow :is-archived="Boolean(machine.archived_at)" :is-loading="isArchiving" :help="t('archiveHelp')" @toggle="setArchived" />
+      </EquipmentForm>
+    </template>
 
     <template v-else-if="machine">
-      <h1 class="text-2xl font-semibold">{{ machine.name }}</h1>
+      <AppTopBar :title="machine.name" back-to="/app/equipment">
+        <NuxtLink :to="editLink" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('common.edit') }}</NuxtLink>
+      </AppTopBar>
 
-      <UAlert
-        v-if="machine.archived_at"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-archive"
-        :title="t('archivedTitle', { date: formatDate(machine.archived_at) })"
-        :description="t('archivedText')"
-      />
+      <div class="space-y-2">
+        <AppArchivedNote v-if="machine.archived_at" :title="t('archivedTitle', { date: formatDate(machine.archived_at) })" :text="t('archivedText')" />
 
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <EquipmentForm :equipment="machine" @saved="saved => machine = saved" />
-      </section>
+        <AppCardFields :rows="fields" :edit-to="editLink" />
 
-      <EquipmentCosts :machine="machine" />
+        <EquipmentCosts :machine="machine" />
 
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">{{ t('recentWork') }}</h2>
-          <UButton
-            v-if="!machine.archived_at"
-            :to="{ path: '/app/work/new', query: { equipment: machine.id } }"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-plus"
-          >
-            {{ t('addWork') }}
-          </UButton>
-        </div>
+        <AppSectionHead :title="t('recentWork')" :add-to="machine.archived_at ? undefined : { path: '/app/work/new', query: { equipment: machine.id } }" />
         <WorkEntryList v-if="recentEntries.length > 0" :entries="recentEntries" is-date-shown />
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noWork') }}</p>
-      </section>
-
-      <UButton
-        v-if="machine.archived_at"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-archive-restore"
-        :loading="isArchiving"
-        @click="setArchived(false)"
-      >
-        {{ t('restore') }}
-      </UButton>
-      <div v-else class="space-y-1">
-        <UButton color="neutral" variant="outline" icon="i-lucide-archive" :loading="isArchiving" @click="setArchived(true)">
-          {{ t('archive') }}
-        </UButton>
-        <p class="text-sm text-[var(--muted)]">{{ t('archiveHelp') }}</p>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noWork') }}</p>
       </div>
     </template>
   </div>
@@ -127,41 +122,56 @@ onMounted(async () => {
   "en": {
     "title": "Machine",
     "recentWork": "Recent work",
-    "addWork": "Add work",
     "noWork": "No work entered yet.",
-    "archive": "Archive",
     "archiveHelp": "An archived machine is not offered for new entries. Its history stays.",
-    "restore": "Restore",
     "archivedTitle": "Archived on {date}",
     "archivedText": "Not offered for new entries. The history and reports still show it.",
     "archivedToast": "Machine archived",
-    "restoredToast": "Machine restored"
+    "restoredToast": "Machine restored",
+    "editTitle": "Edit machine",
+    "type": "Type",
+    "aliases": "Other names",
+    "brand": "Brand",
+    "model": "Model",
+    "plateNumber": "Plate number",
+    "notes": "Notes",
+    "external": "hired"
   },
   "th": {
     "title": "เครื่องจักร",
     "recentWork": "งานล่าสุด",
-    "addWork": "เพิ่มงาน",
     "noWork": "ยังไม่มีการบันทึกงาน",
-    "archive": "เก็บถาวร",
     "archiveHelp": "เครื่องจักรที่เก็บถาวรจะไม่แสดงให้เลือกในรายการใหม่ ประวัติยังคงอยู่",
-    "restore": "กู้คืน",
     "archivedTitle": "เก็บถาวรเมื่อ {date}",
     "archivedText": "ไม่แสดงให้เลือกในรายการใหม่ ประวัติและรายงานยังแสดงอยู่",
     "archivedToast": "เก็บเครื่องจักรถาวรแล้ว",
-    "restoredToast": "กู้คืนเครื่องจักรแล้ว"
+    "restoredToast": "กู้คืนเครื่องจักรแล้ว",
+    "editTitle": "แก้ไขเครื่องจักร",
+    "type": "ประเภท",
+    "aliases": "ชื่อเรียกอื่น",
+    "brand": "ยี่ห้อ",
+    "model": "รุ่น",
+    "plateNumber": "ทะเบียน",
+    "notes": "หมายเหตุ",
+    "external": "เช่ามา"
   },
   "ru": {
     "title": "Машина",
     "recentWork": "Недавняя работа",
-    "addWork": "Добавить работу",
     "noWork": "Работа пока не внесена.",
-    "archive": "В архив",
     "archiveHelp": "Машина в архиве не предлагается в новых записях. Ее история остается.",
-    "restore": "Восстановить",
     "archivedTitle": "В архиве с {date}",
     "archivedText": "Не предлагается в новых записях. История и отчеты по-прежнему ее показывают.",
     "archivedToast": "Машина в архиве",
-    "restoredToast": "Машина восстановлена"
+    "restoredToast": "Машина восстановлена",
+    "editTitle": "Изменить машину",
+    "type": "Тип",
+    "aliases": "Другие названия",
+    "brand": "Марка",
+    "model": "Модель",
+    "plateNumber": "Госномер",
+    "notes": "Заметки",
+    "external": "арендованная"
   }
 }
 </i18n>
