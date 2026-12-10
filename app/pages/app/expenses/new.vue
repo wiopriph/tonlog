@@ -24,18 +24,15 @@ function onSaved(expense: Expense) {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="backTo" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <ExpenseForm
-        :initial-date="initialDate"
-        :initial-equipment-id="queryText('equipment')"
-        :initial-repair-id="initialRepairId"
-        :initial-contact-id="queryText('contact')"
-        @saved="onSaved"
-      />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="backTo" />
+    <ExpenseForm
+      :initial-date="initialDate"
+      :initial-equipment-id="queryText('equipment')"
+      :initial-repair-id="initialRepairId"
+      :initial-contact-id="queryText('contact')"
+      @saved="onSaved"
+    />
   </div>
 </template>
 

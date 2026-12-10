@@ -90,7 +90,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-2">
     <ul v-if="attachments.length > 0 || uploadingCount > 0" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li v-for="attachment in attachments" :key="attachment.id" class="relative min-w-0">
         <a
@@ -138,7 +138,7 @@ onMounted(load)
     </ul>
 
     <FilePickButton v-if="canAdd" :label="t('attachments.add')" @picked="addFiles" />
-    <p class="text-sm text-[var(--muted)]">{{ t('attachments.help') }}</p>
+    <p class="text-[13px] text-[var(--muted)]">{{ t('attachments.help') }}</p>
 
     <UModal v-model:open="isRemoveOpen" :title="t('attachments.removeTitle')" :description="selected?.file_name">
       <template #footer>

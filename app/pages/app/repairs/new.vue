@@ -11,12 +11,9 @@ const backTo = initialEquipmentId ? `/app/equipment/${initialEquipmentId}` : '/a
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="backTo" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <RepairForm :initial-equipment-id="initialEquipmentId" @saved="repair => navigateTo(`/app/repairs/${repair.id}`)" />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="backTo" />
+    <RepairForm :initial-equipment-id="initialEquipmentId" @saved="repair => navigateTo(`/app/repairs/${repair.id}`)" />
   </div>
 </template>
 

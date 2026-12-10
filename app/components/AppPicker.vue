@@ -1,23 +1,18 @@
-<script setup lang="ts">
-export interface PickerItem {
-  label: string
-  value: string
-  description?: string
-  searchText?: string
-}
-
+<script setup lang="ts" generic="Value extends string">
 // One way to choose from a directory: a window with a list, a search and the recently chosen on top.
+// With isChip the field is drawn as a filter chip instead of a form row value.
 const props = defineProps<{
-  items: PickerItem[]
+  items: { label: string, value: Value, description?: string, searchText?: string }[]
   title: string
   placeholder?: string
   recentKey?: string
   isClearable?: boolean
   isDisabled?: boolean
   canCreate?: boolean
+  isChip?: boolean
 }>()
 const emit = defineEmits<{ create: [name: string] }>()
-const value = defineModel<string | null | undefined>({ required: true })
+const value = defineModel<Value | null | undefined>({ required: true })
 
 const { t } = useI18n({ useScope: 'local' })
 // The form checks the field again after a choice, so an error under it goes away.
@@ -70,13 +65,12 @@ function remember(chosen: string) {
   }
 }
 
-function choose(chosen: string | null) {
+function choose(chosen: Value | null) {
   value.value = chosen
   if (chosen) {
     remember(chosen)
   }
   isOpen.value = false
-  emitFormChange()
 }
 
 function create() {
@@ -84,16 +78,40 @@ function create() {
   isOpen.value = false
 }
 
+// A value can also arrive from outside, after a new item is created.
+watch(value, () => emitFormChange())
+
 watch(isOpen, (isNowOpen) => {
   if (isNowOpen) {
     query.value = ''
     readRecent()
   }
 })
+
+// The window itself takes the focus, not the search: the phone keeps its keyboard hidden until the search is tapped.
+function focusWindow(event: Event) {
+  event.preventDefault()
+  if (event.target instanceof HTMLElement) {
+    event.target.focus()
+  }
+}
 </script>
 
 <template>
   <button
+    v-if="isChip"
+    type="button"
+    class="flex h-[34px] max-w-48 shrink-0 items-center gap-1 rounded-full border px-3 text-sm"
+    :class="selected ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+    :aria-label="`${title}: ${selected?.label ?? placeholder ?? ''}`"
+    aria-haspopup="dialog"
+    @click="isOpen = true"
+  >
+    <span class="truncate">{{ selected?.label ?? title }}</span>
+    <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" />
+  </button>
+  <button
+    v-else
     type="button"
     class="flex min-h-10 w-full items-center gap-2 text-left disabled:cursor-not-allowed"
     :disabled="isDisabled"
@@ -109,7 +127,7 @@ watch(isOpen, (isNowOpen) => {
     v-model:open="isOpen"
     :title="title"
     fullscreen
-    :content="{ onOpenAutoFocus: (event: Event) => event.preventDefault() }"
+    :content="{ onOpenAutoFocus: focusWindow }"
     :ui="{ content: 'top-14 divide-y-0 rounded-t-[14px] lg:inset-auto lg:top-1/2 lg:left-1/2 lg:h-[70dvh] lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[14px] lg:ring lg:ring-[var(--line)]' }"
   >
     <template #content>

@@ -26,7 +26,10 @@ function paymentState(expense: Expense): PaymentState | null {
   return paid >= (expense.amount_minor ?? 0) ? 'paid' : 'partlyPaid'
 }
 
-const PAYMENT_COLORS = { paid: 'success', partlyPaid: 'warning', unpaid: 'error' } as const
+// What is still owed for a purchase on credit.
+function leftToPay(expense: Expense): number {
+  return Math.max((expense.amount_minor ?? 0) - (paidAmounts.value[expense.id] ?? 0), 0)
+}
 
 watch(() => props.expenses, async (expenses) => {
   paidAmounts.value = await loadPaidAmounts(expenses)
@@ -44,24 +47,32 @@ function details(expense: Expense): string {
 </script>
 
 <template>
-  <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+  <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
     <li v-for="expense in expenses" :key="expense.id">
-      <NuxtLink :to="`/app/expenses/${expense.id}`" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
+      <NuxtLink
+        :to="`/app/expenses/${expense.id}`"
+        class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]"
+        :class="expense.needs_review ? 'bg-[var(--review-bg)]' : ''"
+      >
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium">{{ expense.description }}</p>
-          <p class="text-sm text-[var(--muted)]">{{ details(expense) }}</p>
+          <p class="truncate text-[13px] text-[var(--muted)]">{{ details(expense) }}</p>
         </div>
-        <div class="flex shrink-0 flex-col items-end gap-1">
+        <div class="flex shrink-0 flex-col items-end">
           <span class="flex items-center gap-1.5 font-medium tabular-nums">
             <UIcon v-if="attachmentCounts?.[expense.id]" name="i-lucide-paperclip" class="size-4 text-[var(--muted)]" :aria-label="t('hasFiles')" />
             {{ expense.amount_minor ? formatMoney(expense.amount_minor) : '?' }}
           </span>
-          <UBadge v-if="expense.needs_review" color="warning" variant="subtle" icon="i-lucide-pencil">{{ t('common.needsReview') }}</UBadge>
-          <UBadge v-else-if="paymentState(expense)" :color="PAYMENT_COLORS[paymentState(expense)!]" variant="subtle">
-            {{ t(paymentState(expense)!) }}
-          </UBadge>
+          <span v-if="expense.needs_review" class="flex items-center gap-1 text-[13px] text-[var(--review-ink)]">
+            <UIcon name="i-lucide-pencil" class="size-3.5" />
+            {{ t('common.needsReview') }}
+          </span>
+          <span v-else-if="paymentState(expense) === 'paid'" class="text-[13px] text-[var(--muted)]">{{ t('paid') }}</span>
+          <span v-else-if="paymentState(expense) === 'partlyPaid'" class="text-[13px] text-[var(--danger)] tabular-nums">
+            {{ t('left', { amount: formatMoney(leftToPay(expense)) }) }}
+          </span>
+          <span v-else-if="paymentState(expense) === 'unpaid'" class="text-[13px] text-[var(--danger)]">{{ t('unpaid') }}</span>
         </div>
-        <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
       </NuxtLink>
     </li>
   </ul>
@@ -71,21 +82,21 @@ function details(expense: Expense): string {
 {
   "en": {
     "unpaid": "Not paid",
-    "partlyPaid": "Partly paid",
     "paid": "Paid later",
-    "hasFiles": "Has photos or files"
+    "hasFiles": "Has photos or files",
+    "left": "left {amount}"
   },
   "th": {
     "unpaid": "ยังไม่จ่าย",
-    "partlyPaid": "จ่ายบางส่วน",
     "paid": "จ่ายภายหลังแล้ว",
-    "hasFiles": "มีรูปหรือไฟล์"
+    "hasFiles": "มีรูปหรือไฟล์",
+    "left": "ค้าง {amount}"
   },
   "ru": {
     "unpaid": "Не оплачено",
-    "partlyPaid": "Оплачено частично",
     "paid": "Оплачено позже",
-    "hasFiles": "Есть фото или файлы"
+    "hasFiles": "Есть фото или файлы",
+    "left": "осталось {amount}"
   }
 }
 </i18n>

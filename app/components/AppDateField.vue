@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A date in words with arrows for a day back and forward; the date itself opens the calendar of the device.
-const props = defineProps<{ min?: string | null, max?: string }>()
+// An optional date shows the placeholder while empty and can be cleared.
+const props = defineProps<{ min?: string | null, max?: string, placeholder?: string, isClearable?: boolean }>()
 const date = defineModel<string>({ required: true })
 
 const { t } = useI18n({ useScope: 'local' })
@@ -14,14 +15,19 @@ const isValid = computed(() => isIsoDate(date.value))
 
 const label = computed(() => {
   if (!isValid.value) {
-    return t('choose')
+    return props.placeholder ?? t('choose')
   }
   const isThisYear = date.value.slice(0, 4) === today.value.slice(0, 4)
-  const text = formatWorkDate(date.value, { weekday: 'short', day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric' })
+  const year = isThisYear ? undefined : 'numeric'
+  // "Today" already names the day, so the weekday is dropped to fit a phone row.
+  const shortText = formatWorkDate(date.value, { day: 'numeric', month: 'short', year })
   if (date.value === today.value) {
-    return `${t('today')}, ${text}`
+    return `${t('today')}, ${shortText}`
   }
-  return date.value === addDays(today.value, -1) ? `${t('yesterday')}, ${text}` : text
+  if (date.value === addDays(today.value, -1)) {
+    return `${t('yesterday')}, ${shortText}`
+  }
+  return formatWorkDate(date.value, { weekday: 'short', day: 'numeric', month: 'short', year })
 })
 
 const canGoBack = computed(() => isValid.value && (!props.min || date.value > props.min))
@@ -44,7 +50,10 @@ function openCalendar() {
 
 <template>
   <div class="relative flex items-center gap-1">
-    <button type="button" class="min-h-10 min-w-0 flex-1 truncate text-left" @click="openCalendar">{{ label }}</button>
+    <button type="button" class="min-h-10 min-w-0 flex-1 truncate text-left" :class="isValid ? '' : 'text-[var(--faint)]'" @click="openCalendar">{{ label }}</button>
+    <button v-if="isClearable && isValid" type="button" class="flex size-9 shrink-0 items-center justify-center text-[var(--muted)]" :aria-label="t('clear')" @click="date = ''">
+      <UIcon name="i-lucide-x" class="size-5" />
+    </button>
     <input
       ref="picker"
       v-model="date"
@@ -75,6 +84,7 @@ function openCalendar() {
     "today": "Today",
     "yesterday": "Yesterday",
     "choose": "Choose a date",
+    "clear": "Clear the date",
     "previousDay": "Previous day",
     "nextDay": "Next day"
   },
@@ -82,6 +92,7 @@ function openCalendar() {
     "today": "วันนี้",
     "yesterday": "เมื่อวาน",
     "choose": "เลือกวันที่",
+    "clear": "ล้างวันที่",
     "previousDay": "วันก่อนหน้า",
     "nextDay": "วันถัดไป"
   },
@@ -89,6 +100,7 @@ function openCalendar() {
     "today": "Сегодня",
     "yesterday": "Вчера",
     "choose": "Выберите дату",
+    "clear": "Очистить дату",
     "previousDay": "Предыдущий день",
     "nextDay": "Следующий день"
   }

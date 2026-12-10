@@ -146,61 +146,61 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/repairs" color="neutral" variant="outline" icon="i-lucide-wrench">{{ t('repairs') }}</UButton>
-    </div>
-
-    <div class="flex flex-wrap gap-2">
-      <UButton to="/app/expenses/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
-      <FilePickButton is-camera :label="t('photographReceipt')" @picked="onReceipt" />
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" add-to="/app/expenses/new">
+      <NuxtLink to="/app/repairs" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
+        {{ t('repairs') }}
+      </NuxtLink>
+      <FilePickButton is-camera :label="t('photographReceipt')" class="hidden lg:block" @picked="onReceipt" />
+    </AppTopBar>
+    <FilePickButton is-camera is-floating :label="t('photographReceipt')" @picked="onReceipt" />
 
     <PeriodNav v-if="!isReviewOnly" />
-    <p v-else class="text-sm text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
+    <p v-else class="flex min-h-10 items-center px-1 text-[13px] text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
 
-    <div class="grid grid-cols-2 gap-2">
-      <USelectMenu v-model="equipmentFilter" :items="machineItems" value-key="value" :placeholder="t('anyMachine')" clear class="w-full" />
-      <USelectMenu v-model="categoryFilter" :items="categoryItems" value-key="value" :search-input="false" :placeholder="t('anyCategory')" clear class="w-full" />
-      <USelectMenu v-if="repairItems.length > 0" v-model="repairFilter" :items="repairItems" value-key="value" :placeholder="t('anyRepair')" clear class="w-full" />
-      <USelectMenu v-if="contactItems.length > 0" v-model="contactFilter" :items="contactItems" value-key="value" :placeholder="t('anyContact')" clear class="w-full" />
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <UButton
+    <div class="-mx-3 mb-1 flex gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none]">
+      <NuxtLink
         :to="toggleLink('unpaid', isUnpaidOnly)"
         replace
-        size="sm"
-        :color="isUnpaidOnly ? 'primary' : 'neutral'"
-        :variant="isUnpaidOnly ? 'solid' : 'outline'"
-        :aria-pressed="isUnpaidOnly"
+        class="flex h-[34px] shrink-0 items-center rounded-full border px-3 text-sm"
+        :class="isUnpaidOnly ? 'border-[var(--ink)] bg-[var(--ink)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+        :aria-current="isUnpaidOnly ? 'true' : undefined"
       >
         {{ t('unpaidOnly') }}
-      </UButton>
-      <UButton
+      </NuxtLink>
+      <NuxtLink
         :to="toggleLink('review', isReviewOnly)"
         replace
-        size="sm"
-        icon="i-lucide-pencil"
-        :color="isReviewOnly ? 'warning' : 'neutral'"
-        :variant="isReviewOnly ? 'soft' : 'outline'"
-        :aria-pressed="isReviewOnly"
+        class="flex h-[34px] shrink-0 items-center gap-1 rounded-full border px-3 text-sm"
+        :class="isReviewOnly ? 'border-[var(--review-line)] bg-[var(--review-bg)] text-[var(--review-ink)]' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+        :aria-current="isReviewOnly ? 'true' : undefined"
       >
+        <UIcon name="i-lucide-pencil" class="size-3.5" />
         {{ t('common.needsReview') }}
-      </UButton>
-      <UButton v-if="hasFilters" :to="clearLink" replace size="sm" color="neutral" variant="link">{{ t('clearFilters') }}</UButton>
+      </NuxtLink>
+      <AppPicker v-model="equipmentFilter" :items="machineItems" :title="t('anyMachine')" :placeholder="t('common.all')" is-clearable is-chip />
+      <AppPicker v-model="categoryFilter" :items="categoryItems" :title="t('anyCategory')" :placeholder="t('common.all')" is-clearable is-chip />
+      <AppPicker v-if="repairItems.length > 0" v-model="repairFilter" :items="repairItems" :title="t('anyRepair')" :placeholder="t('common.all')" is-clearable is-chip />
+      <AppPicker v-if="contactItems.length > 0" v-model="contactFilter" :items="contactItems" :title="t('anyContact')" :placeholder="t('common.all')" is-clearable is-chip />
+      <NuxtLink v-if="hasFilters" :to="clearLink" replace class="flex h-[34px] shrink-0 items-center gap-1 px-2 text-sm text-[var(--muted)]">
+        <UIcon name="i-lucide-x" class="size-4" />
+        {{ t('clearFilters') }}
+      </NuxtLink>
     </div>
 
     <template v-if="hasLoaded">
-      <section v-if="!isReviewOnly" class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <p class="text-sm text-[var(--muted)]">{{ t('total') }}</p>
-        <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(total) }}</p>
-        <p v-if="liters > 0" class="text-sm text-[var(--muted)]">{{ t('fuelBought', { liters: formatLiters(liters) }) }}</p>
-        <p v-if="reviewCount > 0" class="mt-1 text-sm text-[var(--muted)]">{{ t('reviewNote', { count: reviewCount }) }}</p>
-      </section>
+      <template v-if="!isReviewOnly">
+        <div class="flex min-h-10 items-baseline gap-2 px-1 pt-1">
+          <span class="min-w-0 flex-1 truncate text-sm text-[var(--muted)]">
+            {{ liters > 0 ? t('summaryFuel', { liters: formatLiters(liters) }) : t('summary') }}
+          </span>
+          <span class="shrink-0 text-xl font-semibold tabular-nums">{{ formatMoney(total) }}</span>
+        </div>
+        <p v-if="reviewCount > 0" class="px-1 pb-2 text-[13px] text-[var(--muted)]">{{ t('reviewNote', { count: reviewCount }) }}</p>
+      </template>
 
       <ExpenseList v-if="expenses.length > 0" :expenses="expenses" :machines="machines" :attachment-counts="attachmentCounts" />
-      <p v-else class="text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
+      <p v-else class="px-1 py-2 text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
     </template>
   </div>
 </template>
@@ -217,13 +217,13 @@ onMounted(async () => {
     "anyRepair": "Repair",
     "anyContact": "Contact",
     "unpaidOnly": "Not paid",
-    "clearFilters": "Clear filters",
+    "clearFilters": "Clear",
     "reviewAllDates": "Expenses to clarify for all dates. They are not counted in totals.",
-    "total": "Total for the period",
-    "fuelBought": "Fuel bought: {liters}",
     "reviewNote": "Not counted, to clarify: {count}",
     "empty": "No expenses in this period.",
-    "nothingFound": "Nothing found with these filters."
+    "nothingFound": "Nothing found with these filters.",
+    "summary": "Total for the period",
+    "summaryFuel": "Total for the period · fuel {liters}"
   },
   "th": {
     "title": "ค่าใช้จ่าย",
@@ -235,13 +235,13 @@ onMounted(async () => {
     "anyRepair": "งานซ่อม",
     "anyContact": "ผู้ติดต่อ",
     "unpaidOnly": "ยังไม่จ่าย",
-    "clearFilters": "ล้างตัวกรอง",
+    "clearFilters": "ล้าง",
     "reviewAllDates": "ค่าใช้จ่ายที่ต้องตรวจสอบของทุกวันที่ ยังไม่นับรวมในยอด",
-    "total": "รวมในช่วงนี้",
-    "fuelBought": "น้ำมันที่ซื้อ: {liters}",
     "reviewNote": "ยังไม่นับ ต้องตรวจสอบ: {count}",
     "empty": "ไม่มีค่าใช้จ่ายในช่วงนี้",
-    "nothingFound": "ไม่พบรายการตามตัวกรองนี้"
+    "nothingFound": "ไม่พบรายการตามตัวกรองนี้",
+    "summary": "รวมในช่วงนี้",
+    "summaryFuel": "รวมในช่วงนี้ · น้ำมัน {liters}"
   },
   "ru": {
     "title": "Расходы",
@@ -253,13 +253,13 @@ onMounted(async () => {
     "anyRepair": "Ремонт",
     "anyContact": "Контакт",
     "unpaidOnly": "Не оплачено",
-    "clearFilters": "Сбросить фильтры",
+    "clearFilters": "Сбросить",
     "reviewAllDates": "Расходы на уточнение за все даты. В итогах они не считаются.",
-    "total": "Итого за период",
-    "fuelBought": "Куплено топлива: {liters}",
     "reviewNote": "Не считается, на уточнении: {count}",
     "empty": "За этот период расходов нет.",
-    "nothingFound": "С этими фильтрами ничего не найдено."
+    "nothingFound": "С этими фильтрами ничего не найдено.",
+    "summary": "Итого за период",
+    "summaryFuel": "Итого за период · топливо {liters}"
   }
 }
 </i18n>

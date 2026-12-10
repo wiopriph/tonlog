@@ -20,6 +20,23 @@ const isDeleting = ref(false)
 useHead({ title: () => repair.value?.title ?? t('title') })
 
 const cost = computed(() => sumExpenses(expenses.value))
+// The card is for reading; the fields are changed on the same address with ?edit=1.
+const isEditing = computed(() => route.query.edit === '1')
+const cardLink = computed(() => ({ path: route.path }))
+const machineName = ref('')
+
+function onSaved(saved: Repair) {
+  repair.value = saved
+  navigateTo(cardLink.value, { replace: true })
+}
+
+watch(() => repair.value?.equipment_id, async (equipmentId) => {
+  if (!equipmentId) {
+    return
+  }
+  const { data } = await supabase.from('equipment').select('name').eq('id', equipmentId).maybeSingle()
+  machineName.value = data?.name ?? ''
+})
 
 async function remove() {
   if (!repair.value) {
@@ -65,52 +82,68 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/repairs" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
+  <div>
+    <p v-if="hasLoaded && !repair" class="px-1 pt-3 text-[var(--muted)]">{{ t('errors.repair_not_found') }}</p>
 
-    <p v-if="hasLoaded && !repair" class="text-[var(--muted)]">{{ t('errors.repair_not_found') }}</p>
+    <template v-else-if="repair && isEditing">
+      <AppTopBar :title="t('editTitle')" :back-to="cardLink" />
+      <RepairForm :repair="repair" @saved="onSaved">
+        <button type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+          <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+          {{ t('common.delete') }}
+        </button>
+        <p class="px-1 text-center text-[13px] text-[var(--muted)]">{{ t('deleteHelp') }}</p>
+      </RepairForm>
+    </template>
 
     <template v-else-if="repair">
-      <h1 class="text-2xl font-semibold">{{ repair.title }}</h1>
+      <AppTopBar :title="repair.title" back-to="/app/repairs">
+        <NuxtLink :to="{ query: { edit: '1' } }" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
+          {{ t('edit') }}
+        </NuxtLink>
+      </AppTopBar>
 
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <p class="text-sm text-[var(--muted)]">{{ t('cost') }}</p>
-        <p class="text-2xl font-semibold tabular-nums">{{ formatMoney(cost) }}</p>
-        <p class="text-sm text-[var(--muted)]">{{ formatRepairPeriod(repair) }}</p>
-      </section>
+      <div class="space-y-2">
+        <div class="divide-y divide-[var(--line)] rounded-[10px] border border-[var(--line)] bg-white">
+          <div class="flex min-h-12 items-baseline gap-2 px-3 py-2">
+            <span class="min-w-0 flex-1 text-sm text-[var(--muted)]">{{ t('cost') }}</span>
+            <span class="text-xl font-semibold tabular-nums">{{ formatMoney(cost) }}</span>
+          </div>
+          <NuxtLink :to="`/app/equipment/${repair.equipment_id}`" class="flex min-h-12 items-center gap-2 px-3 text-[var(--ink)]">
+            <span class="w-[92px] shrink-0 text-sm text-[var(--muted)]">{{ t('machine') }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ machineName }}</span>
+            <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--muted)]" />
+          </NuxtLink>
+          <p class="px-3 py-2 text-sm">{{ formatRepairPeriod(repair) }}</p>
+          <p v-if="repair.description" class="px-3 py-2 text-sm whitespace-pre-line">{{ repair.description }}</p>
+        </div>
 
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="font-semibold">{{ t('expenses') }}</h2>
-          <UButton :to="{ path: '/app/expenses/new', query: { repair: repair.id } }" size="sm" color="neutral" variant="outline" icon="i-lucide-plus">
+        <div class="flex min-h-10 items-center gap-2 px-1 pt-1">
+          <h2 class="min-w-0 flex-1 text-xs text-[var(--muted)]">{{ t('expenses') }}</h2>
+          <NuxtLink
+            :to="{ path: '/app/expenses/new', query: { repair: repair.id } }"
+            class="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--line)] bg-white px-3 text-sm text-[var(--ink)]"
+          >
+            <UIcon name="i-lucide-plus" class="size-4" />
             {{ t('addExpense') }}
-          </UButton>
+          </NuxtLink>
         </div>
         <ExpenseList v-if="expenses.length > 0" :expenses="expenses" />
-        <p v-else class="text-sm text-[var(--muted)]">{{ t('noExpenses') }}</p>
-      </section>
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t('noExpenses') }}</p>
 
-      <section class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
-        <h2 class="font-semibold">{{ t('attachments.title') }}</h2>
-        <AttachmentList :parent="{ repairId: repair.id }" />
-      </section>
-
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <RepairForm :repair="repair" @saved="saved => repair = saved" />
-      </section>
-
-      <div class="space-y-1">
-        <UButton color="error" variant="soft" icon="i-lucide-trash-2" @click="isDeleteOpen = true">{{ t('common.delete') }}</UButton>
-        <p class="text-sm text-[var(--muted)]">{{ t('deleteHelp') }}</p>
+        <div class="space-y-2 rounded-[10px] border border-[var(--line)] bg-white p-3">
+          <h2 class="text-sm text-[var(--muted)]">{{ t('attachments.title') }}</h2>
+          <AttachmentList :parent="{ repairId: repair.id }" />
+        </div>
       </div>
-
-      <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
-        <template #footer>
-          <UButton color="neutral" variant="outline" @click="isDeleteOpen = false">{{ t('common.cancel') }}</UButton>
-          <UButton color="error" :loading="isDeleting" @click="remove">{{ t('common.delete') }}</UButton>
-        </template>
-      </UModal>
     </template>
+
+    <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
+      <template #footer>
+        <UButton color="neutral" variant="outline" @click="isDeleteOpen = false">{{ t('common.cancel') }}</UButton>
+        <UButton color="error" :loading="isDeleting" @click="remove">{{ t('common.delete') }}</UButton>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -125,7 +158,10 @@ onMounted(async () => {
     "deleteHelp": "The expenses stay; they are only unlinked from the repair.",
     "deleteTitle": "Delete this repair?",
     "deleteText": "Its expenses stay in the list without a repair. The photos of the repair are removed. This cannot be undone.",
-    "deletedToast": "Repair deleted"
+    "deletedToast": "Repair deleted",
+    "edit": "Edit",
+    "editTitle": "Edit repair",
+    "machine": "Machine"
   },
   "th": {
     "title": "งานซ่อม",
@@ -136,7 +172,10 @@ onMounted(async () => {
     "deleteHelp": "ค่าใช้จ่ายยังคงอยู่ เพียงแต่ไม่เชื่อมกับงานซ่อมนี้",
     "deleteTitle": "ลบงานซ่อมนี้?",
     "deleteText": "ค่าใช้จ่ายยังอยู่ในรายการโดยไม่มีงานซ่อม รูปของงานซ่อมจะถูกลบ และไม่สามารถกู้คืนได้",
-    "deletedToast": "ลบงานซ่อมแล้ว"
+    "deletedToast": "ลบงานซ่อมแล้ว",
+    "edit": "แก้ไข",
+    "editTitle": "แก้ไขงานซ่อม",
+    "machine": "เครื่องจักร"
   },
   "ru": {
     "title": "Ремонт",
@@ -147,7 +186,10 @@ onMounted(async () => {
     "deleteHelp": "Расходы останутся; они только отвяжутся от ремонта.",
     "deleteTitle": "Удалить этот ремонт?",
     "deleteText": "Его расходы останутся в списке без ремонта. Фото ремонта будут удалены. Это нельзя отменить.",
-    "deletedToast": "Ремонт удален"
+    "deletedToast": "Ремонт удален",
+    "edit": "Изменить",
+    "editTitle": "Изменить ремонт",
+    "machine": "Машина"
   }
 }
 </i18n>

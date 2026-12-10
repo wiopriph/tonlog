@@ -55,26 +55,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="expense ? listLink(expense) : '/app/expenses'" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">
-      {{ t('common.back') }}
-    </UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <p v-if="hasLoaded && !expense" class="text-[var(--muted)]">{{ t('errors.expense_not_found') }}</p>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="expense ? listLink(expense) : '/app/expenses'" />
+    <p v-if="hasLoaded && !expense" class="px-1 text-[var(--muted)]">{{ t('errors.expense_not_found') }}</p>
     <template v-else-if="expense">
-      <section v-if="isOnCredit" class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p class="text-sm text-[var(--muted)]">{{ t('paid', { paid: formatMoney(paidTotal), total: formatMoney(expense.amount_minor ?? 0) }) }}</p>
-            <p class="font-semibold tabular-nums">{{ leftToPay > 0 ? t('leftToPay', { amount: formatMoney(leftToPay) }) : t('paidInFull') }}</p>
+      <div v-if="isOnCredit" class="mb-2 space-y-2">
+        <div class="flex items-center gap-3 rounded-[10px] border border-[var(--line)] bg-white p-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] text-[var(--muted)]">{{ t('paid', { paid: formatMoney(paidTotal), total: formatMoney(expense.amount_minor ?? 0) }) }}</p>
+            <p class="font-semibold tabular-nums" :class="leftToPay > 0 ? 'text-[var(--danger)]' : ''">
+              {{ leftToPay > 0 ? t('leftToPay', { amount: formatMoney(leftToPay) }) : t('paidInFull') }}
+            </p>
           </div>
           <UButton v-if="leftToPay > 0" :to="payLink" icon="i-lucide-arrow-up-right">{{ t('pay') }}</UButton>
         </div>
         <PaymentList v-if="payments.length > 0" :payments="payments" is-party-hidden />
-      </section>
-      <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-        <ExpenseForm :expense="expense" @saved="saved => navigateTo(listLink(saved))" @deleted="onDeleted" />
-      </section>
+      </div>
+      <ExpenseForm :expense="expense" @saved="saved => navigateTo(listLink(saved))" @deleted="onDeleted" />
     </template>
   </div>
 </template>

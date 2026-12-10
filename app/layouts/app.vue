@@ -8,6 +8,10 @@ const { isShown: hasActionBar } = useActionBar()
 
 // The class carries the cabinet theme to windows that open outside the layout.
 useHead({ htmlAttrs: { class: 'app-ui' } })
+// Head updates wait for the page to load; set at once, the first paint is already in the theme.
+if (import.meta.client) {
+  document.documentElement.classList.add('app-ui')
+}
 
 const mainItems = computed(() => [
   { to: '/app', label: t('home'), icon: 'i-lucide-house' },

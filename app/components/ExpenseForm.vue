@@ -27,7 +27,7 @@ const state = reactive({
   expenseDate: props.expense?.expense_date ?? props.initialDate ?? today.value,
   description: props.expense?.description ?? '',
   amount: amountInputText(props.expense?.amount_minor, minorUnit.value),
-  category: props.expense?.category as ExpenseCategory | undefined,
+  category: props.expense?.category as ExpenseCategory | undefined | null,
   liters: props.expense?.fuel_liters ? String(props.expense.fuel_liters) : '',
   equipmentId: (props.expense?.equipment_id ?? props.initialEquipmentId) as string | undefined | null,
   repairId: (props.expense?.repair_id ?? props.initialRepairId) as string | undefined | null,
@@ -48,7 +48,6 @@ const orders = ref<Order[]>([])
 const draftId = ref(crypto.randomUUID())
 const pendingFiles = ref<File[]>([])
 const isSaving = ref(false)
-const isCreatingContact = ref(false)
 const shouldAddAnother = ref(false)
 const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
@@ -151,9 +150,7 @@ async function createContact(name: string) {
     state.contactId = existing.id
     return
   }
-  isCreatingContact.value = true
   const { data, error } = await supabase.from('contacts').insert({ name: trimmed }).select().single()
-  isCreatingContact.value = false
   if (error) {
     toast.add({ title: t(errorKey(error)), color: 'error' })
     return
@@ -294,134 +291,116 @@ onMounted(async () => {
 </script>
 
 <template>
-  <UForm ref="form" :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('date')" :help="isIsoDate(state.expenseDate) ? formatWorkDate(state.expenseDate) : undefined" name="expenseDate">
-      <UInput v-model="state.expenseDate" type="date" :max="today" size="lg" class="w-full" />
-    </UFormField>
-
-    <UFormField :label="t('description')" :help="t('descriptionHelp')" name="description">
-      <UInput v-model="state.description" maxlength="200" size="lg" class="w-full" />
-    </UFormField>
-
-    <UFormField :label="t('category')" name="category">
-      <USelect v-model="state.category" :items="categoryItems" :placeholder="t('chooseCategory')" size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('amount', { currency: company?.currency_code })" name="amount">
-        <UInput v-model="state.amount" inputmode="decimal" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField v-if="isFuel" :label="t('liters')" :help="pricePerLiter ? t('pricePerLiter', { price: pricePerLiter }) : undefined" name="liters">
-        <UInput v-model="state.liters" inputmode="decimal" size="lg" class="w-full" />
-      </UFormField>
+  <UForm ref="form" :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('amount', { currency: company?.currency_code })" name="amount" is-stacked>
+        <UInput
+          v-model="state.amount"
+          inputmode="decimal"
+          variant="none"
+          class="w-full"
+          :ui="{ base: 'px-0 py-0 text-[28px] leading-9 font-semibold tabular-nums ring-0!' }"
+          placeholder="0"
+        />
+      </AppFieldRow>
+      <AppFieldRow :label="t('description')" name="description">
+        <UInput v-model="state.description" maxlength="200" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" :placeholder="t('descriptionHelp')" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('category')" name="category">
+        <AppPicker v-model="state.category" :items="categoryItems" :title="t('category')" :placeholder="t('chooseCategory')" />
+      </AppFieldRow>
+      <AppFieldRow v-if="isFuel" :label="t('liters')" name="liters">
+        <div class="flex items-center gap-2">
+          <UInput v-model="state.liters" inputmode="decimal" size="lg" class="w-20" :ui="SHORT_INPUT_UI" />
+          <span v-if="pricePerLiter" class="text-sm text-[var(--muted)]">{{ t('pricePerLiter', { price: pricePerLiter }) }}</span>
+        </div>
+      </AppFieldRow>
+      <AppFieldRow :label="t('date')" name="expenseDate">
+        <AppDateField v-model="state.expenseDate" :max="today" />
+      </AppFieldRow>
     </div>
 
-    <UFormField :label="t('machine')" :help="state.repairId ? t('machineFromRepair') : t('machineHelp')" name="equipmentId">
-      <USelectMenu
-        v-model="state.equipmentId"
-        :items="machineItems"
-        value-key="value"
-        :filter-fields="['label', 'searchText']"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('noMachine')"
-        :disabled="Boolean(state.repairId)"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('machine')" name="equipmentId">
+        <AppPicker
+          v-model="state.equipmentId"
+          :items="machineItems"
+          :title="t('machine')"
+          :placeholder="t('noMachine')"
+          recent-key="machine"
+          is-clearable
+          :is-disabled="Boolean(state.repairId)"
+        />
+      </AppFieldRow>
+      <AppFieldRow v-if="repairItems.length > 0" :label="t('repair')" name="repairId">
+        <AppPicker v-model="state.repairId" :items="repairItems" :title="t('repair')" :placeholder="t('noRepair')" is-clearable />
+      </AppFieldRow>
+      <AppFieldRow :label="t('contact')" name="contactId">
+        <AppPicker
+          v-model="state.contactId"
+          :items="contactItems"
+          :title="t('contact')"
+          :placeholder="t('noContact')"
+          recent-key="contact"
+          is-clearable
+          can-create
+          @create="createContact"
+        />
+      </AppFieldRow>
+      <AppFieldRow v-if="orderItems.length > 0" :label="t('order')" name="orderId">
+        <AppPicker v-model="state.orderId" :items="orderItems" :title="t('order')" :placeholder="t('orders.noOrder')" recent-key="order" is-clearable />
+      </AppFieldRow>
+    </div>
 
-    <UFormField v-if="repairItems.length > 0" :label="t('repair')" name="repairId">
-      <USelectMenu
-        v-model="state.repairId"
-        :items="repairItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('noRepair')"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
+    <div class="rounded-[10px] border border-[var(--line)] bg-white">
+      <AppSwitchRow v-model="state.isPaidNow" :label="t('paidNow')" :hint="state.isPaidNow ? t('paidNowOn') : t('paidNowOff')" />
+    </div>
 
-    <UFormField :label="t('contact')" :help="t('contactHelp')" name="contactId">
-      <USelectMenu
-        v-model="state.contactId"
-        :items="contactItems"
-        value-key="value"
-        :search-input="{ placeholder: t('contactSearch') }"
-        :placeholder="t('noContact')"
-        :loading="isCreatingContact"
-        create-item
-        clear
-        size="lg"
-        class="w-full"
-        @create="createContact"
-      />
-    </UFormField>
-
-    <UFormField v-if="orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
-      <USelectMenu
-        v-model="state.orderId"
-        :items="orderItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('orders.noOrder')"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField name="isPaidNow">
-      <USwitch v-model="state.isPaidNow" :label="t('paidNow')" :description="state.isPaidNow ? t('paidNowOn') : t('paidNowOff')" />
-    </UFormField>
-
-    <section class="space-y-3">
-      <h3 class="text-sm font-medium">{{ t('attachments.title') }}</h3>
+    <div class="space-y-2 rounded-[10px] border border-[var(--line)] bg-white p-3">
+      <p class="text-sm text-[var(--muted)]">{{ t('attachments.title') }}</p>
       <AttachmentList v-if="expense" :parent="{ expenseId: expense.id }" />
       <template v-else>
         <ul v-if="pendingFiles.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
-          <li v-for="(file, index) in pendingFiles" :key="index" class="flex items-center gap-2 px-3 py-2 text-sm">
+          <li v-for="(file, index) in pendingFiles" :key="index" class="flex min-h-11 items-center gap-2 pl-3 text-sm">
             <UIcon :name="file.type === 'application/pdf' ? 'i-lucide-file-text' : 'i-lucide-image'" class="size-4 shrink-0 text-[var(--muted)]" />
             <span class="min-w-0 flex-1 truncate">{{ file.name }}</span>
-            <UButton
-              icon="i-lucide-x"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              :aria-label="t('attachments.remove')"
-              @click="pendingFiles.splice(index, 1)"
-            />
+            <button type="button" class="flex size-11 shrink-0 items-center justify-center text-[var(--muted)]" :aria-label="t('attachments.remove')" @click="pendingFiles.splice(index, 1)">
+              <UIcon name="i-lucide-x" class="size-5" />
+            </button>
           </li>
         </ul>
         <FilePickButton v-if="pendingFiles.length < MAX_ATTACHMENTS" :label="t('attachments.add')" @picked="addFiles" />
-        <p class="text-sm text-[var(--muted)]">{{ t('attachments.help') }}</p>
+        <p class="text-[13px] text-[var(--muted)]">{{ t('attachments.help') }}</p>
       </template>
-    </section>
-
-    <UFormField :label="t('notes')" name="notes">
-      <UTextarea v-model="state.notes" :rows="2" :maxlength="2000" autoresize size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('sourceText')" :help="t('sourceTextHelp')" name="sourceText">
-      <UTextarea v-model="state.sourceText" :rows="2" :maxlength="4000" autoresize size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="space-y-1">
-      <UButton
-        icon="i-lucide-pencil"
-        :color="state.needsReview ? 'warning' : 'neutral'"
-        :variant="state.needsReview ? 'soft' : 'outline'"
-        :aria-pressed="state.needsReview"
-        @click="state.needsReview = !state.needsReview"
-      >
-        {{ t('common.needsReview') }}
-      </UButton>
-      <p class="text-sm text-[var(--muted)]">{{ state.needsReview ? t('needsReviewOn') : t('needsReviewOff') }}</p>
     </div>
 
-    <div class="flex flex-wrap gap-2 pt-2">
-      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    <div class="divide-y divide-[var(--line)] rounded-[10px] border border-[var(--line)] bg-white">
+      <AppCollapseRow :label="t('notes')" :has-value="Boolean(state.notes)">
+        <UTextarea v-model="state.notes" :rows="2" :maxlength="2000" autoresize variant="none" class="w-full" :ui="PLAIN_TEXTAREA_UI" :aria-label="t('notes')" />
+      </AppCollapseRow>
+      <AppCollapseRow :label="t('sourceText')" :has-value="Boolean(state.sourceText)">
+        <UTextarea
+          v-model="state.sourceText"
+          :rows="2"
+          :maxlength="4000"
+          autoresize
+          variant="none"
+          class="w-full"
+          :ui="PLAIN_TEXTAREA_UI"
+          :placeholder="t('sourceTextHelp')"
+          :aria-label="t('sourceText')"
+        />
+      </AppCollapseRow>
+    </div>
+
+    <AppReviewSwitch v-model="state.needsReview" :hint="state.needsReview ? t('needsReviewOn') : t('needsReviewOff')" />
+
+    <button v-if="expense" type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+      <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+      {{ t('common.delete') }}
+    </button>
+
+    <AppActionBar>
       <UButton
         v-if="!expense"
         type="submit"
@@ -432,10 +411,8 @@ onMounted(async () => {
       >
         {{ t('saveAndAdd') }}
       </UButton>
-      <UButton v-if="expense" color="error" variant="soft" icon="i-lucide-trash-2" class="ml-auto" @click="isDeleteOpen = true">
-        {{ t('common.delete') }}
-      </UButton>
-    </div>
+      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    </AppActionBar>
 
     <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
       <template #footer>
@@ -449,8 +426,8 @@ onMounted(async () => {
 <i18n lang="json">
 {
   "en": {
-    "date": "Date of purchase",
-    "description": "What was bought",
+    "date": "Date",
+    "description": "Bought",
     "descriptionHelp": "For example: hydraulic hose PC 70.",
     "amount": "Amount, {currency}",
     "category": "Category",
@@ -458,17 +435,12 @@ onMounted(async () => {
     "liters": "Liters",
     "pricePerLiter": "{price} per liter",
     "machine": "Machine",
-    "machineHelp": "Without a machine the expense is shared by the whole company.",
-    "machineFromRepair": "Taken from the repair.",
-    "noMachine": "No machine, shared expense",
+    "noMachine": "Shared expense",
     "repair": "Repair",
-    "noRepair": "Not part of a repair",
-    "contact": "Shop or workshop",
-    "contactHelp": "Type a new name to add it.",
-    "contactSearch": "Find or type a new name",
+    "noRepair": "No repair",
+    "contact": "Shop",
     "noContact": "Not set",
     "order": "Order",
-    "orderHelp": "For a cost of one order, for example dumping fees.",
     "paidNow": "Paid at once",
     "paidNowOn": "The money has already left the company.",
     "paidNowOff": "Not paid yet: the company owes this amount to the contact.",
@@ -477,12 +449,12 @@ onMounted(async () => {
     "sourceTextHelp": "Paste the message as it is.",
     "needsReviewOn": "Saved, but not counted in totals until you clarify it.",
     "needsReviewOff": "Use it when the amount, the date or the machine is unclear.",
-    "saveAndAdd": "Save and add another",
+    "saveAndAdd": "Save and add",
     "deleteTitle": "Delete this expense?",
     "deleteText": "The expense, its photos and its payment will be removed. This cannot be undone."
   },
   "th": {
-    "date": "วันที่ซื้อ",
+    "date": "วันที่",
     "description": "ซื้ออะไร",
     "descriptionHelp": "เช่น สายไฮดรอลิก PC 70",
     "amount": "จำนวนเงิน {currency}",
@@ -491,17 +463,12 @@ onMounted(async () => {
     "liters": "ลิตร",
     "pricePerLiter": "{price} ต่อลิตร",
     "machine": "เครื่องจักร",
-    "machineHelp": "ถ้าไม่ระบุเครื่องจักร ค่าใช้จ่ายนี้เป็นของทั้งบริษัท",
-    "machineFromRepair": "ใช้เครื่องจักรจากงานซ่อม",
-    "noMachine": "ไม่ระบุ เป็นค่าใช้จ่ายรวม",
+    "noMachine": "ค่าใช้จ่ายรวม",
     "repair": "งานซ่อม",
     "noRepair": "ไม่ใช่งานซ่อม",
-    "contact": "ร้านค้าหรืออู่ซ่อม",
-    "contactHelp": "พิมพ์ชื่อใหม่เพื่อเพิ่ม",
-    "contactSearch": "ค้นหาหรือพิมพ์ชื่อใหม่",
+    "contact": "ร้านค้า",
     "noContact": "ไม่ระบุ",
     "order": "ออเดอร์",
-    "orderHelp": "สำหรับค่าใช้จ่ายของออเดอร์เดียว เช่น ค่าทิ้งดิน",
     "paidNow": "จ่ายแล้วทันที",
     "paidNowOn": "เงินออกจากบริษัทแล้ว",
     "paidNowOff": "ยังไม่จ่าย: บริษัทค้างจ่ายยอดนี้กับผู้ติดต่อ",
@@ -510,12 +477,12 @@ onMounted(async () => {
     "sourceTextHelp": "วางข้อความตามเดิม",
     "needsReviewOn": "บันทึกแล้ว แต่ยังไม่นับรวมจนกว่าจะตรวจสอบ",
     "needsReviewOff": "ใช้เมื่อจำนวนเงิน วันที่ หรือเครื่องจักรยังไม่ชัดเจน",
-    "saveAndAdd": "บันทึกและเพิ่มอีก",
+    "saveAndAdd": "บันทึกและเพิ่ม",
     "deleteTitle": "ลบค่าใช้จ่ายนี้?",
     "deleteText": "ค่าใช้จ่าย รูป และรายการจ่ายเงินของรายการนี้จะถูกลบ และไม่สามารถกู้คืนได้"
   },
   "ru": {
-    "date": "Дата покупки",
+    "date": "Дата",
     "description": "Что купили",
     "descriptionHelp": "Например: гидравлический шланг PC 70.",
     "amount": "Сумма, {currency}",
@@ -524,17 +491,12 @@ onMounted(async () => {
     "liters": "Литры",
     "pricePerLiter": "{price} за литр",
     "machine": "Машина",
-    "machineHelp": "Без машины расход считается общим для всей компании.",
-    "machineFromRepair": "Взята из ремонта.",
-    "noMachine": "Без машины, общий расход",
+    "noMachine": "Общий расход",
     "repair": "Ремонт",
-    "noRepair": "Не относится к ремонту",
-    "contact": "Магазин или мастерская",
-    "contactHelp": "Введите новое название, чтобы добавить.",
-    "contactSearch": "Найдите или введите новое название",
+    "noRepair": "Без ремонта",
+    "contact": "Магазин",
     "noContact": "Не указан",
     "order": "Заказ",
-    "orderHelp": "Для затрат одного заказа, например плата за свалку.",
     "paidNow": "Оплачено сразу",
     "paidNowOn": "Деньги уже ушли из компании.",
     "paidNowOff": "Еще не оплачено: компания должна эту сумму контакту.",
@@ -543,7 +505,7 @@ onMounted(async () => {
     "sourceTextHelp": "Вставьте сообщение как есть.",
     "needsReviewOn": "Сохранено, но не считается в итогах, пока вы не уточните.",
     "needsReviewOff": "Включите, если непонятна сумма, дата или машина.",
-    "saveAndAdd": "Сохранить и добавить еще",
+    "saveAndAdd": "Сохранить и еще",
     "deleteTitle": "Удалить этот расход?",
     "deleteText": "Расход, его фото и его платеж будут удалены. Это нельзя отменить."
   }

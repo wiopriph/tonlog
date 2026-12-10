@@ -14,7 +14,7 @@ const { company } = useAccount()
 const today = computed(() => todayInTimeZone(company.value?.time_zone ?? 'UTC'))
 
 const state = reactive({
-  equipmentId: props.repair?.equipment_id ?? props.initialEquipmentId,
+  equipmentId: (props.repair?.equipment_id ?? props.initialEquipmentId) as string | undefined | null,
   title: props.repair?.title ?? '',
   startedOn: props.repair?.started_on ?? today.value,
   completedOn: props.repair?.completed_on ?? '',
@@ -91,34 +91,39 @@ onMounted(async () => {
 </script>
 
 <template>
-  <UForm :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <UFormField :label="t('machine')" name="equipmentId">
-      <USelectMenu
-        v-model="state.equipmentId"
-        :items="machineItems"
-        value-key="value"
-        :filter-fields="['label', 'searchText']"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('chooseMachine')"
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-    <UFormField :label="t('title')" :help="t('titleHelp')" name="title">
-      <UInput v-model="state.title" maxlength="120" size="lg" class="w-full" />
-    </UFormField>
-    <div class="grid grid-cols-2 gap-3">
-      <UFormField :label="t('startedOn')" name="startedOn">
-        <UInput v-model="state.startedOn" type="date" :max="today" size="lg" class="w-full" />
-      </UFormField>
-      <UFormField :label="t('completedOn')" :help="t('completedOnHelp')" name="completedOn">
-        <UInput v-model="state.completedOn" type="date" :min="state.startedOn" :max="today" size="lg" class="w-full" />
-      </UFormField>
+  <UForm :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('machine')" name="equipmentId">
+        <AppPicker v-model="state.equipmentId" :items="machineItems" :title="t('machine')" :placeholder="t('chooseMachine')" recent-key="machine" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('title')" name="title" is-stacked>
+        <UInput v-model="state.title" maxlength="120" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" :placeholder="t('titleHelp')" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('startedOn')" name="startedOn">
+        <AppDateField v-model="state.startedOn" :max="today" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('completedOn')" name="completedOn">
+        <AppDateField v-model="state.completedOn" :min="state.startedOn" :max="today" :placeholder="t('completedOnHelp')" is-clearable />
+      </AppFieldRow>
+      <AppFieldRow :label="t('description')" name="description" is-stacked>
+        <UTextarea
+          v-model="state.description"
+          :rows="2"
+          :maxlength="2000"
+          autoresize
+          variant="none"
+          class="w-full"
+          :ui="PLAIN_TEXTAREA_UI"
+          :placeholder="t('descriptionHelp')"
+        />
+      </AppFieldRow>
     </div>
-    <UFormField :label="t('description')" :help="t('descriptionHelp')" name="description">
-      <UTextarea v-model="state.description" :rows="2" :maxlength="2000" autoresize size="lg" class="w-full" />
-    </UFormField>
-    <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+
+    <slot />
+
+    <AppActionBar>
+      <UButton type="submit" :loading="isSaving">{{ t('common.save') }}</UButton>
+    </AppActionBar>
   </UForm>
 </template>
 
@@ -131,7 +136,7 @@ onMounted(async () => {
     "titleHelp": "For example: hydraulic hose replacement.",
     "startedOn": "Started",
     "completedOn": "Finished",
-    "completedOnHelp": "Empty while the repair goes on.",
+    "completedOnHelp": "Still going",
     "description": "Description",
     "descriptionHelp": "What broke and what was done."
   },
@@ -142,7 +147,7 @@ onMounted(async () => {
     "titleHelp": "เช่น เปลี่ยนสายไฮดรอลิก",
     "startedOn": "เริ่ม",
     "completedOn": "เสร็จ",
-    "completedOnHelp": "เว้นว่างไว้ขณะที่ยังซ่อมอยู่",
+    "completedOnHelp": "ยังซ่อมอยู่",
     "description": "รายละเอียด",
     "descriptionHelp": "อะไรเสียและซ่อมอะไรไป"
   },
@@ -153,7 +158,7 @@ onMounted(async () => {
     "titleHelp": "Например: замена гидравлического шланга.",
     "startedOn": "Начат",
     "completedOn": "Закончен",
-    "completedOnHelp": "Пусто, пока ремонт идет.",
+    "completedOnHelp": "Еще идет",
     "description": "Описание",
     "descriptionHelp": "Что сломалось и что сделали."
   }

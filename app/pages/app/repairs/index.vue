@@ -42,27 +42,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/expenses" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('expenses') }}</UButton>
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/repairs/new" icon="i-lucide-plus">{{ t('common.add') }}</UButton>
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/expenses" add-to="/app/repairs/new" />
 
-    <section v-if="hasLoaded && repairs.length === 0" class="rounded-lg border border-[var(--line)] bg-white p-4">
+    <section v-if="hasLoaded && repairs.length === 0" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
       <h2 class="font-semibold">{{ t('emptyTitle') }}</h2>
       <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ t('emptyText') }}</p>
     </section>
 
     <template v-else-if="hasLoaded">
-      <section v-if="openRepairs.length > 0" class="space-y-2">
-        <h2 class="font-semibold">{{ t('openTitle') }}</h2>
+      <template v-if="openRepairs.length > 0">
+        <h2 class="px-1 pt-1 pb-1 text-xs text-[var(--muted)]">{{ t('openTitle') }}</h2>
         <RepairList :repairs="openRepairs" :costs="costs" :machines="machines" />
-      </section>
-      <section v-if="completedRepairs.length > 0" class="space-y-2">
-        <h2 class="font-semibold">{{ t('completedTitle') }}</h2>
+      </template>
+      <template v-if="completedRepairs.length > 0">
+        <h2 class="px-1 pt-3 pb-1 text-xs text-[var(--muted)]">{{ t('completedTitle') }}</h2>
         <RepairList :repairs="completedRepairs" :costs="costs" :machines="machines" />
-      </section>
+      </template>
     </template>
   </div>
 </template>
@@ -71,7 +67,6 @@ onMounted(async () => {
 {
   "en": {
     "title": "Repairs",
-    "expenses": "Expenses",
     "openTitle": "In progress",
     "completedTitle": "Finished",
     "emptyTitle": "No repairs yet",
@@ -79,7 +74,6 @@ onMounted(async () => {
   },
   "th": {
     "title": "งานซ่อม",
-    "expenses": "ค่าใช้จ่าย",
     "openTitle": "กำลังซ่อม",
     "completedTitle": "ซ่อมเสร็จแล้ว",
     "emptyTitle": "ยังไม่มีงานซ่อม",
@@ -87,7 +81,6 @@ onMounted(async () => {
   },
   "ru": {
     "title": "Ремонты",
-    "expenses": "Расходы",
     "openTitle": "В работе",
     "completedTitle": "Закончены",
     "emptyTitle": "Ремонтов пока нет",
