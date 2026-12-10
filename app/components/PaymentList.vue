@@ -36,6 +36,7 @@ function details(payment: Payment): string {
   return [
     formatWorkDate(payment.payment_date, { day: 'numeric', month: 'short' }),
     hasPartyTitle ? expenseText(payment) : null,
+    payment.is_auto ? t('payments.fromExpense') : null,
     payment.description,
     payment.reference,
   ].filter(Boolean).join(' · ')
@@ -48,21 +49,24 @@ function link(payment: Payment): string {
 </script>
 
 <template>
-  <ul class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+  <ul class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
     <li v-for="payment in payments" :key="payment.id">
-      <NuxtLink :to="link(payment)" class="flex items-start gap-3 px-4 py-3 text-[var(--ink)]">
+      <NuxtLink
+        :to="link(payment)"
+        class="flex min-h-[52px] items-center gap-3 px-3 py-2 text-[var(--ink)]"
+        :class="payment.needs_review ? 'bg-[var(--review-bg)]' : ''"
+      >
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium">{{ title(payment) }}</p>
-          <p class="text-sm text-[var(--muted)]">{{ details(payment) }}</p>
+          <p class="truncate text-[13px] text-[var(--muted)]">{{ details(payment) }}</p>
         </div>
-        <div class="flex shrink-0 flex-col items-end gap-1">
-          <span class="flex items-center gap-1.5 font-medium tabular-nums" :class="payment.direction === 'in' ? 'text-green-700' : ''">
-            <UIcon v-if="payment.is_auto" name="i-lucide-receipt" class="size-4 text-[var(--muted)]" :aria-label="t('payments.fromExpense')" />
-            {{ payment.direction === 'in' ? '+' : '-' }}{{ formatMoney(payment.amount_minor) }}
+        <div class="flex shrink-0 flex-col items-end">
+          <span class="font-medium tabular-nums">{{ payment.direction === 'in' ? '+' : '-' }}{{ formatMoney(payment.amount_minor) }}</span>
+          <span v-if="payment.needs_review" class="flex items-center gap-1 text-[13px] text-[var(--review-ink)]">
+            <UIcon name="i-lucide-pencil" class="size-3.5" />
+            {{ t('common.needsReview') }}
           </span>
-          <UBadge v-if="payment.needs_review" color="warning" variant="subtle" icon="i-lucide-pencil">{{ t('common.needsReview') }}</UBadge>
         </div>
-        <UIcon name="i-lucide-chevron-right" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
       </NuxtLink>
     </li>
   </ul>

@@ -2,6 +2,7 @@
 // One way to choose from a directory: a window with a list, a search and the recently chosen on top.
 // With isChip the field is drawn as a filter chip instead of a form row value;
 // a quiet chip is for a choice that is always made, like a sort order.
+// The hint is a second line under the chosen value, like the debt of the chosen contact.
 const props = defineProps<{
   items: { label: string, value: Value, description?: string, searchText?: string }[]
   title: string
@@ -13,6 +14,7 @@ const props = defineProps<{
   isChip?: boolean
   isQuiet?: boolean
   icon?: string
+  hint?: string
 }>()
 const emit = defineEmits<{ create: [name: string] }>()
 const value = defineModel<Value | null | undefined>({ required: true })
@@ -123,7 +125,10 @@ function focusWindow(event: Event) {
     aria-haspopup="dialog"
     @click="isOpen = true"
   >
-    <span class="min-w-0 flex-1 truncate" :class="selected ? (isDisabled ? 'text-[var(--muted)]' : '') : 'text-[var(--faint)]'">{{ selected?.label ?? placeholder }}</span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate" :class="selected ? (isDisabled ? 'text-[var(--muted)]' : '') : 'text-[var(--faint)]'">{{ selected?.label ?? placeholder }}</span>
+      <span v-if="selected && hint" class="block truncate text-[13px] text-[var(--muted)] tabular-nums">{{ hint }}</span>
+    </span>
     <UIcon v-if="!isDisabled" name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--muted)]" />
   </button>
 

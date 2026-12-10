@@ -47,6 +47,16 @@ const clearLink = computed(() => ({ query: { period: route.query.period, from: r
 const contactItems = computed(() => contacts.value.map(contact => ({ label: contact.name, value: contact.id })))
 const directionItems = computed(() => (['in', 'out'] as const).map(direction => ({ label: t(`payments.${direction}`), value: direction as string })))
 
+// Four numbers of the period; the first is unknown until the opening amount is entered.
+const periodCells = computed(() => summary.value
+  ? [
+      { key: 'atStart', text: balanceAtStart.value === null ? t('notSet') : formatMoney(balanceAtStart.value) },
+      { key: 'received', text: `+${formatMoney(summary.value.in_minor)}` },
+      { key: 'paid', text: `-${formatMoney(summary.value.out_minor)}` },
+      { key: 'change', text: signed(change.value) },
+    ]
+  : [])
+
 const startDate = computed(() => company.value?.tracking_start_on ?? null)
 const balanceToday = computed(() => summary.value ? moneyBalance(summary.value, summary.value.total_minor) : null)
 const balanceAtStart = computed(() => summary.value ? moneyBalance(summary.value, summary.value.before_minor) : null)
@@ -129,79 +139,77 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-      <UButton to="/app/debts" color="neutral" variant="outline" icon="i-lucide-scale">{{ t('debts') }}</UButton>
-    </div>
+  <div>
+    <AppTopBar :title="t('title')" add-to="/app/money/new">
+      <NuxtLink to="/app/debts" class="flex h-9 shrink-0 items-center px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
+        {{ t('debts') }}
+      </NuxtLink>
+    </AppTopBar>
 
-    <div class="flex flex-wrap gap-2">
-      <UButton :to="{ path: '/app/money/new', query: { direction: 'in' } }" icon="i-lucide-arrow-down-left">{{ t('payments.in') }}</UButton>
-      <UButton :to="{ path: '/app/money/new', query: { direction: 'out' } }" color="neutral" variant="outline" icon="i-lucide-arrow-up-right">
-        {{ t('payments.out') }}
-      </UButton>
-    </div>
-
-    <section v-if="summary" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <p class="text-sm text-[var(--muted)]">{{ t('today') }}</p>
-      <p v-if="balanceToday !== null" class="text-2xl font-semibold tabular-nums">{{ formatMoney(balanceToday) }}</p>
+    <div v-if="summary" class="px-1 pb-1">
+      <p class="text-[13px] text-[var(--muted)]">{{ t('today') }}</p>
+      <p v-if="balanceToday !== null" class="text-[34px] leading-10 font-semibold tabular-nums" :class="balanceToday < 0 ? 'text-[var(--danger)]' : ''">
+        {{ formatMoney(balanceToday) }}
+      </p>
       <template v-else>
-        <p class="text-2xl font-semibold">{{ t('notSet') }}</p>
-        <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ isOwner ? t('notSetOwner') : t('notSetManager') }}</p>
-        <UButton v-if="isOwner" to="/app/settings" class="mt-2" size="sm" color="neutral" variant="outline">{{ t('openSettings') }}</UButton>
+        <p class="text-[22px] leading-8 font-semibold">{{ t('notSet') }}</p>
+        <p class="text-[13px] leading-snug text-[var(--muted)]">{{ isOwner ? t('notSetOwner') : t('notSetManager') }}</p>
+        <NuxtLink v-if="isOwner" to="/app/settings" class="flex h-9 items-center text-sm text-[var(--ink)] underline decoration-[var(--faint)] underline-offset-4">
+          {{ t('openSettings') }}
+        </NuxtLink>
       </template>
-      <p v-if="startDate" class="mt-1 text-sm text-[var(--muted)]">{{ t('since', { date: formatWorkDate(startDate, { day: 'numeric', month: 'short', year: 'numeric' }) }) }}</p>
-    </section>
+      <p v-if="startDate" class="text-[13px] text-[var(--muted)]">{{ t('since', { date: formatWorkDate(startDate, { day: 'numeric', month: 'short', year: 'numeric' }) }) }}</p>
+    </div>
 
     <PeriodNav v-if="!isReviewOnly" />
-    <p v-else class="text-sm text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
+    <p v-else class="flex min-h-10 items-center px-1 text-[13px] text-[var(--muted)]">{{ t('reviewAllDates') }}</p>
 
-    <section v-if="summary && !isReviewOnly" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <dl class="space-y-1.5 text-sm">
-        <div class="flex justify-between gap-3">
-          <dt class="text-[var(--muted)]">{{ t('atStart') }}</dt>
-          <dd class="tabular-nums">{{ balanceAtStart === null ? t('notSet') : formatMoney(balanceAtStart) }}</dd>
-        </div>
-        <div class="flex justify-between gap-3">
-          <dt class="text-[var(--muted)]">{{ t('payments.in') }}</dt>
-          <dd class="tabular-nums text-green-700">+{{ formatMoney(summary.in_minor) }}</dd>
-        </div>
-        <div class="flex justify-between gap-3">
-          <dt class="text-[var(--muted)]">{{ t('payments.out') }}</dt>
-          <dd class="tabular-nums">-{{ formatMoney(summary.out_minor) }}</dd>
-        </div>
-        <div class="flex justify-between gap-3 border-t border-[var(--line)] pt-1.5 font-semibold">
-          <dt>{{ t('change') }}</dt>
-          <dd class="tabular-nums">{{ signed(change) }}</dd>
-        </div>
-      </dl>
-    </section>
+    <dl v-if="summary && !isReviewOnly" class="mt-1 grid grid-cols-2 overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <div
+        v-for="(cell, index) in periodCells"
+        :key="cell.key"
+        class="border-[var(--line)] px-3 py-2"
+        :class="[index % 2 === 0 ? 'border-r' : '', index < 2 ? 'border-b' : '']"
+      >
+        <dt class="text-[13px] text-[var(--muted)]">{{ t(cell.key) }}</dt>
+        <dd class="font-medium tabular-nums">{{ cell.text }}</dd>
+      </div>
+    </dl>
 
-    <div class="grid grid-cols-2 gap-2">
-      <USelectMenu v-if="contactItems.length > 0" v-model="contactFilter" :items="contactItems" value-key="value" :placeholder="t('anyContact')" clear class="w-full" />
-      <USelectMenu v-model="directionFilter" :items="directionItems" value-key="value" :search-input="false" :placeholder="t('anyDirection')" clear class="w-full" />
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <UButton
+    <div class="-mx-3 my-1 flex gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none]">
+      <NuxtLink
         :to="reviewLink"
         replace
-        size="sm"
-        icon="i-lucide-pencil"
-        :color="isReviewOnly ? 'warning' : 'neutral'"
-        :variant="isReviewOnly ? 'soft' : 'outline'"
-        :aria-pressed="isReviewOnly"
+        class="flex h-[34px] shrink-0 items-center gap-1 rounded-full border px-3 text-sm"
+        :class="isReviewOnly ? 'border-[var(--review-line)] bg-[var(--review-bg)] text-[var(--review-ink)]' : 'border-[var(--line)] bg-white text-[var(--ink)]'"
+        :aria-current="isReviewOnly ? 'true' : undefined"
       >
+        <UIcon name="i-lucide-pencil" class="size-3.5" />
         {{ t('common.needsReview') }}
-      </UButton>
-      <UButton v-if="hasFilters" :to="clearLink" replace size="sm" color="neutral" variant="link">{{ t('clearFilters') }}</UButton>
+      </NuxtLink>
+      <AppPicker v-model="directionFilter" :items="directionItems" :title="t('anyDirection')" :placeholder="t('common.all')" is-clearable is-chip />
+      <AppPicker
+        v-if="contactItems.length > 0"
+        v-model="contactFilter"
+        :items="contactItems"
+        :title="t('anyContact')"
+        :placeholder="t('common.all')"
+        recent-key="contact"
+        is-clearable
+        is-chip
+      />
+      <NuxtLink v-if="hasFilters" :to="clearLink" replace class="flex h-[34px] shrink-0 items-center gap-1 px-2 text-sm text-[var(--muted)]">
+        <UIcon name="i-lucide-x" class="size-4" />
+        {{ t('clearFilters') }}
+      </NuxtLink>
     </div>
 
     <template v-if="hasLoaded">
-      <p v-if="hasFilters && !isReviewOnly && payments.length > 0" class="text-sm text-[var(--muted)]">
+      <p v-if="hasFilters && !isReviewOnly && payments.length > 0" class="px-1 pb-2 text-[13px] text-[var(--muted)]">
         {{ t('listed', { received: formatMoney(listedIn), paid: formatMoney(listedOut) }) }}
       </p>
       <PaymentList v-if="payments.length > 0" :payments="payments" :contacts="contacts" :employees="employees" :expense-descriptions="expenseDescriptions" />
-      <p v-else class="text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
+      <p v-else class="px-1 py-2 text-sm text-[var(--muted)]">{{ hasFilters ? t('nothingFound') : t('empty') }}</p>
     </template>
   </div>
 </template>
@@ -217,15 +225,17 @@ onMounted(async () => {
     "notSetManager": "The owner has not entered the opening amount yet. Until then only the movement is shown.",
     "openSettings": "Open settings",
     "since": "Counted from {date}",
-    "atStart": "At the start of the period",
+    "atStart": "At the start",
     "change": "Change",
     "anyContact": "Contact",
-    "anyDirection": "Received and paid",
-    "clearFilters": "Clear filters",
+    "anyDirection": "All payments",
+    "clearFilters": "Clear",
     "reviewAllDates": "Payments to clarify for all dates. They are not counted in money and debts.",
     "listed": "In the list: received {received}, paid {paid}",
     "empty": "No payments in this period.",
-    "nothingFound": "Nothing found with these filters."
+    "nothingFound": "Nothing found with these filters.",
+    "received": "Received",
+    "paid": "Paid"
   },
   "th": {
     "title": "เงิน",
@@ -239,12 +249,14 @@ onMounted(async () => {
     "atStart": "ต้นช่วง",
     "change": "เปลี่ยนแปลง",
     "anyContact": "ผู้ติดต่อ",
-    "anyDirection": "รับและจ่าย",
-    "clearFilters": "ล้างตัวกรอง",
+    "anyDirection": "ทุกรายการ",
+    "clearFilters": "ล้าง",
     "reviewAllDates": "รายการเงินที่ต้องตรวจสอบของทุกวันที่ ยังไม่นับรวมในเงินและยอดค้าง",
     "listed": "ในรายการ: รับ {received} จ่าย {paid}",
     "empty": "ไม่มีรายการเงินในช่วงนี้",
-    "nothingFound": "ไม่พบรายการตามตัวกรองนี้"
+    "nothingFound": "ไม่พบรายการตามตัวกรองนี้",
+    "received": "รับเงิน",
+    "paid": "จ่ายเงิน"
   },
   "ru": {
     "title": "Деньги",
@@ -255,15 +267,17 @@ onMounted(async () => {
     "notSetManager": "Владелец еще не указал сумму на начало. До этого показывается только движение.",
     "openSettings": "Открыть настройки",
     "since": "Считается с {date}",
-    "atStart": "На начало периода",
+    "atStart": "На начало",
     "change": "Изменение",
     "anyContact": "Контакт",
-    "anyDirection": "Получено и выплачено",
-    "clearFilters": "Сбросить фильтры",
+    "anyDirection": "Все платежи",
+    "clearFilters": "Сбросить",
     "reviewAllDates": "Платежи на уточнение за все даты. В деньгах и долгах они не считаются.",
     "listed": "В списке: получено {received}, выплачено {paid}",
     "empty": "За этот период платежей нет.",
-    "nothingFound": "С этими фильтрами ничего не найдено."
+    "nothingFound": "С этими фильтрами ничего не найдено.",
+    "received": "Получено",
+    "paid": "Выплачено"
   }
 }
 </i18n>

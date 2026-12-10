@@ -2,8 +2,8 @@
 import type { FormError } from '@nuxt/ui'
 import type { Contact, Expense } from '~/utils/expenses'
 import type { Order, OrderBalance } from '~/utils/orders'
-import type { Employee } from '~/utils/payroll'
-import type { Payment, PaymentDirection } from '~/utils/payments'
+import type { Employee, EmployeeBalance } from '~/utils/payroll'
+import type { ContactBalance, Payment, PaymentDirection } from '~/utils/payments'
 
 type PartyKind = 'contact' | 'employee'
 
@@ -49,10 +49,11 @@ const unpaidExpenses = ref<Expense[]>([])
 const paidAmounts = ref<Record<string, number>>({})
 const orders = ref<Order[]>([])
 const orderDebts = ref<Record<string, number>>({})
+const contactBalances = ref<ContactBalance[]>([])
+const employeeBalances = ref<EmployeeBalance[]>([])
 // The id is chosen here, so a save that is sent twice creates one payment.
 const draftId = ref(crypto.randomUUID())
 const isSaving = ref(false)
-const isCreatingContact = ref(false)
 const shouldAddAnother = ref(false)
 const isDeleteOpen = ref(false)
 const isDeleting = ref(false)
@@ -60,6 +61,10 @@ const isDeleting = ref(false)
 const isOut = computed(() => state.direction === 'out')
 const isEmployee = computed(() => state.partyKind === 'employee')
 const amountMinor = computed(() => parseAmountInput(state.amount, minorUnit.value))
+const partyLabel = computed(() => isOut.value ? t('contactTo') : t('contactFrom'))
+
+const directionItems = computed(() => (['in', 'out'] as const).map(direction => ({ label: t(`payments.${direction}`), value: direction })))
+const partyKindItems = computed(() => (['contact', 'employee'] as const).map(kind => ({ label: t(`partyKinds.${kind}`), value: kind })))
 
 const contactItems = computed(() => contacts.value
   .filter(contact => !contact.archived_at || contact.id === state.contactId)
@@ -95,8 +100,38 @@ const orderItems = computed(() => (isOut.value || isEmployee.value ? [] : orders
   .map(order => ({
     label: order.title,
     value: order.id,
-    description: (orderDebts.value[order.id] ?? 0) > 0 ? t('orderOwes', { amount: formatMoney(orderDebts.value[order.id] ?? 0) }) : undefined,
+    description: (orderDebts.value[order.id] ?? 0) > 0 ? t('owes', { amount: formatMoney(orderDebts.value[order.id] ?? 0) }) : undefined,
   })))
+
+// The debt of the chosen party, on the side this payment changes.
+const contactHint = computed(() => {
+  const balance = contactBalances.value.find(item => item.contact_id === state.contactId)
+  if (!balance) {
+    return undefined
+  }
+  if (isOut.value) {
+    return balance.payable_minor > 0 ? t('weOwe', { amount: formatMoney(balance.payable_minor) }) : undefined
+  }
+  return balance.receivable_minor > 0 ? t('owes', { amount: formatMoney(balance.receivable_minor) }) : undefined
+})
+
+const employeeHint = computed(() => {
+  const owed = employeeBalances.value.find(item => item.employee_id === state.employeeId)?.balance_minor ?? 0
+  if (owed === 0) {
+    return undefined
+  }
+  return owed > 0 ? t('weOwe', { amount: formatMoney(owed) }) : t('advance', { amount: formatMoney(-owed) })
+})
+
+const expenseHint = computed(() => {
+  const expense = unpaidExpenses.value.find(item => item.id === state.expenseId)
+  return expense ? t('leftToPay', { amount: formatMoney(Math.max(remaining(expense), 0)) }) : undefined
+})
+
+const orderHint = computed(() => {
+  const debt = state.orderId ? orderDebts.value[state.orderId] ?? 0 : 0
+  return debt > 0 ? t('owes', { amount: formatMoney(debt) }) : undefined
+})
 
 watch(() => [state.direction, state.partyKind, state.contactId, orders.value] as const, () => {
   const order = orders.value.find(item => item.id === state.orderId)
@@ -155,9 +190,7 @@ async function createContact(name: string) {
     state.contactId = existing.id
     return
   }
-  isCreatingContact.value = true
   const { data, error } = await supabase.from('contacts').insert({ name: trimmed }).select().single()
-  isCreatingContact.value = false
   if (error) {
     toast.add({ title: t(errorKey(error)), color: 'error' })
     return
@@ -238,13 +271,15 @@ async function remove() {
 }
 
 onMounted(async () => {
-  const [contactsResult, employeesResult, expensesResult, paymentsResult, ordersResult, balancesResult] = await Promise.all([
+  const [contactsResult, employeesResult, expensesResult, paymentsResult, ordersResult, balancesResult, contactDebtsResult, employeeDebtsResult] = await Promise.all([
     supabase.from('contacts').select('*').order('name'),
     supabase.from('employees').select('*').order('name'),
     supabase.from('expenses').select('*').eq('is_paid_now', false).order('expense_date', { ascending: false }),
     supabase.from('payments').select('expense_id, amount_minor, needs_review').eq('is_auto', false).not('expense_id', 'is', null),
     supabase.from('orders').select('*').order('created_at', { ascending: false }),
     supabase.from('order_balances').select('order_id, balance_minor'),
+    supabase.from('contact_balances').select('*'),
+    supabase.from('employee_balances').select('*'),
   ])
   if (contactsResult.error || employeesResult.error || expensesResult.error || paymentsResult.error || ordersResult.error || balancesResult.error) {
     toast.add({ title: t('errors.unknown'), color: 'error' })
@@ -257,123 +292,78 @@ onMounted(async () => {
   orderDebts.value = Object.fromEntries((balancesResult.data as Pick<OrderBalance, 'order_id' | 'balance_minor'>[])
     .map(balance => [balance.order_id, balance.balance_minor]))
   orders.value = ordersResult.data
+  // The debts are only a hint under the chosen party, so the form works without them.
+  contactBalances.value = (contactDebtsResult.data ?? []) as ContactBalance[]
+  employeeBalances.value = (employeeDebtsResult.data ?? []) as EmployeeBalance[]
 })
 </script>
 
 <template>
-  <UForm ref="form" :state="state" :validate="validate" class="space-y-4" @submit="save">
-    <div class="flex rounded-lg border border-[var(--line)] bg-white p-1 text-sm" role="group" :aria-label="t('direction')">
-      <button
-        v-for="option in (['in', 'out'] as const)"
-        :key="option"
-        type="button"
-        class="flex-1 rounded-md py-2 text-center"
-        :class="state.direction === option ? 'bg-[var(--ink)] font-medium text-white' : 'text-[var(--muted)]'"
-        :aria-pressed="state.direction === option"
-        @click="state.direction = option"
-      >
-        {{ t(`payments.${option}`) }}
-      </button>
+  <UForm ref="form" :state="state" :validate="validate" class="space-y-2" @submit="save">
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <div class="p-2" role="group" :aria-label="t('direction')">
+        <AppSegmented v-model="state.direction" :items="directionItems" is-full />
+      </div>
+      <AppFieldRow :label="t('amount', { currency: company?.currency_code })" name="amount" is-stacked>
+        <UInput
+          v-model="state.amount"
+          inputmode="decimal"
+          variant="none"
+          class="w-full"
+          :ui="AMOUNT_INPUT_UI"
+          placeholder="0"
+        />
+      </AppFieldRow>
+      <AppFieldRow :label="t('date')" name="paymentDate">
+        <AppDateField v-model="state.paymentDate" :min="startDate" :max="today" />
+      </AppFieldRow>
     </div>
 
-    <UFormField :label="t('date')" :help="isIsoDate(state.paymentDate) ? formatWorkDate(state.paymentDate) : undefined" name="paymentDate">
-      <UInput v-model="state.paymentDate" type="date" :min="startDate" :max="today" size="lg" class="w-full" />
-    </UFormField>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <div v-if="employees.length > 0" class="p-2" role="group" :aria-label="t('partyKind')">
+        <AppSegmented v-model="state.partyKind" :items="partyKindItems" is-full />
+      </div>
+      <AppFieldRow v-if="isEmployee" :label="partyLabel" name="employeeId">
+        <AppPicker v-model="state.employeeId" :items="employeeItems" :title="partyLabel" :placeholder="t('chooseEmployee')" :hint="employeeHint" />
+      </AppFieldRow>
+      <AppFieldRow v-else :label="partyLabel" name="contactId">
+        <AppPicker
+          v-model="state.contactId"
+          :items="contactItems"
+          :title="partyLabel"
+          :placeholder="t('chooseContact')"
+          :hint="contactHint"
+          recent-key="contact"
+          can-create
+          @create="createContact"
+        />
+      </AppFieldRow>
+      <AppFieldRow v-if="isOut && expenseItems.length > 0" :label="t('expense')" name="expenseId">
+        <AppPicker v-model="state.expenseId" :items="expenseItems" :title="t('expense')" :placeholder="t('noExpense')" :hint="expenseHint" is-clearable />
+      </AppFieldRow>
+      <AppFieldRow v-if="!isOut && orderItems.length > 0" :label="t('order')" name="orderId">
+        <AppPicker v-model="state.orderId" :items="orderItems" :title="t('order')" :placeholder="t('orders.noOrder')" :hint="orderHint" is-clearable />
+      </AppFieldRow>
+    </div>
+    <p v-if="isEmployee" class="px-1 text-[13px] leading-snug text-[var(--muted)]">{{ isOut ? t('employeeOutHelp') : t('employeeInHelp') }}</p>
 
-    <div v-if="employees.length > 0" class="flex rounded-lg border border-[var(--line)] bg-white p-1 text-sm" role="group" :aria-label="t('partyKind')">
-      <button
-        v-for="option in (['contact', 'employee'] as const)"
-        :key="option"
-        type="button"
-        class="flex-1 rounded-md py-2 text-center"
-        :class="state.partyKind === option ? 'bg-[var(--ink)] font-medium text-white' : 'text-[var(--muted)]'"
-        :aria-pressed="state.partyKind === option"
-        @click="state.partyKind = option"
-      >
-        {{ t(`partyKinds.${option}`) }}
-      </button>
+    <div class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
+      <AppFieldRow :label="t('description')" name="description">
+        <UInput v-model="state.description" maxlength="500" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
+      <AppFieldRow :label="t('reference')" name="reference">
+        <UInput v-model="state.reference" maxlength="120" variant="none" class="w-full" :ui="PLAIN_INPUT_UI" />
+      </AppFieldRow>
     </div>
 
-    <UFormField v-if="isEmployee" :label="isOut ? t('contactTo') : t('contactFrom')" :help="isOut ? t('employeeOutHelp') : t('employeeInHelp')" name="employeeId">
-      <USelectMenu
-        v-model="state.employeeId"
-        :items="employeeItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('chooseEmployee')"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-    <UFormField v-else :label="isOut ? t('contactTo') : t('contactFrom')" :help="t('contactHelp')" name="contactId">
-      <USelectMenu
-        v-model="state.contactId"
-        :items="contactItems"
-        value-key="value"
-        :search-input="{ placeholder: t('contactSearch') }"
-        :placeholder="t('chooseContact')"
-        :loading="isCreatingContact"
-        create-item
-        clear
-        size="lg"
-        class="w-full"
-        @create="createContact"
-      />
-    </UFormField>
+    <AppReviewSwitch v-model="state.needsReview" :hint="state.needsReview ? t('needsReviewOn') : t('needsReviewOff')" />
 
-    <UFormField :label="t('amount', { currency: company?.currency_code })" name="amount">
-      <UInput v-model="state.amount" inputmode="decimal" size="lg" class="w-full" />
-    </UFormField>
+    <button v-if="payment" type="button" class="flex h-12 w-full items-center justify-center gap-2 text-[var(--danger)]" @click="isDeleteOpen = true">
+      <UIcon name="i-lucide-trash-2" class="size-[18px]" />
+      {{ t('common.delete') }}
+    </button>
 
-    <UFormField v-if="isOut && expenseItems.length > 0" :label="t('expense')" :help="t('expenseHelp')" name="expenseId">
-      <USelectMenu
-        v-model="state.expenseId"
-        :items="expenseItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('noExpense')"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField v-if="!isOut && orderItems.length > 0" :label="t('order')" :help="t('orderHelp')" name="orderId">
-      <USelectMenu
-        v-model="state.orderId"
-        :items="orderItems"
-        value-key="value"
-        :search-input="{ placeholder: t('common.search') }"
-        :placeholder="t('noOrder')"
-        clear
-        size="lg"
-        class="w-full"
-      />
-    </UFormField>
-
-    <UFormField :label="t('description')" name="description">
-      <UInput v-model="state.description" maxlength="500" size="lg" class="w-full" />
-    </UFormField>
-    <UFormField :label="t('reference')" name="reference">
-      <UInput v-model="state.reference" maxlength="120" size="lg" class="w-full" />
-    </UFormField>
-
-    <div class="space-y-1">
-      <UButton
-        icon="i-lucide-pencil"
-        :color="state.needsReview ? 'warning' : 'neutral'"
-        :variant="state.needsReview ? 'soft' : 'outline'"
-        :aria-pressed="state.needsReview"
-        @click="state.needsReview = !state.needsReview"
-      >
-        {{ t('common.needsReview') }}
-      </UButton>
-      <p class="text-sm text-[var(--muted)]">{{ state.needsReview ? t('needsReviewOn') : t('needsReviewOff') }}</p>
-    </div>
-
-    <div class="flex flex-wrap gap-2 pt-2">
-      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    <AppActionBar>
       <UButton
         v-if="!payment"
         type="submit"
@@ -384,10 +374,8 @@ onMounted(async () => {
       >
         {{ t('saveAndAdd') }}
       </UButton>
-      <UButton v-if="payment" color="error" variant="soft" icon="i-lucide-trash-2" class="ml-auto" @click="isDeleteOpen = true">
-        {{ t('common.delete') }}
-      </UButton>
-    </div>
+      <UButton type="submit" :loading="isSaving && !shouldAddAnother" @click="shouldAddAnother = false">{{ t('common.save') }}</UButton>
+    </AppActionBar>
 
     <UModal v-model:open="isDeleteOpen" :title="t('deleteTitle')" :description="t('deleteText')">
       <template #footer>
@@ -402,71 +390,69 @@ onMounted(async () => {
 {
   "en": {
     "direction": "Received or paid",
-    "date": "Date the money moved",
+    "date": "Date",
     "contactFrom": "From whom",
     "contactTo": "To whom",
-    "contactHelp": "Type a new name to add it.",
-    "contactSearch": "Find or type a new name",
     "chooseContact": "Choose a contact",
     "partyKind": "Contact or employee",
-    "partyKinds": { "contact": "Contact", "employee": "Employee" },
+    "partyKinds": {
+      "contact": "Contact",
+      "employee": "Employee"
+    },
     "chooseEmployee": "Choose an employee",
     "employeeOutHelp": "Salary or an advance. It reduces what we owe this employee.",
     "employeeInHelp": "Money the employee gave back. It increases what we owe them.",
     "amount": "Amount, {currency}",
-    "expense": "For which purchase",
-    "expenseHelp": "Optional. Without it the payment still reduces the debt to this contact.",
-    "noExpense": "Not for a specific purchase",
+    "expense": "Purchase",
+    "noExpense": "Not set",
     "leftToPay": "left to pay {amount}",
-    "order": "For which order",
-    "orderHelp": "Optional. Without it the money still reduces what this client owes.",
-    "noOrder": "Not for a specific order",
-    "orderOwes": "owes {amount}",
+    "order": "Order",
     "description": "Note",
-    "reference": "Transfer number",
+    "reference": "Transfer no.",
     "needsReviewOn": "Saved, but not counted in money and debts until you clarify it.",
     "needsReviewOff": "Use it when the amount, the date or the recipient is unclear.",
-    "saveAndAdd": "Save and add another",
+    "saveAndAdd": "Save and more",
     "deleteTitle": "Delete this payment?",
-    "deleteText": "Money and debts will be recalculated. This cannot be undone."
+    "deleteText": "Money and debts will be recalculated. This cannot be undone.",
+    "owes": "owes {amount}",
+    "weOwe": "we owe {amount}",
+    "advance": "advance {amount}"
   },
   "th": {
     "direction": "รับเงินหรือจ่ายเงิน",
-    "date": "วันที่เงินเข้าหรือออก",
+    "date": "วันที่",
     "contactFrom": "รับจากใคร",
     "contactTo": "จ่ายให้ใคร",
-    "contactHelp": "พิมพ์ชื่อใหม่เพื่อเพิ่ม",
-    "contactSearch": "ค้นหาหรือพิมพ์ชื่อใหม่",
     "chooseContact": "เลือกผู้ติดต่อ",
     "partyKind": "ผู้ติดต่อหรือพนักงาน",
-    "partyKinds": { "contact": "ผู้ติดต่อ", "employee": "พนักงาน" },
+    "partyKinds": {
+      "contact": "ผู้ติดต่อ",
+      "employee": "พนักงาน"
+    },
     "chooseEmployee": "เลือกพนักงาน",
     "employeeOutHelp": "ค่าแรงหรือเงินเบิกล่วงหน้า ลดยอดที่เราค้างพนักงานคนนี้",
     "employeeInHelp": "เงินที่พนักงานคืนให้ เพิ่มยอดที่เราค้างเขา",
     "amount": "จำนวนเงิน {currency}",
-    "expense": "จ่ายสำหรับการซื้อรายการใด",
-    "expenseHelp": "ไม่บังคับ ถ้าไม่เลือก รายการนี้ยังลดยอดค้างจ่ายกับผู้ติดต่อนี้",
-    "noExpense": "ไม่ระบุรายการซื้อ",
+    "expense": "รายการซื้อ",
+    "noExpense": "ไม่ระบุ",
     "leftToPay": "เหลือต้องจ่าย {amount}",
-    "order": "สำหรับออเดอร์ใด",
-    "orderHelp": "ไม่บังคับ ถ้าไม่เลือก เงินนี้ยังลดยอดที่ลูกค้าค้าง",
-    "noOrder": "ไม่ระบุออเดอร์",
-    "orderOwes": "ค้าง {amount}",
+    "order": "ออเดอร์",
     "description": "หมายเหตุ",
     "reference": "เลขที่โอน",
     "needsReviewOn": "บันทึกแล้ว แต่ยังไม่นับรวมในเงินและยอดค้างจนกว่าจะตรวจสอบ",
     "needsReviewOff": "ใช้เมื่อจำนวนเงิน วันที่ หรือผู้ติดต่อยังไม่ชัดเจน",
-    "saveAndAdd": "บันทึกและเพิ่มอีก",
+    "saveAndAdd": "บันทึกและเพิ่ม",
     "deleteTitle": "ลบรายการเงินนี้?",
-    "deleteText": "เงินและยอดค้างจะคำนวณใหม่ และไม่สามารถกู้คืนได้"
+    "deleteText": "เงินและยอดค้างจะคำนวณใหม่ และไม่สามารถกู้คืนได้",
+    "owes": "ค้าง {amount}",
+    "weOwe": "เราค้าง {amount}",
+    "advance": "เบิกล่วงหน้า {amount}"
   },
   "ru": {
     "direction": "Получено или выплачено",
-    "date": "Дата движения денег",
+    "date": "Дата",
     "contactFrom": "От кого",
     "contactTo": "Кому",
-    "contactHelp": "Введите новое название, чтобы добавить.",
-    "contactSearch": "Найдите или введите новое название",
     "chooseContact": "Выберите контакт",
     "partyKind": "Контакт или сотрудник",
     "partyKinds": {
@@ -477,21 +463,20 @@ onMounted(async () => {
     "employeeOutHelp": "Зарплата или аванс. Уменьшает то, что мы должны этому сотруднику.",
     "employeeInHelp": "Деньги, которые сотрудник вернул. Увеличивает то, что мы ему должны.",
     "amount": "Сумма, {currency}",
-    "expense": "За какую покупку",
-    "expenseHelp": "Необязательно. Без этого платеж все равно уменьшит долг этому контакту.",
-    "noExpense": "Не за конкретную покупку",
+    "expense": "Покупка",
+    "noExpense": "Не указана",
     "leftToPay": "осталось оплатить {amount}",
-    "order": "За какой заказ",
-    "orderHelp": "Необязательно. Без этого деньги все равно уменьшат долг этого клиента.",
-    "noOrder": "Не за конкретный заказ",
-    "orderOwes": "должен {amount}",
+    "order": "Заказ",
     "description": "Заметка",
-    "reference": "Номер перевода",
+    "reference": "Перевод №",
     "needsReviewOn": "Сохранено, но не считается в деньгах и долгах, пока вы не уточните.",
     "needsReviewOff": "Включите, если непонятна сумма, дата или получатель.",
-    "saveAndAdd": "Сохранить и добавить еще",
+    "saveAndAdd": "Сохранить и еще",
     "deleteTitle": "Удалить этот платеж?",
-    "deleteText": "Деньги и долги будут пересчитаны. Это нельзя отменить."
+    "deleteText": "Деньги и долги будут пересчитаны. Это нельзя отменить.",
+    "owes": "должен {amount}",
+    "weOwe": "мы должны {amount}",
+    "advance": "аванс {amount}"
   }
 }
 </i18n>

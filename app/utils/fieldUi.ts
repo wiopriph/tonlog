@@ -1,5 +1,8 @@
 // Text controls inside a field row carry no frame of their own: the row is the frame.
-export const PLAIN_INPUT_UI = { base: 'px-0 text-base ring-0!' }
-export const PLAIN_TEXTAREA_UI = { base: 'resize-none px-0 text-base ring-0!' }
+// The library makes input text smaller from the md width; the md class keeps the size of the row.
+export const PLAIN_INPUT_UI = { base: 'px-0 text-base ring-0! md:text-base' }
+export const PLAIN_TEXTAREA_UI = { base: 'resize-none px-0 text-base ring-0! md:text-base' }
 // A short framed field for a number or a time.
-export const SHORT_INPUT_UI = { base: 'h-10 text-center text-base tabular-nums' }
+export const SHORT_INPUT_UI = { base: 'h-10 text-center text-base tabular-nums md:text-base' }
+// The main amount of a form: a large number in a stacked row.
+export const AMOUNT_INPUT_UI = { base: 'px-0 py-0 text-[28px] leading-9 font-semibold tabular-nums ring-0! md:text-[28px]' }

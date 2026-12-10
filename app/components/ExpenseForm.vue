@@ -299,7 +299,7 @@ onMounted(async () => {
           inputmode="decimal"
           variant="none"
           class="w-full"
-          :ui="{ base: 'px-0 py-0 text-[28px] leading-9 font-semibold tabular-nums ring-0!' }"
+          :ui="AMOUNT_INPUT_UI"
           placeholder="0"
         />
       </AppFieldRow>

@@ -105,39 +105,37 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton to="/app/money" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('help') }}</p>
-    <UAlert v-if="onDate" color="neutral" variant="subtle" icon="i-lucide-calendar" :title="t('onDate', { date: formatWorkDate(onDate, { day: 'numeric', month: 'short', year: 'numeric' }) })">
-      <template #description>
-        <NuxtLink :to="{ query: {} }" replace class="underline">{{ t('showToday') }}</NuxtLink>
-      </template>
-    </UAlert>
+  <div>
+    <AppTopBar :title="t('title')" back-to="/app/money" />
+    <div v-if="onDate" class="flex min-h-10 items-center gap-2 px-1">
+      <p class="min-w-0 flex-1 truncate text-[15px] font-medium">{{ t('onDate', { date: formatWorkDate(onDate, { day: 'numeric', month: 'short', year: 'numeric' }) }) }}</p>
+      <NuxtLink :to="{ query: {} }" replace class="shrink-0 px-2 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">{{ t('showToday') }}</NuxtLink>
+    </div>
 
     <template v-if="hasLoaded">
-      <section v-for="section in sections" :key="section.key" class="space-y-2">
-        <div class="flex items-baseline justify-between gap-3">
-          <h2 class="font-semibold">{{ t(`${section.key}.title`) }}</h2>
-          <p class="text-lg font-semibold tabular-nums">{{ formatMoney(section.total) }}</p>
+      <section v-for="section in sections" :key="section.key" class="pb-2">
+        <div class="flex min-h-10 items-baseline gap-3 px-1 pt-2">
+          <h2 class="min-w-0 flex-1 truncate font-medium">{{ t(`${section.key}.title`) }}</h2>
+          <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatMoney(section.total) }}</p>
         </div>
-        <ul v-if="section.rows.length > 0" class="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-white">
+        <ul v-if="section.rows.length > 0" class="divide-y divide-[var(--line)] overflow-hidden rounded-[10px] border border-[var(--line)] bg-white">
           <li v-for="row in section.rows" :key="row.id">
-            <NuxtLink :to="row.link" class="flex items-center gap-3 px-4 py-3 text-[var(--ink)]">
-              <p class="min-w-0 flex-1 truncate font-medium">{{ row.name }}</p>
-              <div class="flex shrink-0 flex-col items-end gap-1">
+            <NuxtLink :to="row.link" class="flex min-h-12 items-center gap-2 px-3 py-1.5 text-[var(--ink)]">
+              <p class="min-w-0 flex-1 truncate">{{ row.name }}</p>
+              <div class="flex shrink-0 flex-col items-end">
                 <span class="font-medium tabular-nums">{{ formatMoney(Math.abs(row.amountMinor)) }}</span>
-                <UBadge v-if="row.amountMinor < 0" color="neutral" variant="subtle">{{ t(`${section.key}.advance`) }}</UBadge>
+                <span v-if="row.amountMinor < 0" class="text-[13px] text-[var(--muted)]">{{ t(`${section.key}.advance`) }}</span>
               </div>
-              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-[var(--muted)]" />
+              <UIcon name="i-lucide-chevron-right" class="size-[18px] shrink-0 text-[var(--faint)]" />
             </NuxtLink>
           </li>
         </ul>
-        <p v-else class="text-sm text-[var(--muted)]">{{ t(`${section.key}.empty`) }}</p>
-        <p v-if="section.advances > 0" class="text-sm text-[var(--muted)]">
+        <p v-else class="px-1 text-sm text-[var(--muted)]">{{ t(`${section.key}.empty`) }}</p>
+        <p v-if="section.advances > 0" class="px-1 pt-1.5 text-[13px] text-[var(--muted)]">
           {{ t(`${section.key}.advances`, { amount: formatMoney(section.advances) }) }}
         </p>
       </section>
+      <p class="px-1 pt-1 text-[13px] leading-snug text-[var(--muted)]">{{ t('help') }}</p>
     </template>
   </div>
 </template>
@@ -146,7 +144,7 @@ onMounted(load)
 {
   "en": {
     "title": "Debts",
-    "onDate": "Debts at the end of {date}",
+    "onDate": "At the end of {date}",
     "showToday": "Show today",
     "help": "A debt is what was bought, charged or earned minus what was paid. The lists are never set off against each other.",
     "receivable": {
@@ -170,7 +168,7 @@ onMounted(load)
   },
   "th": {
     "title": "ยอดค้าง",
-    "onDate": "ยอดค้าง ณ สิ้นวันที่ {date}",
+    "onDate": "ณ สิ้นวันที่ {date}",
     "showToday": "ดูของวันนี้",
     "help": "ยอดค้างคือยอดที่ซื้อ เรียกเก็บ หรือค่าแรง ลบด้วยยอดที่จ่ายแล้ว แต่ละรายการไม่หักกลบกัน",
     "receivable": {
@@ -194,7 +192,7 @@ onMounted(load)
   },
   "ru": {
     "title": "Долги",
-    "onDate": "Долги на конец {date}",
+    "onDate": "На конец {date}",
     "showToday": "Показать сегодня",
     "help": "Долг - это купленное, начисленное или заработанное минус оплаченное. Списки никогда не зачитываются друг против друга.",
     "receivable": {

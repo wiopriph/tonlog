@@ -44,20 +44,17 @@ function onSaved(payment: Payment) {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="origin ?? '/app/money'" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">{{ t('common.back') }}</UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <section class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <PaymentForm
-        :initial-direction="initialDirection"
-        :initial-contact-id="initialContactId"
-        :initial-expense-id="initialExpenseId"
-        :initial-employee-id="initialEmployeeId"
-        :initial-order-id="initialOrderId"
-        :initial-amount-minor="initialAmountMinor"
-        @saved="onSaved"
-      />
-    </section>
+  <div>
+    <AppTopBar :title="t('title')" :back-to="origin ?? '/app/money'" />
+    <PaymentForm
+      :initial-direction="initialDirection"
+      :initial-contact-id="initialContactId"
+      :initial-expense-id="initialExpenseId"
+      :initial-employee-id="initialEmployeeId"
+      :initial-order-id="initialOrderId"
+      :initial-amount-minor="initialAmountMinor"
+      @saved="onSaved"
+    />
   </div>
 </template>
 

@@ -34,19 +34,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <UButton :to="payment ? listLink(payment) : '/app/money'" color="neutral" variant="link" icon="i-lucide-chevron-left" class="px-0">
-      {{ t('common.back') }}
-    </UButton>
-    <h1 class="text-2xl font-semibold">{{ t('title') }}</h1>
-    <p v-if="hasLoaded && !payment" class="text-[var(--muted)]">{{ t('errors.payment_not_found') }}</p>
-    <section v-else-if="payment?.is_auto" class="space-y-3 rounded-lg border border-[var(--line)] bg-white p-4">
+  <div>
+    <AppTopBar :title="t('title')" :back-to="payment ? listLink(payment) : '/app/money'" />
+    <p v-if="hasLoaded && !payment" class="px-1 text-[var(--muted)]">{{ t('errors.payment_not_found') }}</p>
+    <section v-else-if="payment?.is_auto" class="rounded-[10px] border border-[var(--line)] bg-white p-3">
       <p class="text-sm leading-relaxed text-[var(--muted)]">{{ t('autoText') }}</p>
-      <UButton :to="`/app/expenses/${payment.expense_id}`" icon="i-lucide-receipt">{{ t('openExpense') }}</UButton>
+      <UButton :to="`/app/expenses/${payment.expense_id}`" icon="i-lucide-receipt" class="mt-3 h-12 w-full justify-center text-base">{{ t('openExpense') }}</UButton>
     </section>
-    <section v-else-if="payment" class="rounded-lg border border-[var(--line)] bg-white p-4">
-      <PaymentForm :payment="payment" @saved="saved => navigateTo(listLink(saved))" @deleted="onDeleted" />
-    </section>
+    <PaymentForm v-else-if="payment" :payment="payment" @saved="saved => navigateTo(listLink(saved))" @deleted="onDeleted" />
   </div>
 </template>
 
