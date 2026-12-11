@@ -30,7 +30,7 @@ function isCurrent(to: string): boolean {
           <NuxtLink
             :to="item.to"
             class="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm"
-            :class="isCurrent(item.to) ? 'bg-white font-semibold text-[var(--ink)] ring-1 ring-[var(--line)]' : 'text-[#55594f] hover:text-[var(--ink)]'"
+            :class="isCurrent(item.to) ? 'bg-white font-semibold text-[var(--ink)] ring-1 ring-[var(--line)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'"
             :aria-current="isCurrent(item.to) ? 'page' : undefined"
           >
             <UIcon :name="item.icon" class="size-4 shrink-0" />

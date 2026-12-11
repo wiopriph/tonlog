@@ -63,7 +63,7 @@ useSiteSeo({
 <template>
   <article>
     <h1 class="text-3xl leading-tight font-semibold tracking-tight">{{ content.title }}</h1>
-    <p class="mt-3 text-lg leading-relaxed text-[#55594f]">{{ content.summary }}</p>
+    <p class="mt-3 text-lg leading-relaxed text-[var(--muted)]">{{ content.summary }}</p>
     <UButton
       v-if="article.appLink"
       :to="article.appLink"
@@ -83,21 +83,21 @@ useSiteSeo({
 
         <ol v-else-if="block.type === 'steps'" class="mt-3 space-y-2.5">
           <li v-for="(item, itemIndex) in block.items" :key="itemIndex" class="flex gap-3 leading-relaxed">
-            <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--yellow)] text-xs font-bold">{{ itemIndex + 1 }}</span>
+            <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-xs font-bold">{{ itemIndex + 1 }}</span>
             <span>{{ item }}</span>
           </li>
         </ol>
 
-        <ul v-else-if="block.type === 'list'" class="mt-3 list-disc space-y-2 pl-5 leading-relaxed marker:text-[#b18a19]">
+        <ul v-else-if="block.type === 'list'" class="mt-3 list-disc space-y-2 pl-5 leading-relaxed marker:text-[var(--faint)]">
           <li v-for="(item, itemIndex) in block.items" :key="itemIndex">{{ item }}</li>
         </ul>
 
-        <p v-else-if="block.type === 'note'" class="mt-4 flex gap-2.5 rounded-lg border border-[#e6d9a8] bg-[#fbf6e2] px-4 py-3 text-[15px] leading-relaxed">
-          <UIcon name="i-lucide-lightbulb" class="mt-1 size-4 shrink-0 text-[#9b7620]" />
+        <p v-else-if="block.type === 'note'" class="mt-4 flex gap-2.5 rounded-[10px] bg-[var(--fill)] px-4 py-3 text-[15px] leading-relaxed">
+          <UIcon name="i-lucide-lightbulb" class="mt-1 size-4 shrink-0 text-[var(--muted)]" />
           <span>{{ block.text }}</span>
         </p>
 
-        <div v-else-if="block.type === 'example'" class="mt-4 rounded-lg border border-[var(--line)] bg-white px-4 py-3">
+        <div v-else-if="block.type === 'example'" class="mt-4 rounded-[10px] border border-[var(--line)] bg-white px-4 py-3">
           <p class="text-xs font-semibold tracking-wide text-[var(--muted)] uppercase">{{ t('example') }}</p>
           <p v-for="(line, lineIndex) in block.lines" :key="lineIndex" class="mt-1.5 text-[15px] leading-relaxed">{{ line }}</p>
         </div>
@@ -122,7 +122,7 @@ useSiteSeo({
       <NuxtLink
         v-if="neighbours.previous"
         :to="neighbours.previous.to"
-        class="rounded-lg border border-[var(--line)] bg-white px-4 py-3 hover:border-[var(--ink)]"
+        class="rounded-[10px] border border-[var(--line)] bg-white px-4 py-3 hover:border-[var(--ink)]"
       >
         <span class="block text-xs text-[var(--muted)]">{{ t('previous') }}</span>
         <span class="font-semibold text-[var(--ink)]">{{ neighbours.previous.title }}</span>
@@ -130,7 +130,7 @@ useSiteSeo({
       <NuxtLink
         v-if="neighbours.next"
         :to="neighbours.next.to"
-        class="rounded-lg border border-[var(--line)] bg-white px-4 py-3 hover:border-[var(--ink)] sm:col-start-2 sm:text-right"
+        class="rounded-[10px] border border-[var(--line)] bg-white px-4 py-3 hover:border-[var(--ink)] sm:col-start-2 sm:text-right"
       >
         <span class="block text-xs text-[var(--muted)]">{{ t('next') }}</span>
         <span class="font-semibold text-[var(--ink)]">{{ neighbours.next.title }}</span>

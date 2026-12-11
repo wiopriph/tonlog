@@ -65,16 +65,7 @@ useSiteSeo({
 <template>
   <div class="site-shell">
     <a class="skip-link" href="#main">{{ t('skip') }}</a>
-    <header class="site-header container">
-      <a href="#" aria-label="Tonlog">
-        <BrandLogo />
-      </a>
-      <div class="header-actions">
-        <LocaleSwitch />
-        <NuxtLink :to="guidePath" class="signin-link hidden sm:inline">{{ t('guide') }}</NuxtLink>
-        <NuxtLink to="/auth/login" class="signin-link">{{ t('signIn') }}</NuxtLink>
-      </div>
-    </header>
+    <SiteHeader />
 
     <main id="main" class="main-content">
       <section class="hero container" aria-labelledby="hero-title">
@@ -168,9 +159,7 @@ useSiteSeo({
       </section>
     </main>
 
-    <footer class="site-footer container">
-      <span>© {{ new Date().getFullYear() }} Tonlog · <NuxtLink :to="guidePath">{{ t('guide') }}</NuxtLink> · <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink> · <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink></span>
-    </footer>
+    <SiteFooter />
   </div>
 </template>
 
@@ -180,8 +169,6 @@ useSiteSeo({
     "seoTitle": "Tonlog - work, expenses and money of heavy machines in one place",
     "seoDescription": "Tonlog is for companies that rent out excavators, trucks and tractors. Write down the work and the purchases of the day and see what each machine earns, who owes whom and how much money the company has.",
     "skip": "Skip to content",
-    "guide": "Guide",
-    "signIn": "Sign in",
     "eyebrow": "FOR COMPANIES THAT RENT OUT HEAVY MACHINES",
     "heroFirst": "Your machines work.",
     "heroSecond": "See the",
@@ -249,8 +236,6 @@ useSiteSeo({
     "seoTitle": "Tonlog - งาน ค่าใช้จ่าย และเงินของเครื่องจักรหนักในที่เดียว",
     "seoDescription": "Tonlog สำหรับบริษัทที่ให้เช่ารถขุด รถบรรทุก และรถแทรกเตอร์ บันทึกงานและการซื้อของแต่ละวัน แล้วดูว่าเครื่องจักรแต่ละคันทำรายได้เท่าไร ใครค้างใคร และบริษัทมีเงินเท่าไร",
     "skip": "ข้ามไปที่เนื้อหา",
-    "guide": "คู่มือ",
-    "signIn": "เข้าสู่ระบบ",
     "eyebrow": "สำหรับบริษัทที่ให้เช่าเครื่องจักรหนัก",
     "heroFirst": "เครื่องจักรทำงาน",
     "heroSecond": "คุณเห็น",
@@ -318,8 +303,6 @@ useSiteSeo({
     "seoTitle": "Tonlog - работа, расходы и деньги тяжелой техники в одном месте",
     "seoDescription": "Tonlog для компаний, которые сдают в аренду экскаваторы, грузовики и тракторы. Записывайте работу и покупки за день и смотрите, сколько зарабатывает каждая машина, кто кому должен и сколько денег у компании.",
     "skip": "Перейти к содержанию",
-    "guide": "Руководство",
-    "signIn": "Войти",
     "eyebrow": "ДЛЯ КОМПАНИЙ, КОТОРЫЕ СДАЮТ В АРЕНДУ ТЯЖЕЛУЮ ТЕХНИКУ",
     "heroFirst": "Техника работает.",
     "heroSecond": "Вы видите",
