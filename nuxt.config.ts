@@ -1,5 +1,5 @@
 // Public pages that also live under a language code: /th, /ru/guide, /th/guide/orders.
-const LOCALIZED_PAGE_PATHS = ['/', '/guide', '/guide/:slug()']
+const LOCALIZED_PAGE_PATHS = ['/', '/guide', '/guide/:slug()', '/privacy', '/terms']
 const PREFIXED_LOCALES = ['th', 'ru']
 
 export default defineNuxtConfig({

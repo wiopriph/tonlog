@@ -9,8 +9,8 @@ const { locale } = useI18n({ useScope: 'global' })
       <span>© {{ new Date().getFullYear() }} Tonlog</span>
       <NuxtLink :to="sitePath('/', locale)" class="hover:text-[var(--ink)]">{{ t('home') }}</NuxtLink>
       <NuxtLink :to="sitePath('/guide', locale)" class="hover:text-[var(--ink)]">{{ t('guide') }}</NuxtLink>
-      <NuxtLink to="/privacy" class="hover:text-[var(--ink)]">{{ t('privacy') }}</NuxtLink>
-      <NuxtLink to="/terms" class="hover:text-[var(--ink)]">{{ t('terms') }}</NuxtLink>
+      <NuxtLink :to="sitePath('/privacy', locale)" class="hover:text-[var(--ink)]">{{ t('privacy') }}</NuxtLink>
+      <NuxtLink :to="sitePath('/terms', locale)" class="hover:text-[var(--ink)]">{{ t('terms') }}</NuxtLink>
     </div>
   </footer>
 </template>
@@ -26,14 +26,14 @@ const { locale } = useI18n({ useScope: 'global' })
   "th": {
     "home": "เกี่ยวกับ Tonlog",
     "guide": "คู่มือ",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "privacy": "นโยบายความเป็นส่วนตัว",
+    "terms": "ข้อกำหนดการใช้งาน"
   },
   "ru": {
     "home": "О Tonlog",
     "guide": "Руководство",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "privacy": "Политика конфиденциальности",
+    "terms": "Условия использования"
   }
 }
 </i18n>

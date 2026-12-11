@@ -148,10 +148,10 @@ useSiteSeo({
             <h3>{{ t('accountTitle') }}</h3>
             <i18n-t keypath="accountText" tag="p" scope="parent">
               <template #privacy>
-                <NuxtLink to="/privacy">{{ t('privacy') }}</NuxtLink>
+                <NuxtLink :to="sitePath('/privacy', locale)">{{ t('privacy') }}</NuxtLink>
               </template>
               <template #terms>
-                <NuxtLink to="/terms">{{ t('terms') }}</NuxtLink>
+                <NuxtLink :to="sitePath('/terms', locale)">{{ t('terms') }}</NuxtLink>
               </template>
             </i18n-t>
           </div>
@@ -276,9 +276,9 @@ useSiteSeo({
     },
     "firstSteps": "ขั้นตอนแรก",
     "accountTitle": "การเข้าสู่ระบบและข้อมูลของคุณ",
-    "accountText": "คุณเข้าสู่ระบบ Tonlog ด้วยอีเมลและรหัสผ่าน หรือด้วยบัญชี Google ถ้าเลือก Google Tonlog จะได้รับเฉพาะชื่อ อีเมล และรูปโปรไฟล์ของคุณ และใช้เพื่อสร้างบัญชีและให้คุณเข้าสู่ระบบเท่านั้น Tonlog ไม่เข้าถึง Gmail, Drive, รายชื่อติดต่อ หรือข้อมูลอื่นใดของ Google รายละเอียดอยู่ใน {privacy} และ {terms}",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Service",
+    "accountText": "คุณเข้าสู่ระบบ Tonlog ด้วยอีเมลและรหัสผ่าน หรือด้วยบัญชี Google ถ้าเลือก Google Tonlog จะได้รับเฉพาะชื่อ อีเมล และรูปโปรไฟล์ของคุณ และใช้เพื่อสร้างบัญชีและให้คุณเข้าสู่ระบบเท่านั้น Tonlog ไม่เข้าถึง Gmail, Drive, รายชื่อติดต่อ หรือข้อมูลอื่นใดของ Google รายละเอียดอยู่ใน{privacy}และ{terms}",
+    "privacy": "นโยบายความเป็นส่วนตัว",
+    "terms": "ข้อกำหนดการใช้งาน",
     "screensTitle": "หน้าตาบนโทรศัพท์",
     "screens": {
       "home": {
@@ -344,8 +344,8 @@ useSiteSeo({
     "firstSteps": "Первые шаги",
     "accountTitle": "Вход и ваши данные",
     "accountText": "В Tonlog вы входите по email и паролю или через аккаунт Google. Если вы выбираете Google, Tonlog получает только ваше имя, email и фото профиля и использует их только для создания аккаунта и входа. Tonlog не обращается к вашим Gmail, Drive, контактам и любым другим данным Google. Подробности в {privacy} и {terms}.",
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Service",
+    "privacy": "Политике конфиденциальности",
+    "terms": "Условиях использования",
     "screensTitle": "Как это выглядит на телефоне",
     "screens": {
       "home": {

@@ -2,7 +2,7 @@ export const SITE_URL = 'https://tonlog.com'
 export const SITE_LOCALES = ['en', 'th', 'ru']
 export const DEFAULT_SITE_LOCALE = 'en'
 
-const LOCALIZED_PATH = /^(?:\/(th|ru))?(\/guide(?:\/[a-z0-9-]+)?)?\/?$/
+const LOCALIZED_PATH = /^(?:\/(th|ru))?(\/guide(?:\/[a-z0-9-]+)?|\/privacy|\/terms)?\/?$/
 
 // '/th/guide/orders' -> { locale: 'th', basePath: '/guide/orders' }; null for a page with one address for every language.
 export function parseSitePath(path: string): { locale: string, basePath: string } | null {

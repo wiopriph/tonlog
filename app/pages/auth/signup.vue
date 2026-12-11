@@ -4,6 +4,7 @@ import type { FormError } from '@nuxt/ui'
 definePageMeta({ layout: 'auth' })
 
 const { t } = useI18n({ useScope: 'local' })
+const { locale } = useI18n({ useScope: 'global' })
 const supabase = useSupabaseClient()
 
 useHead({ title: () => t('title') })
@@ -86,10 +87,10 @@ async function onSubmit() {
 
     <i18n-t keypath="agreement" tag="p" class="text-center text-xs leading-relaxed text-[var(--muted)]" scope="parent">
       <template #terms>
-        <NuxtLink to="/terms" class="underline">{{ t('terms') }}</NuxtLink>
+        <NuxtLink :to="sitePath('/terms', locale)" class="underline">{{ t('terms') }}</NuxtLink>
       </template>
       <template #privacy>
-        <NuxtLink to="/privacy" class="underline">{{ t('privacy') }}</NuxtLink>
+        <NuxtLink :to="sitePath('/privacy', locale)" class="underline">{{ t('privacy') }}</NuxtLink>
       </template>
     </i18n-t>
 
@@ -138,8 +139,8 @@ async function onSubmit() {
     "signIn": "Войти",
     "backToLogin": "Назад ко входу",
     "agreement": "Создавая аккаунт, вы принимаете {terms} и {privacy}.",
-    "terms": "Terms of Service",
-    "privacy": "Privacy Policy"
+    "terms": "Условия использования",
+    "privacy": "Политику конфиденциальности"
   }
 }
 </i18n>

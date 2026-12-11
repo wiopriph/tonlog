@@ -1,13 +1,11 @@
 import { guideArticles, guideLink } from '~~/app/guide'
 
-const SINGLE_LANGUAGE_PATHS = ['/privacy', '/terms']
-
 function urlEntry(location: string, alternates: string[] = []): string {
   return ['  <url>', `    <loc>${location}</loc>`, ...alternates, '  </url>'].join('\n')
 }
 
 export default defineEventHandler((event) => {
-  const localizedPaths = ['/', ...guideArticles.map(article => guideLink(article.slug))]
+  const localizedPaths = ['/', ...guideArticles.map(article => guideLink(article.slug)), '/privacy', '/terms']
   const entries: string[] = []
 
   for (const basePath of localizedPaths) {
@@ -18,9 +16,6 @@ export default defineEventHandler((event) => {
     for (const code of SITE_LOCALES) {
       entries.push(urlEntry(siteUrl(sitePath(basePath, code)), alternates))
     }
-  }
-  for (const path of SINGLE_LANGUAGE_PATHS) {
-    entries.push(urlEntry(siteUrl(path)))
   }
 
   setResponseHeader(event, 'content-type', 'application/xml; charset=utf-8')

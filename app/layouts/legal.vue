@@ -1,24 +1,12 @@
 <template>
   <div class="min-h-svh flex flex-col">
-    <header class="border-b border-[var(--line)]">
-      <div class="mx-auto flex h-20 w-full max-w-3xl items-center px-5">
-        <NuxtLink to="/" aria-label="Tonlog home" class="text-[var(--ink)]">
-          <BrandLogo />
-        </NuxtLink>
-      </div>
-    </header>
+    <SiteHeader />
 
-    <main class="legal mx-auto w-full max-w-3xl flex-1 px-5 py-10">
+    <main class="legal mx-auto w-full max-w-3xl flex-1 px-4 py-10">
       <slot />
     </main>
 
-    <footer class="border-t border-[var(--line)]">
-      <div class="mx-auto flex w-full max-w-3xl flex-wrap gap-x-5 gap-y-2 px-5 py-6 text-sm text-[var(--muted)]">
-        <span>© {{ new Date().getFullYear() }} Tonlog</span>
-        <NuxtLink to="/privacy" class="underline">Privacy Policy</NuxtLink>
-        <NuxtLink to="/terms" class="underline">Terms of Service</NuxtLink>
-      </div>
-    </footer>
+    <SiteFooter />
   </div>
 </template>
 
@@ -31,4 +19,5 @@
 .legal :deep(li) { margin-bottom: 6px; }
 .legal :deep(a) { text-decoration: underline; }
 .legal :deep(.updated) { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+.legal :deep(.translation-note) { margin: -8px 0 28px; padding: 12px 16px; border-radius: 10px; background: var(--fill); font-size: 14px; line-height: 1.6; }
 </style>
