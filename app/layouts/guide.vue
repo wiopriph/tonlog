@@ -20,7 +20,7 @@ watch(() => route.path, () => {
         </NuxtLink>
         <NuxtLink :to="sitePath('/guide', locale)" class="hidden text-sm font-semibold text-[var(--muted)] hover:text-[var(--ink)] sm:block">{{ t('guide') }}</NuxtLink>
         <div class="ml-auto flex items-center gap-1.5">
-          <LocaleSwitch />
+          <LocaleSwitch is-compact />
           <UButton to="/app" size="sm" color="neutral" variant="outline">{{ t('openApp') }}</UButton>
         </div>
       </div>
@@ -66,9 +66,7 @@ watch(() => route.path, () => {
 </template>
 
 <style scoped>
-.guide-brand { font-size: 26px; letter-spacing: -1.3px; gap: 8px; }
-.guide-brand :deep(.brand-symbol) { transform: skew(-12deg) scale(.78); transform-origin: left bottom; margin-right: -4px; }
-.guide-brand :deep(.brand-period) { margin-left: -7px; }
+.guide-brand { font-size: 26px; letter-spacing: -1.3px; }
 </style>
 
 <i18n lang="json">

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Compact: on a narrow screen only the icon is shown, to leave room in a header.
+defineProps<{ isCompact?: boolean }>()
+
 const { locale, locales, setLocale } = useI18n()
 
 const currentName = computed(() => locales.value.find(option => option.code === locale.value)?.name ?? locale.value)
@@ -32,6 +35,7 @@ const items = computed(() => locales.value.map(option => ({
         size="sm"
         color="neutral"
         variant="ghost"
+        :ui="isCompact ? { label: 'max-sm:hidden' } : undefined"
       />
     </UDropdownMenu>
   </div>

@@ -4,6 +4,7 @@ import type { GuideArticle } from '~/guide/types'
 
 definePageMeta({ layout: false })
 
+const SCREEN_KEYS = ['home', 'work', 'expenses', 'timesheet'] as const
 const STEP_KEYS = ['setup', 'daily', 'weekly', 'result'] as const
 const FACT_ICONS = {
   phone: 'i-lucide-smartphone',
@@ -28,6 +29,13 @@ const insideCards = computed(() => INSIDE_SLUGS
     const content = guideText(article, locale.value)
     return { to: sitePath(guideLink(article.slug), locale.value), icon: article.icon, title: content.title, summary: content.summary }
   }))
+
+// The pictures are real screens of the demo company, one set per language (public/screens).
+const screens = computed(() => SCREEN_KEYS.map(key => ({
+  src: `/screens/${key}-${locale.value}.jpg`,
+  title: t(`screens.${key}.title`),
+  text: t(`screens.${key}.text`),
+})))
 
 const guidePath = computed(() => sitePath('/guide', locale.value))
 
@@ -58,9 +66,8 @@ useSiteSeo({
   <div class="site-shell">
     <a class="skip-link" href="#main">{{ t('skip') }}</a>
     <header class="site-header container">
-      <a href="#" class="brand" aria-label="Tonlog">
-        <span class="brand-symbol" aria-hidden="true"><span /><span /><span /></span>
-        tonlog<span class="brand-period">.</span>
+      <a href="#" aria-label="Tonlog">
+        <BrandLogo />
       </a>
       <div class="header-actions">
         <LocaleSwitch />
@@ -83,15 +90,28 @@ useSiteSeo({
         <p class="hero-caption"><span class="status-dot" aria-hidden="true" /> {{ t('caption') }}</p>
       </section>
 
+      <section class="about" aria-labelledby="screens-title">
+        <div class="about-inner container">
+          <h2 id="screens-title">{{ t('screensTitle') }}</h2>
+          <ul class="screens">
+            <li v-for="screen in screens" :key="screen.src">
+              <img :src="screen.src" :alt="screen.title" width="734" height="1480" loading="lazy">
+              <h3 class="mt-3 text-base font-bold">{{ screen.title }}</h3>
+              <p class="mt-1 text-sm leading-relaxed text-[var(--muted)]">{{ screen.text }}</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section class="about" aria-labelledby="steps-title">
         <div class="about-inner container">
           <h2 id="steps-title">{{ t('stepsTitle') }}</h2>
           <p class="about-lead">{{ t('stepsLead') }}</p>
           <ol class="grid gap-4 sm:grid-cols-2">
-            <li v-for="step in steps" :key="step.number" class="rounded-lg border border-[var(--line)] bg-white p-5">
-              <span class="flex size-8 items-center justify-center rounded-full bg-[var(--yellow)] text-sm font-bold">{{ step.number }}</span>
+            <li v-for="step in steps" :key="step.number" class="rounded-[10px] border border-[var(--line)] bg-white p-5">
+              <span class="flex size-8 items-center justify-center rounded-full bg-[var(--fill)] text-sm font-bold">{{ step.number }}</span>
               <h3 class="mt-3 text-base font-bold">{{ step.title }}</h3>
-              <p class="mt-1.5 text-sm leading-relaxed text-[#6a6f64]">{{ step.text }}</p>
+              <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{{ step.text }}</p>
             </li>
           </ol>
           <NuxtLink :to="guidePath" class="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--ink)] underline">
@@ -106,11 +126,11 @@ useSiteSeo({
           <p class="about-lead">{{ t('insideLead') }}</p>
           <ul class="grid gap-3 sm:grid-cols-2">
             <li v-for="card in insideCards" :key="card.to">
-              <NuxtLink :to="card.to" class="flex h-full gap-3 rounded-lg border border-[var(--line)] bg-white p-4 hover:border-[var(--ink)]">
-                <UIcon :name="card.icon" class="mt-0.5 size-5 shrink-0 text-[#9b7620]" />
+              <NuxtLink :to="card.to" class="flex h-full gap-3 rounded-[10px] border border-[var(--line)] bg-white p-4 hover:border-[var(--ink)]">
+                <UIcon :name="card.icon" class="mt-0.5 size-5 shrink-0 text-[var(--muted)]" />
                 <span>
                   <span class="block font-bold text-[var(--ink)]">{{ card.title }}</span>
-                  <span class="mt-1 block text-sm leading-relaxed text-[#6a6f64]">{{ card.summary }}</span>
+                  <span class="mt-1 block text-sm leading-relaxed text-[var(--muted)]">{{ card.summary }}</span>
                 </span>
               </NuxtLink>
             </li>
@@ -122,8 +142,8 @@ useSiteSeo({
         <div class="about-inner container">
           <h2 id="facts-title">{{ t('factsTitle') }}</h2>
           <ul class="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-2">
-            <li v-for="fact in facts" :key="fact.icon" class="flex gap-3 text-[15px] leading-relaxed text-[#55594f]">
-              <UIcon :name="fact.icon" class="mt-1 size-5 shrink-0 text-[#9b7620]" />
+            <li v-for="fact in facts" :key="fact.icon" class="flex gap-3 text-[15px] leading-relaxed text-[var(--muted)]">
+              <UIcon :name="fact.icon" class="mt-1 size-5 shrink-0 text-[var(--muted)]" />
               {{ fact.text }}
             </li>
           </ul>
@@ -204,7 +224,26 @@ useSiteSeo({
     "accountTitle": "Signing in and your data",
     "accountText": "You sign in to Tonlog with an email and password or with your Google account. If you choose Google, Tonlog receives only your name, email address and profile picture, and uses them solely to create your account and sign you in. Tonlog does not access your Gmail, Drive, contacts or any other Google data. Details are in the {privacy} and the {terms}.",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "terms": "Terms of Service",
+    "screensTitle": "How it looks on the phone",
+    "screens": {
+      "home": {
+        "title": "Home",
+        "text": "The result, the money and the debts of the company."
+      },
+      "work": {
+        "title": "Work",
+        "text": "What each machine did during the day."
+      },
+      "expenses": {
+        "title": "Expenses",
+        "text": "Purchases and bills: what, how much and for which machine."
+      },
+      "timesheet": {
+        "title": "Timesheet",
+        "text": "Who worked and how much you owe them."
+      }
+    }
   },
   "th": {
     "seoTitle": "Tonlog - งาน ค่าใช้จ่าย และเงินของเครื่องจักรหนักในที่เดียว",
@@ -254,7 +293,26 @@ useSiteSeo({
     "accountTitle": "การเข้าสู่ระบบและข้อมูลของคุณ",
     "accountText": "คุณเข้าสู่ระบบ Tonlog ด้วยอีเมลและรหัสผ่าน หรือด้วยบัญชี Google ถ้าเลือก Google Tonlog จะได้รับเฉพาะชื่อ อีเมล และรูปโปรไฟล์ของคุณ และใช้เพื่อสร้างบัญชีและให้คุณเข้าสู่ระบบเท่านั้น Tonlog ไม่เข้าถึง Gmail, Drive, รายชื่อติดต่อ หรือข้อมูลอื่นใดของ Google รายละเอียดอยู่ใน {privacy} และ {terms}",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "terms": "Terms of Service",
+    "screensTitle": "หน้าตาบนโทรศัพท์",
+    "screens": {
+      "home": {
+        "title": "หน้าหลัก",
+        "text": "ผลลัพธ์ เงิน และยอดค้างของบริษัท"
+      },
+      "work": {
+        "title": "งาน",
+        "text": "เครื่องจักรแต่ละคันทำอะไรในแต่ละวัน"
+      },
+      "expenses": {
+        "title": "ค่าใช้จ่าย",
+        "text": "การซื้อและบิล: ซื้ออะไร เท่าไร และสำหรับเครื่องจักรคันไหน"
+      },
+      "timesheet": {
+        "title": "ตารางลงเวลา",
+        "text": "ใครทำงาน และคุณค้างเขาเท่าไร"
+      }
+    }
   },
   "ru": {
     "seoTitle": "Tonlog - работа, расходы и деньги тяжелой техники в одном месте",
@@ -304,7 +362,26 @@ useSiteSeo({
     "accountTitle": "Вход и ваши данные",
     "accountText": "В Tonlog вы входите по email и паролю или через аккаунт Google. Если вы выбираете Google, Tonlog получает только ваше имя, email и фото профиля и использует их только для создания аккаунта и входа. Tonlog не обращается к вашим Gmail, Drive, контактам и любым другим данным Google. Подробности в {privacy} и {terms}.",
     "privacy": "Privacy Policy",
-    "terms": "Terms of Service"
+    "terms": "Terms of Service",
+    "screensTitle": "Как это выглядит на телефоне",
+    "screens": {
+      "home": {
+        "title": "Главная",
+        "text": "Результат, деньги и долги компании."
+      },
+      "work": {
+        "title": "Работа",
+        "text": "Что каждая машина делала за день."
+      },
+      "expenses": {
+        "title": "Расходы",
+        "text": "Покупки и счета: что, за сколько и для какой машины."
+      },
+      "timesheet": {
+        "title": "Табель",
+        "text": "Кто работал и сколько вы ему должны."
+      }
+    }
   }
 }
 </i18n>
